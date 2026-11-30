@@ -36,7 +36,8 @@
     '.wlp-search input { flex:1; min-width:0; height:100%; border:none; outline:none; background:transparent; font-family:inherit; font-size:16px; color:var(--black-100,#1f2229); }',
     '.wlp-cats { display:flex; align-items:center; gap:8px; padding:8px 12px; }',   /* was: border-bottom hairline — removed (user 2026-09-04: no line between chips and the list) */
     '.wlp-cat { height:28px; min-width:28px; padding:3px 8px; border:none; border-radius:2px; background:var(--black-3,#f8f8f9); font-family:inherit; font-size:16px; font-weight:500; line-height:22px; color:var(--black-100,#1f2229); cursor:pointer; }',
-    '.wlp-cat.is-on { background:var(--em-green-tint,#f6fbf9); color:var(--em-green,#01804a); }',
+    '.wlp-cat.is-on { background:var(--em-green,#01804a); color:var(--white,#fff); }',   /* active filter = the solid Green chip (user 2026-11-30); was Green Light */
+    '.wlp-cat.is-on:hover { background:var(--em-green-accent,#1a9e66); }',
     '.wlp-list { max-height:320px; overflow:auto; padding:8px; }',
     '.wlp-group-hdr { padding:4px 8px; font-size:14px; line-height:16px; color:var(--black-60,#626469); }',
     '.wlp-item { display:flex; align-items:center; gap:8px; width:100%; min-height:36px; padding:4px 12px; border:none; border-radius:4px; background:transparent; font-family:inherit; font-size:16px; font-weight:450; line-height:22px; color:var(--black-100,#1f2229); cursor:pointer; text-align:left; }',

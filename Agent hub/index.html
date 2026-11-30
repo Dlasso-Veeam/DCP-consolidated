@@ -965,7 +965,7 @@ table.dg.hb-tbl tr.is-link:hover .hb-tc-1 { color: var(--em-green); }
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css">
 <!-- Shared components, not copies: the DS icon store and the one workload picker every page uses. -->
 <script src="../securiti-icons-data.js?v=20261112b"></script>
-<script src="../workload-picker.js?v=20261112b"></script>
+<script src="../workload-picker.js?v=20261130a"></script>
 <script>window.VDC_BASE = '../';   /* this page lives one folder below the prototypes it links to */</script>
 <script src="../dashboards-panel.js?v=20261029c"></script>
 <script src="../agent-sessions.js?v=20261029a"></script>
@@ -1701,9 +1701,9 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-gate-btn svg { flex-shrink: 0; width: 14px; height: 14px; }
 @container ai-panel (max-width: 380px) {
 
-  .ai-gate-btn.primary .ai-gate-btn-label { display: none; }
+  .ai-gate-btn.ai-approve .ai-gate-btn-label { display: none; }
 
-  .ai-gate-btn.primary { padding: 0 10px; }
+  .ai-gate-btn.ai-approve { padding: 0 10px; }
 }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }
@@ -3416,11 +3416,12 @@ function renderHub(){
   }
   /* SMALL SAMPLE. Scoping to one workload can leave 1 decision, and "100%" off a denominator of 1 is a lie with a
      number on it. Under the sample a tile shows the count and does not flag; the share appears once it means something. */
-  var A_RAN = { decision: 'auto,approved', label: 'Sessions that ran' };
+  /* REPLACED (user 2026-11-29): "Success rate" was the second tile. A percentage invites a target of 100, and anything under it reads as the agent falling short, so it was taken off the top of the page.
+     In its place, a COUNT with no ceiling: the sessions it ran on its own, with no one asked. It is the one number that says how much the agent carried without you, and it has no "good" or "bad" side to be judged on.
+     (Per-skill success still lives in the Success rate by skill card below. was: kpiW('Success rate', rate >= 95 ? 'ok' : rate >= 85 ? 'warn' : 'err', rate + '%', okAll + ' of ' + doneAll + ' sessions completed successfully', { decision: 'auto,approved', label: 'Sessions that ran' }), with a count-only form under 8 sessions.) */
+  var A_AUTO = { decision: 'auto', label: 'Ran on its own' };
   var kpis = kpiW('Sessions', '', total, 'across ' + liveSkills + ' skills', { decision: HUB_ALL, label: 'All sessions' })
-    + (doneAll >= 8
-        ? kpiW('Success rate', rate >= 95 ? 'ok' : rate >= 85 ? 'warn' : 'err', rate + '%', okAll + ' of ' + doneAll + ' sessions completed successfully', A_RAN)
-        : kpiW('Success rate', '', doneAll ? okAll + ' of ' + doneAll : '\u2014', 'sessions completed successfully', A_RAN))
+    + kpiW('Ran on its own', '', auto, total ? 'of ' + total + ' sessions needed no one to approve them' : 'no sessions in this period', A_AUTO)
     + kpiW('Awaiting decision', open.length ? 'warn' : '', open.length, med ? 'median wait ' + hubDur(med) : 'nothing queued', { decision: 'waiting', status: 'pending', label: 'Awaiting decision' })
     + (asked >= 8
         ? kpiW('Turned down', denyPct >= 15 ? 'err' : '', denyPct + '%', deny + ' of ' + asked + ' it asked for', { decision: 'denied', status: 'dismissed', label: 'Turned down' })
@@ -5374,7 +5375,7 @@ renderHub();
   </div>
 </aside>
 <script>window.VDC_BASE = '../';   /* this page lives one folder below the prototypes it links to */</script>
-<script src="../vdc-notifications.js?v=20261113g"></script>
+<script src="../vdc-notifications.js?v=20261129b"></script>
 <script id="ai-shell">
 // Page shims so the copied shell code stays verbatim and diffable (Activity's helpers → this page's own).
 function _dsStoreIconSvg(name, size){ var e = (window.__SECURITI_ICONS || {})[name]; if (!e || !e.paths) return ''; return '<svg width="' + (size || 16) + '" height="' + (size || 16) + '" viewBox="' + e.viewBox + '" fill="currentColor" aria-hidden="true">' + e.paths.map(function(p){ return '<path d="' + p + '"/>'; }).join('') + '</svg>'; }
@@ -5792,12 +5793,7 @@ function aiacCardHtml(m, i){
       + (_d.ask ? '<div class="aiac-decide-ask">' + _d.ask + '</div>' : '')
       // `nav:true` = this verb LEAVES the panel, so it takes the look-here grammar: secondary weight + the trailing
       // open-in-new glyph, never the green primary (which means "the agent acts here on your consent").
-      + '<div class="ai-gate-btns">' + (_d.btns || []).map(function(b){
-          var prim = b.nav ? false : (b.primary !== false);
-          return '<button type="button" class="ai-gate-btn' + (prim ? ' primary' : '') + '"'
-            + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + _aiEsc(b.label)
-            + (b.nav ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('open-in-new-outlined', 16)) || '') : '') + '</button>';
-        }).join('') + '</div></div>';
+      + window.vdcDecisionBtnsHtml(_d.btns || []) + '</div>';   /* same look-first order as the approval card */
   }
   return html + '</div>';
 }
@@ -6067,9 +6063,7 @@ function aiRender(){
     if(m.gate && m.gate.approval){
       var ap = m.gate.approval;
       var apApproveIc = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      var apBtns = m.gate.resolved ? '' : '<div class="ai-gate-btns">' + m.gate.buttons.map(function(b, j){
-        return '<button type="button" class="ai-gate-btn' + (b.primary && !b.nav ? ' primary' : '') + '" onclick="aiGateClick(' + j + ')">' + (b.primary && !b.nav ? apApproveIc : '') + (b.nav ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('play-circle-outlined', 20)) || '').replace('<svg ', '<svg class="ai-gate-btn-play-ic" ') : '') + '<span class="ai-gate-btn-label">' + _aiEsc(b.label) + '</span>' + (b.nav ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('open-in-new-outlined', 16)) || '') : '') + '</button>';   /* nav:true = this verb LEAVES the page (user 2026-11-12): secondary weight + the open-in-new mark, and it never resolves the approval */
-      }).join('') + '</div>';
+      var apBtns = m.gate.resolved ? '' : window.vdcGateBtnsHtml(m.gate.buttons);   /* look first, then decide: the review verb leads and is the primary (vdcGateLayout in vdc-notifications.js) */
       var apRows = [['Action', ap.action], ['Scope', ap.scope], ['Evidence', ap.evidence], ['Reversal', ap.reversal]].filter(function(r){ return r[1]; })
         .map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">'+r[0]+'</span><span class="ai-approval-v">'+r[1]+'</span></div>'; }).join('');
       if (!apRows && ap.rows) apRows = ap.rows.map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">'+_aiEsc(r[0])+'</span><span class="ai-approval-v">'+r[1]+'</span></div>'; }).join('');

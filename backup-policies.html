@@ -3504,8 +3504,8 @@ try { var _eh = sessionStorage.getItem('vdc-ai-handoff'), _ep = (location.pathna
 </aside>
 
 <script src="securiti-icons-data.js?v=20261112b"></script>
-<script src="vdc-notifications.js?v=20261113g"></script>
-<script src="workload-picker.js?v=20261112b"></script>
+<script src="vdc-notifications.js?v=20261129b"></script>
+<script src="workload-picker.js?v=20261130a"></script>
 <script>
 // ── DS ICON STORE HELPERS (cloned from protected-data.html) ───────────────────
 function _dsStoreIconSvg(name, size) {
@@ -8490,16 +8490,15 @@ function renderPrioPreview() {
     + '<div class="prio-preview-sub">' + rankLbl + ' &middot; ' + _tnwlName(p.workload) + '</div>'
     + '<div class="prio-sec"><div class="prio-sec-hd">Data Scope</div>' + _prioScopeQuery(p) + '</div>'
     + '<div class="prio-sec"><div class="prio-sec-hd">Actions</div>' + actionsTable + '</div>'
-    + '<div class="prio-sec"><div class="prio-ai">'
-    +   '<div class="prio-ai-hd"><span class="prio-ai-tile">' + (_dsStoreIconSvg('ai-sparkle', 18) || '') + '</span>Impact at this position</div>'
-    +   '<div class="prio-ai-body" id="prioAiBody"></div>'
-    +   '<div class="prio-ai-note">AI summary — regenerates as you reorder. Verify before saving.</div>'
-    // Card-foot affordance (2026-08-17): hands this card's exact context to
-    // Veeam Intelligence. Composed unconditionally, so it renders in
-    // BOTH the resting and post-move card states. Vision Tertiary Small;
-    // copilot glyph from the DS store.
-    +   '<button type="button" class="prio-ai-ask" onclick="bpAiAskImpact(\'' + p.id + '\')">' + (_dsStoreIconSvg('ai-sparkle', 16) || '') + 'Ask about this impact</button>' /* was: securiti-copilot-outlined — illegible at 16px; ai-sparkle is the page's AI identity (card tile + launcher; user 2026-08-17) */
-    + '</div></div>';
+    // THE INTELLIGENCE SIGNATURE (user 2026-11-29): this card is the first surface on the shared vdcIntel framework in vdc-notifications.js, which every place Veeam Intelligence speaks is to wear:
+    // gradient mark, gradient hairline edge, a halo while it works, a ticking status over the shimmer skeleton, the words arriving in order, then a settled card with its provenance and action.
+    // was: a plain tinted card whose text appeared whole after a 420ms shimmer (.prio-ai, kept in the stylesheet, no longer used).
+    // The card-foot action hands this card's exact context to Veeam Intelligence (2026-08-17), in the Vision Tertiary Small recipe.
+    + '<div class="prio-sec">' + vdcIntel.card({
+        title: 'Impact at this position', bodyId: 'prioAiBody',
+        note: 'Written by Veeam Intelligence. Regenerates as you reorder. Verify before saving.',
+        foot: '<button type="button" class="prio-ai-ask" onclick="bpAiAskImpact(\'' + p.id + '\')">' + (_dsStoreIconSvg('ai-sparkle', 16) || '') + 'Ask about this impact</button>'
+      }) + '</div>';
   _prioAiFill(p.id + '@' + p.rank + '@' + prioChangeCount() + '@' + POLICIES.filter(function(x){ return x.workload === p.workload; }).map(function(x){ return x.rank; }).join('.'), aiText);
   _prioFitScopeRows(host); // value-chip max-widths need the rendered layout
 }
@@ -8511,18 +8510,17 @@ let _prioAiTimer = null;
 function _prioAiFill(sig, text) {
   const body = document.getElementById('prioAiBody');
   if (!body) return;
-  if (sig === _prioAiLastSig) { body.innerHTML = text; return; }
+  const root = body.closest('.vi');
+  // Same content as the last render: nothing is being regenerated, so it simply stands (no thinking, no typing).
+  if (sig === _prioAiLastSig) { vdcIntel.settle(root, text); return; }
   _prioAiLastSig = sig;
   // Assistant live context (2026-08-17): the signature covers the whole
   // workload's rank vector, so every FLIP move / rank edit / undo lands
   // here exactly once — let the open conversation narrate the fresh rank.
   if (typeof _bpAiLadderNote === 'function') _bpAiLadderNote();
-  if (_prioAiTimer) clearTimeout(_prioAiTimer);
-  body.innerHTML = '<div class="prio-ai-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
-  _prioAiTimer = setTimeout(function(){
-    const el = document.getElementById('prioAiBody');
-    if (el && _prioAiLastSig === sig) el.innerHTML = text;
-  }, 420);
+  // What it says it is doing is true to what the summary is built from: the policy and its neighbours on the ladder.
+  const moved = prioChangeCount() > 0;
+  vdcIntel.compose(root, { html: text, steps: moved ? ['Re-reading the new order', 'Checking what changed'] : ['Reading this policy', 'Comparing it with the ladder'] });
 }
 
 // Name a list conversationally: "A", "A and B", "A, B, and 3 others".
@@ -11335,12 +11333,7 @@ function aiacCardHtml(m, i){
       + (_d.ask ? '<div class="aiac-decide-ask">' + _d.ask + '</div>' : '')
       // `nav:true` = this verb LEAVES the panel, so it takes the look-here grammar: secondary weight + the trailing
       // open-in-new glyph, never the green primary (which means "the agent acts here on your consent").
-      + '<div class="ai-gate-btns">' + (_d.btns || []).map(function(b){
-          var prim = b.nav ? false : (b.primary !== false);
-          return '<button type="button" class="ai-gate-btn' + (prim ? ' primary' : '') + '"'
-            + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + _aiEsc(b.label)
-            + (b.nav ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('open-in-new-outlined', 16)) || '') : '') + '</button>';
-        }).join('') + '</div></div>';
+      + window.vdcDecisionBtnsHtml(_d.btns || []) + '</div>';   /* same look-first order as the approval card */
   }
   return html + '</div>';
 }
@@ -12324,8 +12317,8 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
 .ai-gate-btn:hover { background: var(--black-5); }
 .ai-gate-btn svg { flex-shrink: 0; width: 14px; height: 14px; }
 @container ai-panel (max-width: 380px) {
-  .ai-gate-btn.primary .ai-gate-btn-label { display: none; }
-  .ai-gate-btn.primary { padding: 0 10px; }
+  .ai-gate-btn.ai-approve .ai-gate-btn-label { display: none; }
+  .ai-gate-btn.ai-approve { padding: 0 10px; }
 }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }
@@ -12650,9 +12643,7 @@ function aiRender(){
     if(m.gate && m.gate.approval){
       var ap = m.gate.approval;
       var apApproveIc = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      var apBtns = m.gate.resolved ? '' : '<div class="ai-gate-btns">' + m.gate.buttons.map(function(b, j){
-        return '<button type="button" class="ai-gate-btn' + (b.primary ? ' primary' : '') + '" onclick="aiGateClick(' + j + ')">' + (b.primary ? apApproveIc : '') + '<span class="ai-gate-btn-label">' + _aiEsc(b.label) + '</span></button>';
-      }).join('') + '</div>';
+      var apBtns = m.gate.resolved ? '' : window.vdcGateBtnsHtml(m.gate.buttons);   /* look first, then decide: the review verb leads and is the primary (vdcGateLayout in vdc-notifications.js) */
       var apRows = [['Action', ap.action], ['Scope', ap.scope], ['Evidence', ap.evidence], ['Reversal', ap.reversal]].filter(function(r){ return r[1]; })
         .map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">'+r[0]+'</span><span class="ai-approval-v">'+r[1]+'</span></div>'; }).join('');
       if (!apRows && ap.rows) apRows = ap.rows.map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">'+_aiEsc(r[0])+'</span><span class="ai-approval-v">'+r[1]+'</span></div>'; }).join('');

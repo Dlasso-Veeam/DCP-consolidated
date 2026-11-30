@@ -2866,11 +2866,12 @@ body.ai-open #aiWorkingGlow { right: var(--ai-w); }
 #aiWorkingGlow::after { filter: blur(8px); opacity: .7; }
 #aiWorkingGlow.paused::before, #aiWorkingGlow.paused::after { animation-play-state: paused; opacity: .45; }
 @keyframes aiEdgeRun { to { --ang: 360deg; } }
-.ai-pill { position: absolute; left: 50%; bottom: 20px; width: min(340px, calc(100% - 24px)); display: flex; align-items: center; gap: 12px; padding: 8px; border: 2px solid transparent; border-radius: 28px; pointer-events: auto;
-  background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-grad) border-box; box-shadow: 0 6px 20px rgba(31,34,41,.16); transform: translateX(-50%);
+/* ANCHORED IN THE WORKING AREA'S BOTTOM-LEFT CORNER (user 2026-11-29): centred at the bottom it sat over controls people use; the left edge carries the fewest. #aiWorkingGlow already starts after the 72px rail, so 16px in from its left edge keeps the pill inside the highlighted area and clear of the rail and the 4px running edge. was: left: 50%; bottom: 20px; translateX(-50%). */
+.ai-pill { position: absolute; left: 16px; bottom: 16px; width: min(340px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 8px; border: 2px solid transparent; border-radius: 28px; pointer-events: auto;
+  background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-grad) border-box; box-shadow: 0 6px 20px rgba(31,34,41,.16);
   transition: opacity .22s ease, transform .3s cubic-bezier(.34,1.3,.64,1); }
-#aiWorkingGlow:not(.on) .ai-pill { transform: translateX(-50%) translateY(14px) scale(.97); }
-#aiWorkingGlow.pill-off .ai-pill { opacity: 0; transform: translateX(-50%) translateY(18px) scale(.94); pointer-events: none; transition: opacity .2s ease, transform .24s cubic-bezier(.4,0,1,1); }
+#aiWorkingGlow:not(.on) .ai-pill { transform: translateY(14px) scale(.97); }
+#aiWorkingGlow.pill-off .ai-pill { opacity: 0; transform: translateY(18px) scale(.94); pointer-events: none; transition: opacity .2s ease, transform .24s cubic-bezier(.4,0,1,1); }
 .ai-pill-tile { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--ai-grad); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; }
 .ai-pill-tile svg { width: 30px; height: 30px; display: block; }
 .ai-pill-tile::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: var(--ai-grad);
@@ -2891,7 +2892,7 @@ body.ai-open #aiWorkingGlow { right: var(--ai-w); }
 .ai-pop { position: absolute; bottom: calc(100% + 10px); background: var(--white); border: 1px solid var(--black-10); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,.16); padding: 4px; display: none; z-index: 2; }
 .ai-pop.open { display: block; }
 #aiSpdPop { left: 4px; width: 200px; }
-#aiListPop { left: 50%; transform: translateX(-50%); width: 420px; max-width: calc(100vw - var(--ai-w, 0px) - 96px); max-height: 280px; overflow-y: auto; }   /* as wide as the assistant panel, centred over the pill */
+#aiListPop { left: 0; width: 420px; max-width: calc(100vw - var(--ai-w, 0px) - 72px - 32px); max-height: 280px; overflow-y: auto; }   /* as wide as the assistant panel, centred over the pill */
 .ai-li { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; border-radius: 4px; background: transparent; font: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); text-align: left; cursor: pointer; }
 .ai-li:hover { background: var(--em-green-tint); }
 .ai-li.on { background: var(--em-green-tint); box-shadow: inset 2px 0 0 var(--em-green); border-radius: 0; color: var(--em-green); font-weight: 500; }
@@ -3241,8 +3242,8 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-gate-btns.has-scrub .ai-gate-btn.primary .ai-gate-btn-label { display: none; }
 .ai-gate-btns.has-scrub .ai-gate-btn.primary { padding: 0 10px; }
 @container ai-panel (max-width: 380px) {
-  .ai-gate-btn.primary .ai-gate-btn-label { display: none; }
-  .ai-gate-btn.primary { padding: 0 10px; }
+  .ai-gate-btn.ai-approve .ai-gate-btn-label { display: none; }
+  .ai-gate-btn.ai-approve { padding: 0 10px; }
 }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; } /* Vision primary hover = Green/S70; was filter-brightness drift */
@@ -5010,7 +5011,8 @@ body.ai-hx-transcript .ai-foot { display: none; }
 .ws-picker-cats::-webkit-scrollbar { display: none; }
 .ws-picker-cat { flex-shrink: 0; }
 .ws-picker-cat { height: 28px; min-width: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-3); font-family: inherit; font-size: 16px; font-weight: 500; line-height: 22px; color: var(--black-100); cursor: pointer; }
-.ws-picker-cat.is-on { background: var(--em-green-tint); color: var(--em-green); }
+.ws-picker-cat.is-on { background: var(--em-green); color: var(--white); }
+.ws-picker-cat.is-on:hover { background: var(--em-green-accent); }
 /* TYPE GROUP HEADERS — replaced the chips (user 2026-09-17: "im fine losing
    the chips and replacing with category headers"). The chips could not fit:
    324px of popover against 556px of chips, so they either wrapped to three
@@ -7931,8 +7933,8 @@ body.ai-open.ai-full #toast { right: 24px; }   /* full screen: nothing beside it
 .rl-cats { display: flex; align-items: center; gap: 8px; padding: 8px 0 0; }
 .rl-cat { height: 28px; min-width: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-3); font-family: inherit; font-size: 16px; font-weight: 500; line-height: 22px; color: var(--black-100); cursor: pointer; }
 .rl-cat .rl-cc { font-weight: 450; color: var(--black-60); margin-left: 2px; }
-.rl-cat.is-on { background: var(--em-green-tint); color: var(--em-green); }
-.rl-cat.is-on .rl-cc { color: var(--em-green); }
+.rl-cat.is-on { background: var(--em-green); color: var(--white); } .rl-cat.is-on:hover { background: var(--em-green-accent); }
+.rl-cat.is-on .rl-cc { color: var(--white); }
 .rl-lvbtn { flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; background: var(--white); color: var(--black-100); border: 1px solid var(--border); border-radius: 4px; cursor: pointer; font-family: inherit; transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease; }   /* the same outline button as the cart's remove (trash) buttons, with a neutral hover */
 .rl-lvbtn:hover, .rl-lvbtn[aria-expanded="true"] { background: var(--black-3); border-color: var(--black-30); }
 .rl-lvbtn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--blue); }
@@ -68908,8 +68910,8 @@ window.__devJumpResolve = function(h) {
      glyph set at load time. Data file MUST load first so the runtime
      finds window.__SECURITI_ICONS already populated. -->
 <script src="securiti-icons-data.js?v=20261112b"></script>
-<script src="vdc-notifications.js?v=20261113g"></script>
-<script src="workload-picker.js?v=20261112b"></script>
+<script src="vdc-notifications.js?v=20261129b"></script>
+<script src="workload-picker.js?v=20261130a"></script>
 <script src="agent-sessions.js?v=20261029a"></script>   <!-- the shared agent session store: a carried approval from the Agent Hub decides through it -->
 <script src="securiti-icons.js"></script>
 
@@ -70466,15 +70468,18 @@ function aiRender(){
         // rule below can hide just the text and leave the checkmark + a
         // hover tooltip carrying the word. Scoped to the PRIMARY button only
         // (Deny/secondary choices keep their label at any width).
-      var _apBtnHtml = function(b, i){ return '<button type="button" class="ai-gate-btn'+(b.primary?' primary':'')+'" onclick="aiGateClick('+i+')"'+(b.primary?' data-tooltip="'+_aiEsc(b.label)+'"':'')+'>'+(b.primary?apApproveIc:'')+'<span class="ai-gate-btn-label">'+_aiEsc(b.label)+'</span></button>'; };
+      // LOOK FIRST, THEN DECIDE (user 2026-11-29): when the card offers Show me, that is the solid primary and it leads; Approve follows as a secondary (it keeps the check, and is the verb that goes icon-only when the panel is narrow); Decline stays last. With no Show me on the card (a carried approval with no run behind it) there is nothing to look at first, so Approve keeps the primary. See vdcGateLayout in vdc-notifications.js, which the other pages' cards use.
+      var _revMode = false;
+      var _apBtnHtml = function(b, i){ var appr = !!b.primary; return '<button type="button" class="ai-gate-btn'+(appr?' ai-approve':'')+(appr && !_revMode?' primary':'')+'" onclick="aiGateClick('+i+')"'+(appr?' data-tooltip="'+_aiEsc(b.label)+'"':'')+'>'+(appr?apApproveIc:'')+'<span class="ai-gate-btn-label">'+_aiEsc(b.label)+'</span></button>'; };
       // THE CARD KEEPS ALL ITS BUTTONS (user 2026-11-12): a request carried over from the Agent Hub shows Approve · Show me · Decline in that order, before, during and after the walk-through.
       // Only the Show me slot changes — to "Showing…" while the agent works (_hubStaging covers the instant before the replay starts).
       var _showSlot = m.gate._hubStaging ? ' <span class="ai-showing" role="status" aria-live="polite"><span class="disc-spinner"></span>Showing\u2026</span>' : (m.gate.carry ? '' : apShowMe);   /* a carried approval with no run behind it has no Show me */
+      _revMode = !!_showSlot;
       var apBtns = m.gate.resolved ? '' :
         '<div class="ai-gate-btns' + (apEmbedded ? ' has-scrub' : '') + (apEmbedded && _aiMorphState(aiAgent._live) ? ' is-morph"' + _aiMorphVars(_aiMorphState(aiAgent._live)) : '"') + '>'
-        + (m.gate._hubOrder
-            ? m.gate.buttons.map(function(b,i){ return b.primary ? _apBtnHtml(b,i) : ''; }).join('') + _showSlot + m.gate.buttons.map(function(b,i){ return b.primary ? '' : _apBtnHtml(b,i); }).join('')
-            : m.gate.buttons.map(_apBtnHtml).join('') + _showSlot)
+        + (_revMode
+            ? _showSlot + m.gate.buttons.map(function(b,i){ return b.primary ? _apBtnHtml(b,i) : ''; }).join('') + m.gate.buttons.map(function(b,i){ return b.primary ? '' : _apBtnHtml(b,i); }).join('')
+            : m.gate.buttons.map(_apBtnHtml).join(''))
         + '</div>';
       var apRows = [['Action', ap.action], ['Scope', ap.scope], ['Evidence', ap.evidence], ['Reversal', ap.reversal]]
         .filter(function(r){ return r[1]; })
@@ -71844,12 +71849,7 @@ function aiacCardHtml(m, i){
       + (_d.ask ? '<div class="aiac-decide-ask">' + _d.ask + '</div>' : '')
       // `nav:true` = this verb LEAVES the panel, so it takes the look-here grammar: secondary weight + the trailing
       // open-in-new glyph, never the green primary (which means "the agent acts here on your consent").
-      + '<div class="ai-gate-btns">' + (_d.btns || []).map(function(b){
-          var prim = b.nav ? false : (b.primary !== false);
-          return '<button type="button" class="ai-gate-btn' + (prim ? ' primary' : '') + '"'
-            + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + _aiEsc(b.label)
-            + (b.nav ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('open-in-new-outlined', 16)) || '') : '') + '</button>';
-        }).join('') + '</div></div>';
+      + window.vdcDecisionBtnsHtml(_d.btns || []) + '</div>';   /* same look-first order as the approval card */
   }
   return html + '</div>';
 }
@@ -72152,6 +72152,7 @@ function aiGateClick(i){
   // approving the write makes the API-only plan the real cart
   if (m.gate.approval && btn.primary) _aiBgPlanInstall();
   m.gate.resolved = true; m.gate.choice = btn.choice || btn.label;
+  if (typeof vdcClearQuickPrompts === 'function') vdcClearQuickPrompts();   // the decision is made: its questions are moot
   aiAgent._traceBlock = null; aiAgent._sayBlock = null;   // an answered gate ends the thinking turn
   // gate answered → the board task is the agent's again
   if (typeof _aiBoardActive === 'function'){
@@ -72573,7 +72574,7 @@ function _aiVoice(screenText, dataText){
 function _aiWatchBtnHtml(ic){
   var L = aiAgent._live, on = !!(L && L.playing && aiAgent.showing === true && !aiAgent._released && !L.frontier);
   if (on) return ' <span class="ai-showing" role="status" aria-live="polite"><span class="disc-spinner"></span>Showing\u2026</span>';
-  return ' <button type="button" class="ai-gate-btn" onclick="aiShowStart()">' + ic + (aiAgent._watchedOnce ? 'Show me again' : 'Show me') + '</button>';
+  return ' <button type="button" class="ai-gate-btn primary" onclick="aiShowStart()">' + ic + (aiAgent._watchedOnce ? 'Show me again' : 'Show me') + '</button>';
 }
 function aiGlow(on){
   var g = document.getElementById('aiWorkingGlow'); if (!g) return;
@@ -72716,7 +72717,7 @@ function aiNext(){
     // answer with nothing to do next.
     for (var _mi = aiAgent.msgs.length - 1; _mi >= 0; _mi--){
       var _lm = aiAgent.msgs[_mi];
-      if (_lm.role === 'card'){ if (_lm.card && _lm.card.suggest) { var _sg = _lm.card.suggest; if (typeof window.vdcAfterArrival === 'function') window.vdcAfterArrival(function(){ aiRenderQuickPrompts(_sg); }); else aiRenderQuickPrompts(_sg); } break; }   // the prompts wait for the card to finish arriving (user 2026-11-10)
+      if (_lm.role === 'card'){ var _sg0 = (_lm.card && _lm.card.suggest) || AI_FOLLOW[aiAgent.scenario]; if (_sg0) { var _sg = _sg0; if (typeof window.vdcAfterArrival === 'function') window.vdcAfterArrival(function(){ aiRenderQuickPrompts(_sg); }); else aiRenderQuickPrompts(_sg); } break; }   // the prompts wait for the card to finish arriving (user 2026-11-10)
       if (_lm.role !== 'reasoning') break;   // a reasoning block may trail the card — skip past it, stop at anything else
     }
     return;
@@ -72757,16 +72758,24 @@ function aiNext(){
   aiRender();
   // Realistic model latency: a thinking beat with jitter (so waits don't
   // feel metronomic), longer when the step is about to act on the UI.
-  var thinkMs = Math.round((step.delay || 800) * 2.6) + Math.floor(Math.random() * 1200);
+  // STAGED PACE (user 2026-11-29: "this is all staged, so there's no reason for that step to be so latent"). The beat used to be 2.6x the step's delay plus up to 1.2s of jitter, plus another 0.9s when the step acts on the UI:
+  // 3 to 4 seconds of waiting on a step whose work takes about 300ms. A scripted step has no model to wait for, so the beat is now only long enough to watch the work land: a short thinking beat, and for a step that
+  // authors a trace, the trace's own durations (below).
+  // was: Math.round((step.delay || 800) * 2.6) + Math.floor(Math.random() * 1200), then += 900 when the step runs.
+  var thinkMs = Math.max(500, Math.round((step.delay || 800) * 0.6) + Math.floor(Math.random() * 250)), _dwellSet = false;
   // While the live list is showing, the beat IS the row's dwell — otherwise the
   // bar would animate over one duration and the screen would move on another.
   if (aiAgent.showing === true && aiAgent._live && (step.run || step.show)){
     var _lr = aiAgent._live.all[aiAgent._live.i];
-    if (_lr && _lr.dwell) thinkMs = _lr.dwell;
+    if (_lr && _lr.dwell){ thinkMs = _lr.dwell; _dwellSet = true; }
   }
-  if (step.run) thinkMs += 900;
+  if (step.run) thinkMs += 150;   // was 900
   if (step.trace) {
-    thinkMs = Math.max(thinkMs, step.trace.length * 700 + 600);   // room to watch the delegation land
+    // The entries carry their own durations (ms), so the trace plays on THOSE: each one lands when the one before it has had its time, and the beat ends a moment after the last. was: one entry every 700ms and a floor of
+    // entries x 700 + 600, which made a two-entry step (search, range check: 800 + 300ms of authored work) wait 3 to 4 seconds on the second line.
+    var _tAt = [], _tc = 200;
+    step.trace.forEach(function(en){ _tAt.push(_tc); _tc += Math.min(450, Math.max(220, Math.round(((en && en.ms) || 450) * 0.6))); });   // long enough to read the line, no longer
+    thinkMs = _dwellSet ? Math.max(thinkMs, _tc + 150) : Math.max(700, _tc + 150);
     // ROUTING RESOLVES → the task may manifest (user 2026-09-16). The staged
     // launch task waits for the beat where the agent stops interpreting and
     // commits: the entry AFTER the route entry (it has moved on, so routing
@@ -72778,14 +72787,14 @@ function aiNext(){
       var _ri = -1;
       step.trace.forEach(function(en, ti2){ if (_ri === -1 && en && en.kind === 'route') _ri = ti2; });
       var _at = (_ri > -1 && step.trace.length > _ri + 1)
-        ? 350 + (_ri + 1) * 700
-        : 350 + ((step.trace[0] && step.trace[0].ms) || 400);
+        ? _tAt[_ri + 1]
+        : 250 + ((step.trace[0] && step.trace[0].ms) || 400);
       setTimeout(function(){ if ((aiAgent._epoch || 0) === _ep) _aiTaskManifest(); }, _at);
     }
     step.trace.forEach(function(en, ti){
       var _lbl = (typeof en === 'string') ? en : (en && en.label);
       if (aiAgent.showing === false && _aiIsActivity(_lbl)) return;   // activity, not thought
-      setTimeout(function(){ if ((aiAgent._epoch || 0) !== _ep) return; if (!_aiSecondAgent(reason, en)) reason.steps.push(en); aiRender(); }, 350 + ti * 700);
+      setTimeout(function(){ if ((aiAgent._epoch || 0) !== _ep) return; if (!_aiSecondAgent(reason, en)) reason.steps.push(en); aiRender(); }, _tAt[ti]);
     });
   }
   var _settle = function(){
@@ -73080,7 +73089,7 @@ function aiNext(){
     aiFinishReasoning(reason);   // a real pause seals the block first
     if (step.card){ aiPushCard(step.card()); }
     else aiPushAgent(step.say(), step.gate, step.noFb);
-    if(step.gate){ aiSetBusy(false); }
+    if(step.gate){ aiSetBusy(false); if (step.gate.approval && typeof step.gate._qp === 'function') _aiGatePrompts(step.gate); }
     else aiNext();
   };
   setTimeout(_settle, thinkMs);
@@ -74408,6 +74417,8 @@ function aiStepsAdDcRestore(){
     planSay: 'restored non-authoritatively to its original location, replacing the existing virtual machine',
     scope: 'Original location, replacing the existing virtual machine · non-authoritative',
     reversal: 'Not reversible in place — the existing virtual machine is replaced. The backup it is restored from is untouched.',
+    qp: [ ['Will this affect the other domain controllers?', 'No. Only DC-02 is restored. Non-authoritative means it rebuilds from backup and then catches up with its replication partners, so nothing newer on them is overwritten.'],
+          ['Why non-authoritative?', 'The database on DC-02 is corrupted, not the directory. Restoring it non-authoritatively brings the machine back and lets replication supply every change made since the backup.'] ],
     destStep: {
       run: function(){ if(typeof wsFrSetMode3==='function' && ws && ws.forest){ wsFrSetMode3('orig'); if(typeof wsFrSetMode==='function') wsFrSetMode('non-authoritative'); } },
       say: function(){ return "Restore point locked. On <strong>Restore options</strong> I chose <strong>Original location</strong> \u2014 <strong>DC-02</strong> goes back to the host, datastore and network it was backed up from, replacing the existing virtual machine \u2014 with the <strong>non-authoritative</strong> mode, since the other domain controllers are working." + aiAction('Restore options \u00b7 Original location \u00b7 non-authoritative'); }
@@ -74675,7 +74686,11 @@ function aiStepsMs365Offboard(){
       of: 'Mark Aldridge’s mailbox',
       restorePointLabel: lbl,
       pinnedNote: "It's pinned to <strong>" + lbl + "</strong> — his final backup, taken the day the account was deprovisioned; nothing newer exists for this mailbox. ",
-      rpWhy: 'his last backup before the account was deprovisioned'
+      rpWhy: 'his last backup before the account was deprovisioned',
+      // was the shared default ("writes new record versions"), which is Dynamics 365 wording and says nothing true about a mailbox that no longer exists in the tenant
+      reversal: 'Nothing existing is overwritten \u2014 his mailbox is gone from the live tenant, so the restore creates it from the Apr 17 backup, and the backup itself is untouched',
+      qp: [ ['Who gets access to the mailbox afterwards?', 'Restoring it does not change anyone\u2019s permissions. Once it is back, IT can grant his manager delegate access.'],
+            ['What about his OneDrive?', 'His OneDrive was never enrolled in backup, so there is nothing of it to recover. Only the mailbox is in scope.'] ]
     });
   })());
 }
@@ -74783,7 +74798,9 @@ function aiStepsMs365SiteRollback(){
           // was: a 'Wait, let me review' secondary — REMOVED (user 2026-09-01:
           // not approving IS waiting; the composer stays live at every gate)
         ] } }
-  ].concat(aiWizardTailSteps('1 folder', { of: 'the Taxes folder (All SharePoint › Retail Division)', restorePointLabel: DATE_LBL, restorePointDate: DATE, proc: 'p4', rpWhy: 'the last clean point before yesterday’s bulk edit' }));   // SiteRollback: replaces current contents
+  ].concat(aiWizardTailSteps('1 folder', { of: 'the Taxes folder (All SharePoint › Retail Division)', restorePointLabel: DATE_LBL, restorePointDate: DATE, proc: 'p4', rpWhy: 'the last clean point before yesterday’s bulk edit',
+  qp: [ ['What happens to changes made since then?', 'Anything in the Taxes folder that changed after the restore point is replaced by the earlier version. The rest of the Retail Division site is not touched.'],
+        ['Will this affect the rest of the site?', 'No. Only the Taxes folder is in scope.'] ] }));   // SiteRollback: replaces current contents
 }
 // 4 · Deletion sweep: investigation head → bulk OneDrive restore set.
 function aiStepsMs365MassDelete(){
@@ -75527,6 +75544,33 @@ function _aiPlanIsOne(){
   if (m) return parseInt(m[1], 10) === 1;
   return (typeof planSize === 'function') ? planSize() === 1 : false;
 }
+// QUICK PROMPTS AT AN APPROVAL (user 2026-11-29: "when i am presented the approval card, i'm not seeing any quick prompts. I should generally see quick prompts, contextually grounded, for all the staged scenarios").
+// The approval is the one moment a person stops to decide, so it is where questions arise: what exactly, can I undo it, why that point, where does it land. Each answer is built from the same plan the card describes (the scenario's own
+// wording for the object, scope, reversal and restore point), so it cannot disagree with the card above it. A scenario can lead with questions of its own (opts.qp = [[question, answer]]). The answers are registered with the shared
+// quick-prompt path (vdc-notifications.js), which asks, thinks, replies word by word and offers the next unasked ones, and which does not fall back to "start something else" while this decision is open.
+function _aiGatePrompts(gate){
+  try {
+    var pool = gate._qp(); if (!pool || !pool.length) return;
+    var map = {}; pool.forEach(function(g){ map[g[0]] = g[1]; });
+    if (typeof vdcRegisterPromptAnswers === 'function') vdcRegisterPromptAnswers(map);
+    if (typeof vdcRenderQuickPrompts === 'function') vdcRenderQuickPrompts(pool.map(function(g){ return g[0]; }));
+  } catch(e){}
+}
+// The estate questions end on an answer card, not a decision, so what comes next is another question the same data can answer: each one chains to a scripted scenario (the existing { label, sc } form).
+var AI_FOLLOW = {
+  ms365Overnight:   [ { label: 'Is my tenant protected end to end?', sc: 'ms365Coverage' }, { label: 'Give me a full health check', sc: 'ms365Health' } ],
+  ms365Coverage:    [ { label: 'How many users are protected?', sc: 'ms365MailboxCov' }, { label: 'Is Teams protected end to end?', sc: 'ms365TeamsGaps' }, { label: 'Give me a full health check', sc: 'ms365Health' } ],
+  ms365MailboxCov:  [ { label: 'Which policies cover which objects?', sc: 'ms365Coverage' }, { label: 'Is Teams protected end to end?', sc: 'ms365TeamsGaps' } ],
+  ms365Health:      [ { label: 'How did everything back up overnight?', sc: 'ms365Overnight' }, { label: 'Is Teams protected end to end?', sc: 'ms365TeamsGaps' }, { label: 'Which policies cover which objects?', sc: 'ms365Coverage' } ],
+  ms365TeamsGaps:   [ { label: 'Which policies cover which objects?', sc: 'ms365Coverage' }, { label: 'How many users are protected?', sc: 'ms365MailboxCov' } ],
+  ghGrowth:         [ { label: 'Are all six Azure DevOps projects within their backup windows?', sc: 'adoRpo' }, { label: 'Are any environments near their capacity?', sc: 'ppCapacity' } ],
+  adoRpo:           [ { label: 'How fast is the GitHub backup footprint growing?', sc: 'ghGrowth' }, { label: 'Are any environments near their capacity?', sc: 'ppCapacity' } ],
+  ppCapacity:       [ { label: 'How fast is the GitHub backup footprint growing?', sc: 'ghGrowth' }, { label: 'Are all six Azure DevOps projects within their backup windows?', sc: 'adoRpo' } ],
+  infraFailedJobs:  [ { label: 'What is running right now?', sc: 'infraLiveSessions' }, { label: 'Give me a repository capacity plan', sc: 'infraRepoCapacity' } ],
+  infraLiveSessions:[ { label: 'Which jobs failed in the past 24 hours?', sc: 'infraFailedJobs' }, { label: 'Give me a repository capacity plan', sc: 'infraRepoCapacity' } ],
+  infraRepoCapacity:[ { label: 'Which jobs failed in the past 24 hours?', sc: 'infraFailedJobs' }, { label: 'What is running right now?', sc: 'infraLiveSessions' } ],
+  infraCapacityCharts: [ { label: 'Give me the capacity plan as a table', sc: 'infraRepoCapacity' }, { label: 'Which jobs failed in the past 24 hours?', sc: 'infraFailedJobs' } ]
+};
 function aiWizardTailSteps(noun, opts){
   opts = opts || {};
   // Hoisted out of the restore-point-confirm step below (was function-local
@@ -75688,6 +75732,18 @@ function aiWizardTailSteps(noun, opts){
       gate: {
         scope: 'cart',   // the approval's Scope row IS a cart claim — sync-bound
         q: "",
+        _qp: function(){
+          var plain = function(h){ return String(h == null ? '' : h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim(); };
+          var of = plain(opts.of || aiAgent._tailOf || noun), rp = plain(rpLabel), one = (typeof _aiPlanIsOne === 'function') ? _aiPlanIsOne() : true;
+          var where = plain(opts.scope || "Source environment, in place · conflicts: skip existing");
+          var rev = plain(opts.reversal || "Reversible — restoring writes new record versions; today's values remain in backup and can be restored from the pre-change point");
+          var own = (opts.qp || []).map(function(q){ return [q[0], plain(q[1])]; });
+          var exact = ['What exactly will this restore?', 'Restore ' + of + (one ? ' from the ' + rp + ' restore point' : ', each from its own restore point') + '. Only what is on the Summary is included; nothing else is touched.'];
+          var undo = ['Can I undo it?', rev.replace(/\.*$/, '') + '.'];
+          var why = ['Why this restore point?', opts.rpWhy ? 'I chose ' + rp + ' because it is ' + plain(opts.rpWhy) + '. You can change it on the Summary before you approve.' : 'It is the restore point the plan was set to (' + rp + '). You can change it on the Summary before you approve.'];
+          var land = ['Where will it be written?', where.replace(/\.*$/, '') + '.'];
+          return own.slice(0, 1).concat([exact, undo], own.slice(1), [why, land]);
+        },
         approval: {
           // was: trailing "from backup", redundant (user 2026-09-18: obvious in implication)
           action: "Restore <strong>"+(opts.of || noun)+"</strong>" + (_aiPlanIsOne() ? " from " + rpChip : ""),
@@ -78206,7 +78262,7 @@ window.D365X.recChip = function (key, item) {
     '.dxs-wsearch input { flex: 1; min-width: 0; height: 100%; border: none; outline: none; background: transparent; font: inherit; font-size: 16px; color: var(--black-100); }',
     '.dxs-wcats { display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex: none; }',
     '.dxs-wcat:disabled { opacity: .4; cursor: default; } .dxs-wcat:disabled:hover { background: var(--black-3); }',
-    '.dxs-wcat { height: 28px; min-width: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-3); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; color: var(--black-100); cursor: pointer; } .dxs-wcat:hover { background: var(--black-5); } .dxs-wcat.is-on { background: var(--em-green-tint); color: var(--em-green); }',
+    '.dxs-wcat { height: 28px; min-width: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-3); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; color: var(--black-100); cursor: pointer; } .dxs-wcat:hover { background: var(--black-5); } .dxs-wcat.is-on { background: var(--em-green); color: var(--white); } .dxs-wcat.is-on:hover { background: var(--em-green-accent); }',
     '.dxs-sbar { display: flex; align-items: center; gap: 4px; margin: 8px 8px 4px; } .dxs-sbar .dxs-search { flex: 1; min-width: 0; height: 36px; border: 1px solid var(--black-20); border-radius: 4px; background: var(--white); } .dxs-sbar .dxs-search:focus-within { background: var(--em-green-tint); border-color: var(--em-green); }',
     '.dxs-fm { position: absolute; right: 8px; top: 80px; z-index: 5; min-width: 220px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,.16); overflow: hidden; } .dxs-fm .dxs-li { align-items: center; padding: 8px 12px; }',
     '.dxs-sr { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 8px; margin: 0 4px; border-radius: 4px; cursor: pointer; } .dxs-sr:hover:not(.dis) { background: var(--em-green-tint); } .dxs-sr .dxs-cb { margin: 0; } .dxs-sr.dis { cursor: default; } .dxs-sr.dis .dxs-sn { color: var(--black-40); }',

@@ -1738,9 +1738,9 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-gate-btn svg { flex-shrink: 0; width: 14px; height: 14px; }
 @container ai-panel (max-width: 380px) {
 
-  .ai-gate-btn.primary .ai-gate-btn-label { display: none; }
+  .ai-gate-btn.ai-approve .ai-gate-btn-label { display: none; }
 
-  .ai-gate-btn.primary { padding: 0 10px; }
+  .ai-gate-btn.ai-approve { padding: 0 10px; }
 }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }
@@ -2384,8 +2384,8 @@ try { var _eh = sessionStorage.getItem('vdc-ai-handoff'), _ep = (location.pathna
   </div>
 </aside>
 <script src="securiti-icons-data.js?v=20261112b"></script>
-<script src="vdc-notifications.js?v=20261113g"></script>
-<script src="workload-picker.js?v=20261112b"></script>
+<script src="vdc-notifications.js?v=20261129b"></script>
+<script src="workload-picker.js?v=20261130a"></script>
 <script src="dashboards-panel.js?v=20261029c"></script>
 <script>DashboardsPanel.mount({ host: document.getElementById('dshSide'), current: 'identity' });</script>
 <script id="ai-shell">
@@ -2805,12 +2805,7 @@ function aiacCardHtml(m, i){
       + (_d.ask ? '<div class="aiac-decide-ask">' + _d.ask + '</div>' : '')
       // `nav:true` = this verb LEAVES the panel, so it takes the look-here grammar: secondary weight + the trailing
       // open-in-new glyph, never the green primary (which means "the agent acts here on your consent").
-      + '<div class="ai-gate-btns">' + (_d.btns || []).map(function(b){
-          var prim = b.nav ? false : (b.primary !== false);
-          return '<button type="button" class="ai-gate-btn' + (prim ? ' primary' : '') + '"'
-            + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + _aiEsc(b.label)
-            + (b.nav ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('open-in-new-outlined', 16)) || '') : '') + '</button>';
-        }).join('') + '</div></div>';
+      + window.vdcDecisionBtnsHtml(_d.btns || []) + '</div>';   /* same look-first order as the approval card */
   }
   return html + '</div>';
 }
@@ -3079,9 +3074,7 @@ function aiRender(){
     if(m.gate && m.gate.approval){
       var ap = m.gate.approval;
       var apApproveIc = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-      var apBtns = m.gate.resolved ? '' : '<div class="ai-gate-btns">' + m.gate.buttons.map(function(b, j){
-        return '<button type="button" class="ai-gate-btn' + (b.primary ? ' primary' : '') + '" onclick="aiGateClick(' + j + ')">' + (b.primary ? apApproveIc : '') + '<span class="ai-gate-btn-label">' + _aiEsc(b.label) + '</span></button>';
-      }).join('') + '</div>';
+      var apBtns = m.gate.resolved ? '' : window.vdcGateBtnsHtml(m.gate.buttons);   /* look first, then decide: the review verb leads and is the primary (vdcGateLayout in vdc-notifications.js) */
       var apRows = [['Action', ap.action], ['Scope', ap.scope], ['Evidence', ap.evidence], ['Reversal', ap.reversal]].filter(function(r){ return r[1]; })
         .map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">'+r[0]+'</span><span class="ai-approval-v">'+r[1]+'</span></div>'; }).join('');
       if (!apRows && ap.rows) apRows = ap.rows.map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">'+_aiEsc(r[0])+'</span><span class="ai-approval-v">'+r[1]+'</span></div>'; }).join('');

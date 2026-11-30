@@ -552,10 +552,16 @@
     } catch(e){}
     fin();
   };
+  // A scripted flow that raises its own questions (the approval card's) registers the ANSWERS here, so they are served by the same
+  // path as every other quick prompt: the question lands as the user's turn, the agent thinks, the reply composes word by word, and the
+  // next unasked prompts come back. Plain text; it is escaped when shown.
+  window.vdcRegisterPromptAnswers = function(map){ Object.keys(map || {}).forEach(function(k){ QP_ANSWERS[k] = map[k]; }); };
   window.vdcNextQuickPrompts = function(){
     var pool = aiAgent._qpPool || [], asked = aiAgent._qpAsked || {}, started = aiAgent._qpStarted || {};
     var next = pool.filter(function(p){ return !asked[p]; });
     if (next.length){ vdcAfterArrival(function(){ paintQP(next.slice(0, 3), pool); }); return; }   // after the answer has finished arriving, like the first set
+    // With a decision still open, "start something else" is the wrong way forward: the open question is the one in front of them.
+    try { if (aiAgent.activeGate && aiAgent.activeGate.gate && !aiAgent.activeGate.gate.resolved) return; } catch(e){}
     next = STARTERS.map(function(o){ return o.ask; }).filter(function(p){ return !started[p]; });
     if (next.length) vdcAfterArrival(function(){ paintQP(next.slice(0, 3), next); });
   };
@@ -836,6 +842,129 @@
     o.ask = decision.ask || ''; o.btns = decision.btns || []; o.key = decision.key || 'rot';
     return o;
   };
+  // ── THE DECISION ORDER: LOOK FIRST, THEN DECIDE (user 2026-11-29) ──────────────────────────────────────────────────
+  // An approval card used to lead with the approving verb in solid green and tuck "Show me" / "Review" beside it. The
+  // person deciding is meant to check the pending action first, so the card now leads with the verb that lets them: the
+  // review action (Show me, Review: anything that opens the thing being decided on) is the one solid primary, in the first
+  // slot; the approving verb follows as a secondary; the decline stays last. When a card has NO review action there is
+  // nothing to look at first, so the approving verb keeps the primary. ONE place decides roles and order for every page's
+  // card (they each carried their own copy of the button map).
+  //   review  = nav:true, or a label that starts "Show me" / "Review"
+  //   approve = the verb that resolves the request in the affirmative (gates: primary:true; the ROT decision: primary !== false)
+  window.vdcGateLayout = function(buttons, defaultPrimary){
+    var L = (buttons || []).map(function(b, i){
+      var rev = !!b.nav || /^\s*(show me|review)\b/i.test(b.label || '');
+      var appr = !rev && (defaultPrimary ? b.primary !== false : !!b.primary);
+      return { b:b, i:i, review:rev, approve:appr, primary:false };
+    });
+    if (!L.some(function(x){ return x.review; })){ L.forEach(function(x){ x.primary = x.approve; }); return L; }
+    L.forEach(function(x){ x.primary = x.review; });
+    return L.filter(function(x){ return x.review; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return !x.review && !x.approve; }));
+  };
+  function dsIc(n, z){ return (typeof window._dsStoreIconSvg === 'function' && window._dsStoreIconSvg(n, z)) || ''; }
+  var CHECK_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+  // The button row of an APPROVAL CARD in the chat panel (gate buttons: { label, primary, nav }, resolved through aiGateClick(index)).
+  // The approving verb wears the check and is the one that goes icon-only when the panel is narrow (.ai-approve); a nav verb
+  // wears the play glyph in front and the open-in-new mark behind, since it takes you to the thing.
+  window.vdcGateBtnsHtml = function(buttons){
+    return '<div class="ai-gate-btns">' + window.vdcGateLayout(buttons, false).map(function(x){
+      var b = x.b;
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
+        + (x.approve ? CHECK_IC : '') + (b.nav ? dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ') : '')
+        + '<span class="ai-gate-btn-label">' + esc(b.label) + '</span>' + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
+    }).join('') + '</div>';
+  };
+  // The button row of a DECISION (the recommendation's verbs: { label, onclick, attr, nav, primary }), used by the approval card below and by each page's decision footer.
+  window.vdcDecisionBtnsHtml = function(btns){
+    return '<div class="ai-gate-btns">' + window.vdcGateLayout(btns, true).map(function(x){
+      var b = x.b;
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + '"' + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + esc(b.label)
+        + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
+    }).join('') + '</div>';
+  };
+  // ── THE INTELLIGENCE SIGNATURE (user 2026-11-29) ───────────────────────────────────────────────────────────────────
+  // Anywhere Veeam Intelligence speaks or acts, the surface wears the same five cues, so a person can tell at a glance that the
+  // agent is at work and that the text in front of them is its own. They are all taken from what the panel already does:
+  //   1. MARK     the gradient sparkle tile (--ai-grad), the same mark as the panel header and the launcher.
+  //   2. EDGE     a 1px gradient hairline round the surface. At rest it is faint and still; while the agent works it turns.
+  //   3. HALO     the launcher's soft rotating glow, behind the mark, only while the agent is working. Glow = working.
+  //   4. THINKING a live label that ticks through what it is really doing, over the panel's shimmer skeleton.
+  //   5. VOICE    the words arrive in order, each fading up (vdcSayHtml), not as a block.
+  // Then it settles: halo off, edge to a hairline, and the provenance line and any action fade in underneath.
+  // Nothing animates for a block that is already settled, and nothing animates under reduced motion or body.ai-nofx.
+  //   vdcIntel.card({ title, note, foot, bodyId })  the shell (mark + title + status, body, provenance + action)
+  //   vdcIntel.compose(root, { html, steps, stepMs })  think, then say the html; a later call cancels an earlier one
+  //   vdcIntel.settle(root, html)                      show the html at once (a re-render of the same content)
+  var VI_CSS = ''
+    + '@property --vi-a { syntax:"<angle>"; inherits:false; initial-value:0deg; }\n'
+    + '@keyframes viEdge { to { --vi-a:360deg; } }\n'
+    + '@keyframes viHalo { to { transform:rotate(360deg); } }\n'
+    + '@keyframes viShimmer { from { background-position:200% 0; } to { background-position:-200% 0; } }\n'
+    + '@keyframes viRise { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }\n'
+    + '.vi { position:relative; isolation:isolate; background:var(--em-green-tint,#f6fbf9); border-radius:8px; padding:16px; }\n'
+    + '.vi::before { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; pointer-events:none; opacity:.3; transition:opacity .5s ease;\n'
+    + '  background:conic-gradient(from var(--vi-a), #5bbc7b, #119ee7, #d83dcf, #ee6b36, #8fd131, #5bbc7b);\n'
+    + '  -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }\n'
+    + '.vi.is-thinking::before { opacity:1; animation:viEdge 2.4s linear infinite; }\n'
+    + '.vi-hd { display:flex; align-items:center; gap:8px; margin-bottom:8px; min-height:20px; }\n'
+    + '.vi-mark { position:relative; flex:none; width:20px; height:20px; border-radius:4px; background:var(--ai-grad); color:var(--white,#fff); display:inline-flex; align-items:center; justify-content:center; }\n'
+    + '.vi-mark svg { width:18px; height:18px; display:block; }\n'
+    + '.vi-mark::before { content:""; position:absolute; inset:-5px; z-index:-1; border-radius:50%; background:var(--ai-grad); filter:blur(8px); opacity:0; transition:opacity .35s ease; }\n'
+    + '.vi.is-thinking .vi-mark::before { opacity:.75; animation:viHalo 3s linear infinite; }\n'
+    + '.vi-title { font-size:14px; line-height:20px; font-weight:500; color:var(--black-100,#1f2229); }\n'
+    + '.vi-state { margin-left:auto; font-size:12px; line-height:16px; color:var(--black-60,#626469); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }\n'
+    + '.vi-state > span { display:inline-block; animation:viRise 220ms cubic-bezier(.2,.7,.3,1) both; }\n'
+    + '.vi-body { font-size:14px; line-height:21px; font-weight:450; color:var(--black-100,#1f2229); }\n'
+    + '.vi-body p { margin:0 0 8px; } .vi-body p:last-child { margin-bottom:0; }\n'
+    + '.vi-skel { display:flex; flex-direction:column; gap:8px; padding:5px 0; }\n'
+    + '.vi-skel span { display:block; height:10px; border-radius:4px; background:linear-gradient(90deg, var(--black-10,#e6e8ea) 25%, var(--black-5,#f3f4f5) 45%, var(--black-10,#e6e8ea) 65%); background-size:200% 100%; animation:viShimmer 1s linear infinite; }\n'
+    + '.vi-skel span:nth-child(2) { width:92%; } .vi-skel span:nth-child(3) { width:70%; }\n'
+    + '.vi-foot { display:flex; flex-direction:column; align-items:flex-start; gap:8px; margin-top:10px; transition:opacity .35s ease .1s, transform .35s ease .1s; }\n'
+    + '.vi.is-thinking .vi-foot { opacity:0; transform:translateY(3px); pointer-events:none; transition:none; }\n'
+    + '.vi-note { font-size:12px; line-height:16px; color:var(--black-60,#626469); }\n'
+    + '@media (prefers-reduced-motion: reduce) { .vi::before, .vi-mark::before, .vi-skel span, .vi-state > span { animation:none !important; } .vi-foot { transition:none; } }\n'
+    + 'body.ai-nofx .vi::before, body.ai-nofx .vi-mark::before, body.ai-nofx .vi-skel span, body.ai-nofx .vi-state > span { animation:none !important; }\n';
+  function viCalm(){
+    return document.body.classList.contains('ai-nofx') || !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+  window.vdcIntel = {
+    card: function(o){
+      o = o || {};
+      return '<div class="vi" data-vi role="group" aria-label="' + esc((o.title || 'Veeam Intelligence') + ', written by Veeam Intelligence') + '">'
+        + '<div class="vi-hd"><span class="vi-mark">' + dsIc('ai-sparkle', 18) + '</span><span class="vi-title">' + esc(o.title || 'Veeam Intelligence') + '</span><span class="vi-state" role="status" aria-live="polite"></span></div>'
+        + '<div class="vi-body"' + (o.bodyId ? ' id="' + o.bodyId + '"' : '') + '></div>'
+        + '<div class="vi-foot">' + (o.note ? '<span class="vi-note">' + esc(o.note) + '</span>' : '') + (o.foot || '') + '</div></div>';
+    },
+    settle: function(root, html){
+      if (!root) return;
+      var body = root.querySelector('.vi-body'), st = root.querySelector('.vi-state');
+      root._viTok = (root._viTok || 0) + 1; (root._viTimers || []).forEach(clearTimeout); root._viTimers = [];
+      if (body){ body.style.minHeight = ''; body.classList.remove('vdc-typing'); body.innerHTML = html; }
+      if (st) st.innerHTML = '';
+      root.classList.remove('is-thinking');
+    },
+    compose: function(root, o){
+      if (!root) return; o = o || {};
+      var body = root.querySelector('.vi-body'), st = root.querySelector('.vi-state'); if (!body) return;
+      var html = o.html || '', steps = (o.steps || []).filter(Boolean), stepMs = o.stepMs || 340;
+      if (viCalm()) return window.vdcIntel.settle(root, html);
+      var tok = root._viTok = (root._viTok || 0) + 1;
+      (root._viTimers || []).forEach(clearTimeout); root._viTimers = [];
+      var later = function(fn, ms){ root._viTimers.push(setTimeout(function(){ if (root._viTok === tok && document.body.contains(root)) fn(); }, ms)); };
+      // Reserve the height the finished text will take, so swapping the skeleton for the words does not move what is below.
+      body.classList.remove('vdc-typing'); body.innerHTML = html; var h = body.offsetHeight;
+      root.classList.add('is-thinking');
+      body.style.minHeight = h ? h + 'px' : ''; body.innerHTML = '<div class="vi-skel" aria-hidden="true"><span></span><span></span><span></span></div>';
+      var tick = function(i){ if (st) st.innerHTML = '<span>' + esc(steps[i]) + '</span>'; };
+      if (steps.length) tick(0);
+      steps.slice(1).forEach(function(_, k){ later(function(){ tick(k + 1); }, (k + 1) * stepMs); });
+      later(function(){
+        var said = typeof window.vdcSayHtml === 'function' ? window.vdcSayHtml(html, {}) : html;
+        body.classList.add('vdc-typing'); body.innerHTML = said; if (st) st.innerHTML = '';
+        later(function(){ body.style.minHeight = ''; root.classList.remove('is-thinking'); }, sayMs(html) + 140);
+      }, Math.max(1, steps.length) * stepMs);
+    }
+  };
   function approvalLeadHtml(ap){ return ap && ap.lead ? '<p>' + esc(ap.lead) + '</p>' : ''; }
   window.vdcApprovalCardHtml = function(m, i){
     var ap = m.card && m.card.approval; if (!ap) return '';
@@ -844,17 +973,13 @@
     var leadHtml = approvalLeadHtml(ap);
     var say = (leadHtml && !settled && typeof window.vdcSayHtml === 'function') ? window.vdcSayHtml(leadHtml, m) : leadHtml;
     var arrive = settled ? '' : arrival(m, GATE_ARRIVAL_MS + sayMs(leadHtml), sayMs(leadHtml));
-    var btns = (ap.btns || []).map(function(b){
-      var prim = b.nav ? false : (b.primary !== false);
-      return '<button type="button" class="ai-gate-btn' + (prim ? ' primary' : '') + '"' + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + esc(b.label)
-        + (b.nav ? ic('open-in-new-outlined', 16) : '') + '</button>';
-    }).join('');
+    var btns = window.vdcDecisionBtnsHtml(ap.btns || []);   // the row, in look-first order (see vdcGateLayout)
     if (ap.strip){   // THE DECISION STRIP (user 2026-11-11): the same approval, reduced to its ask and its verbs, for the foot of a follow-up answer. Same data-decide key, so the one sync seals it with the card above.
       var arriveS = settled ? '' : arrival(m, GATE_ARRIVAL_MS);
       return '<div class="ai-approval vdc-appr vdc-appr-strip' + arriveS + '" data-appr="rot">'
         + '<div class="vdc-appr-decide"' + (ap.key ? ' data-decide="' + ap.key + '"' : '') + '>'
         + (ap.ask ? '<div class="vdc-appr-ask">' + ap.ask + '</div>' : '')
-        + '<div class="ai-gate-btns">' + btns + '</div></div></div>';
+        + btns + '</div></div>';
     }
     var rows = (ap.rows || []).map(function(r){ return '<div class="ai-approval-row"><span class="ai-approval-k">' + esc(r[0]) + '</span><span class="ai-approval-v">' + esc(r[1]) + '</span></div>'; }).join('');
     return (leadHtml ? '<div class="vdc-appr-lead vdc-typing">' + say + '</div>' : '')
@@ -864,7 +989,7 @@
       + '<div class="vdc-appr-rows">' + rows + '</div>'
       + '<div class="vdc-appr-decide"' + (ap.key ? ' data-decide="' + ap.key + '"' : '') + '>'
       + (ap.ask ? '<div class="vdc-appr-ask">' + ap.ask + '</div>' : '')
-      + '<div class="ai-gate-btns">' + btns + '</div></div></div>';
+      + btns + '</div></div>';
   };
 
   // THE LIVE LABEL TICKS, IT DOESN'T JUMP. While a flow runs the reasoning bar is collapsed, so its header is the
@@ -1556,7 +1681,7 @@
   }
 
   function init(){
-    var st = document.createElement('style'); st.id = 'vdc-notif-css'; st.textContent = css; document.head.appendChild(st);
+    var st = document.createElement('style'); st.id = 'vdc-notif-css'; st.textContent = css + VI_CSS; document.head.appendChild(st);
     var b = railBtn();
     if (b){
       b.setAttribute('data-fly', 'Notifications'); b.setAttribute('aria-label', 'Notifications'); b.removeAttribute('title');

@@ -322,6 +322,10 @@ a.vn-fly-link:hover { color: var(--green-70); } /* was blue */
    display:contents everywhere else so grid view is untouched. */
 .catalog-scroll.is-list .cat-iconbox { display: flex; align-items: center; justify-content: center; grid-column: 1; grid-row: 1 / 3; align-self: center; width: 60px; height: 60px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; flex-shrink: 0; }
 .catalog-scroll.is-list .cat-icon { width: 40px; height: 40px; border-radius: 8px; }
+.cat-iconbox.is-pair { display: inline-flex; align-items: center; flex-shrink: 0; }   /* two connector marks in one card: Power Platform + Dynamics 365 */
+.cat-iconbox.is-pair .cat-icon + .cat-icon { margin-left: -6px; box-shadow: 0 0 0 2px var(--white); }
+.catalog-scroll.is-list .cat-iconbox.is-pair .cat-icon { width: 28px; height: 28px; border-radius: 6px; }
+.catalog-scroll.is-list .cat-iconbox.is-pair .cat-icon + .cat-icon { margin-left: -6px; }
 .catalog-scroll.is-list .cat-card-name { grid-column: 2; grid-row: 1; font-size: 18px; font-weight: 500; color: var(--black-100); }
 .catalog-scroll.is-list .cat-card-desc { grid-column: 2; grid-row: 2; font-size: 16px; color: var(--black-60); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
 .search-wrap { flex: 1; position: relative; }
@@ -428,9 +432,8 @@ a.vn-fly-link:hover { color: var(--green-70); } /* was blue */
    D365 Environments Connect-substep screen. Three columns:
    checkbox · name+url · type pill. State surfaces only when
    non-Enabled, as an inline badge next to the name. */
-.env-row { display: grid; grid-template-columns: 36px 1fr 110px; column-gap: 16px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--border-light); font-size: 16px; cursor: pointer; transition: background 0.1s; }
-.env-row:last-child { border-bottom: none; }
-.env-row:hover { background: var(--black-3); }
+.env-row { display: grid; grid-template-columns: 36px 1fr 110px; column-gap: 16px; align-items: center; padding: 10px 12px; font-size: 16px; cursor: pointer; transition: background 0.1s; }   /* no hairline between rows (DS tables separate rows by height and the hover tint) */
+.env-row:hover { background: var(--green-10); }   /* Green/S5 hover, as the DS tables */
 .env-row .env-row-name-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .env-row .env-row-name { color: var(--black-100); font-weight: 500; }
 .env-row .env-row-url { color: var(--black-60); font-size: 14px; margin-top: 2px; font-family: 'Consolas','Monaco','Courier New',monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -452,6 +455,13 @@ a.vn-fly-link:hover { color: var(--green-70); } /* was blue */
 .env-pill-developer  { background: var(--purple-bg); color: var(--purple-text); } /* was f3eafd/6633a8 bordered — Vision Chip Purple Light */
 .env-pill-trial      { background: var(--gold-bg); color: var(--gold-text); }    /* was fef7e8/8a6914 bordered — Vision Chip Gold Light */
 .env-pill-default    { background: var(--black-3); color: var(--grey-100); }     /* was bordered — Vision Chip Grey Light */
+/* Environments step: the Dynamics 365 filter. Same chips as the column-picker categories in protected-data.html (.dxs-wcat): 28px, r2, Grey Light, Green Light when on. */
+.env-fchips { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.env-fchip { height: 28px; min-width: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-3); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; color: var(--black-100); cursor: pointer; }
+.env-fchip:hover { background: var(--black-5); }
+.env-fchip.is-on { background: var(--green); color: var(--white); }   /* active filter = the solid Green chip (user 2026-11-30); was Green Light */
+.env-fchip.is-on:hover { background: var(--green-70); }
+.env-fchip:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
 
 /* ── D365 inline-provisioning status column ───────────────────────────
    Per-row status badge + (when user input is needed) a single action
@@ -523,8 +533,7 @@ a.vn-fly-link:hover { color: var(--green-70); } /* was blue */
 .info-tip:hover { background: var(--black-10); color: var(--black-100); }
 .info-tooltip-floating { position: fixed; display: none; max-width: 280px; padding: 10px 12px; background: var(--black-100); color: var(--white); font-size: 14px; font-weight: 400; line-height: 16px; letter-spacing: normal; text-transform: none; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.22); z-index: 10000; pointer-events: none; white-space: normal; }
 
-.perm-row { padding: 16px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; gap: 12px; }
-.perm-row:last-child { border-bottom: none; }
+.perm-row { padding: 16px; display: flex; align-items: center; gap: 12px; }   /* no hairline between rows */
 .perm-row-icon { width: 40px; height: 40px; border-radius: 8px; background: var(--black-3); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--black-60); }
 .perm-row-icon svg { width: 20px; height: 20px; }
 /* ── Onboarding note tiers ──────────────────────────────────────────
@@ -759,7 +768,10 @@ a.vn-fly-link:hover { color: var(--green-70); } /* was blue */
 .rc-card .sc-header:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--green); }
 .sc-desc { display: block; padding: 8px 12px; background: var(--white); border-radius: 0 0 3px 3px; font-size: 14px; font-weight: 450; line-height: 20px; color: var(--black-60); }
 .rc-icon { display: inline-flex; flex: none; }
-.rc-cb { position: absolute; top: 8px; right: 12px; width: 20px; height: 20px; margin: 0; pointer-events: none; }
+.rc-cb { position: absolute; top: 8px; right: 12px; width: 20px; height: 20px; margin: 0; pointer-events: none; }   /* retired on the "add new automatically" cards 2026-11-30 (now a switch); kept for any checkbox card */
+/* "Add new … automatically" cards: the Switch (.toggle-switch) sits at the header's right edge where the checkbox was; the control is the button, the header click is a convenience. */
+.rc-card .rc-sw { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); }
+.rc-card .rc-sw:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
 /* Checkboxes and radios are Vision green everywhere (Selection/Checkbox, Green/S80); same rule the shipped Protected Data layer uses. The Google sign-in window keeps Google's own blue (.gg-scope). */
 input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor: pointer; }
 .onb-note-info .onb-note-glyph { color: var(--black-60); }
@@ -792,8 +804,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
    as the test-connection expandable rows but the action vocabulary is
    post-creation (handoff, reconnect) rather than retry-the-check.
    Compact rows so the list still scans well at 50+ environments. */
-.sum-env-row { display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border-light); }
-.sum-env-row:last-child { border-bottom: none; }
+.sum-env-row { display: flex; align-items: center; gap: 8px; padding: 8px 14px; }   /* no hairline between rows */
 .sum-env-row.failed-row { background: #fff8f3; }
 .sum-env-row.is-hidden { display: none; }
 .sum-env-name { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
@@ -1050,19 +1061,20 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
 .ovk-chip { white-space: nowrap; }
 .ovk-th { font-size: 14px; color: var(--black-60); padding: 6px 12px; border-top: 1px solid var(--border-light); background: var(--white); display: flex; align-items: center; gap: 6px; }
 .ovk-td { padding: 12px; border-top: 1px solid var(--border-light); display: flex; align-items: center; gap: 12px; min-height: 64px; box-sizing: border-box; font-size: 14px; }
+.ovk-td.nb { border-top: none; }   /* rows after the first carry no hairline (the first row's top border is the header underline) */
 .ovk-td .t { font-size: 14px; font-weight: 500; color: var(--black-100); }
 .ovk-td .s { font-size: 14px; color: var(--black-60); }
 .ovk-st { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--black-100); }
 .ovk-chip { font-size: 14px; font-weight: 500; color: var(--green); background: var(--green-soft); padding: 2px 8px; border-radius: 2px; }
 .ovk-logo { width: 20px; height: 20px; display: inline-flex; color: var(--black-100); flex-shrink: 0; }
 .ovk-logo svg { width: 20px; height: 20px; }
+.ovk-logo.is-pair { width: auto; gap: 4px; }   /* combined connector: both marks side by side, glyph-only at this size */
 .ovk-i { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; border: 1px solid var(--black-30); border-radius: 50%; font-size: 9px; font-style: normal; color: var(--black-60); cursor: default; }
 .ovk-av { width: 24px; height: 24px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 500; margin-right: -4px; border: 2px solid var(--white); box-sizing: content-box; }
 .ovk-next .ovk-hd { padding: 16px 12px; border-bottom: 1px solid var(--border-light); }
 .ovk-next .ovk-hd h3 { font-size: 14px; font-weight: 400; color: var(--black-60); }
-.ovk-step { display: flex; align-items: center; gap: 12px; padding: 14px 12px; border-bottom: 1px solid var(--border-light); cursor: pointer; }
-.ovk-step:last-child { border-bottom: none; }
-.ovk-step:hover { background: var(--black-3); }
+.ovk-step { display: flex; align-items: center; gap: 12px; padding: 14px 12px; cursor: pointer; }   /* no hairline between rows */
+.ovk-step:hover { background: var(--green-10); }
 .ovk-step .tile { width: 24px; height: 24px; border-radius: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
 .ovk-step .tt { font-size: 14px; font-weight: 500; color: var(--black-100); }
 .ovk-step .dd { font-size: 14px; color: var(--black-60); margin-top: 2px; }
@@ -1436,6 +1448,12 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
 /* Okta page shell (Figma 19436:139734): logo in a 32px bordered tile beside the connector name */
 .wl-page-icon.okta-logo-tile { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 4px; background: var(--white); box-sizing: border-box; }
 .wl-page-icon.okta-logo-tile svg { width: 22px; height: 22px; }
+/* Combined connector (Power Platform + Dynamics 365): the header carries both marks, each in the same 32px tile, the second overlapping the first by 6px. */
+.wl-page-icon.okta-logo-tile.is-pair { width: auto; height: auto; border: 0; border-radius: 0; background: none; }
+.wl-page-icon .wl-pair-tile { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 4px; background: var(--white); box-sizing: border-box; }
+.wl-page-icon .wl-pair-tile + .wl-pair-tile { margin-left: -6px; }
+.tc-pair-tile { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 8px; background: var(--black-3); flex-shrink: 0; }   /* test-step pair of marks (combined connector) */
+.tc-pair-tile + .tc-pair-tile { margin-left: -6px; box-shadow: 0 0 0 2px var(--white); }
 .bi-co-head { display: flex; align-items: center; gap: 12px; padding-top: 16px; margin-top: 8px; border-top: 1px solid var(--border-light); margin-bottom: 16px; }
 .bi-co-chev { width: 24px; height: 24px; border: 0; border-radius: 4px; background: var(--green-soft, #e4f6ee); color: var(--em-green, #01804a); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; transition: transform .15s ease; }
 .bi-co-title { font-size: 18px; line-height: 22px; font-weight: 500; color: var(--black-100); display: flex; align-items: center; gap: 12px; }
@@ -1517,12 +1535,8 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
     <a href="index.html#overview">Summary</a>
     <a href="index.html#protect">Add default protection</a>
     <span class="devjump-divider"></span>
-    <span class="devjump-section">D365</span>
-    <a href="index.html#d365-auth">Auth (D365)</a>
-    <a href="index.html#d365-environments">Environments (D365)</a>
-    <a href="index.html#d365-test">Test Connection (D365)</a>
-    <a href="index.html#d365-summary">Summary (D365)</a>
-    <span class="devjump-section">Power Platform</span>
+    <!-- D365 dev jumps retired 2026-11-30 (one connector; #d365-* hashes still land in the combined flow) -->
+    <span class="devjump-section">Power Platform + D365</span>
     <a href="index.html#pp-auth">Auth (PP)</a>
     <a href="index.html#pp-environments">Environments (PP)</a>
     <a href="index.html#pp-test">Test Connection (PP)</a>
@@ -1961,11 +1975,19 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
             <div class="cat-grid">
               <div class="cat-card" onclick="selectWorkload('pp')">
                 <div class="cat-card-top">
-                  <span class="cat-iconbox"><div class="cat-icon" style="background:#0a2540"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 20 19"><style type="text/css">.st0{fill:#FFFFFF;filter:url(#Adobe_OpacityMaskFilter);}.st1{mask:url(#mask0_524_15785_00000157278166757378377780000015220603436856830396_);}.st2{fill:url(#SVGID_1_);}.st3{fill:url(#SVGID_00000158714616684661661410000014526746546123167642_);}.st4{fill:url(#SVGID_00000002371003867478512760000011024119486672247176_);}.st5{fill-opacity:0.24;}.st6{fill-opacity:0.32;}.st7{fill:url(#SVGID_00000121269142472131142040000018144151241904442553_);}.st8{opacity:0.7;fill:url(#SVGID_00000035489417531337516490000014809947321285521286_);enable-background:new    ;}</style><defs><filter id="Adobe_OpacityMaskFilter" filterUnits="userSpaceOnUse" x="2.1" y="1.1" width="15.5" height="16.2"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></defs><mask maskUnits="userSpaceOnUse" x="2.1" y="1.1" width="15.5" height="16.2" id="mask0_524_15785_00000157278166757378377780000015220603436856830396_"><path class="st0" d="M7.9,1.1h7c2,0,3.2,2,2.4,3.8l0.1-0.3L15,9.5c0,0,0,0,0,0l-0.4,0.8L15,9.6c-0.4,0.9-1.4,1.5-2.4,1.5H8.4l-3,6c-0.2,0.5-0.9,0.5-1.1,0l-2.1-4.2c-0.2-0.4-0.2-0.8,0-1.1l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7h8.8C14,6,13.3,5.7,12.6,5.7H6.2c-0.5,0-0.8-0.5-0.6-0.9l1.7-3.3C7.5,1.2,7.7,1.1,7.9,1.1z"/></mask><g class="st1"><linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="4.9354" y1="9.4639" x2="6.7063" y2="2.7347" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#159455"/><stop offset="1" style="stop-color:#3FBDA9"/></linearGradient><path class="st2" d="M3.3,11h5.1l-3,6c-0.2,0.5-0.9,0.5-1.1,0l-2.1-4.2C1.8,12,2.4,11,3.3,11z"/><linearGradient id="SVGID_00000177482085251300230860000003997474521748523938_" gradientUnits="userSpaceOnUse" x1="5.9391" y1="18.3394" x2="16.2129" y2="13.7717" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#23A794"/><stop offset="0.5684" style="stop-color:#007A84"/><stop offset="1" style="stop-color:#005158"/></linearGradient><path style="fill:url(#SVGID_00000177482085251300230860000003997474521748523938_);" d="M7.9,1.1h7c2,0,3.3,2.1,2.4,3.8L15,9.5c0,0,0,0,0,0l-0.4,0.8L15,9.5c0.8-1.8-0.4-3.8-2.4-3.8H6.2c-0.5,0-0.8-0.5-0.6-0.9l1.7-3.3C7.5,1.2,7.7,1.1,7.9,1.1z"/><linearGradient id="SVGID_00000091715884692297204420000011908570014893718677_" gradientUnits="userSpaceOnUse" x1="13.1727" y1="11.6202" x2="11.3134" y2="16.49" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#004A8B"/><stop offset="0.4056" style="stop-color:#105DA8;stop-opacity:0.5002"/><stop offset="1" style="stop-color:#2170C6;stop-opacity:0"/></linearGradient><path style="fill:url(#SVGID_00000091715884692297204420000011908570014893718677_);" d="M7.9,1.1h7c2,0,3.3,2.1,2.4,3.8L15,9.5c0,0,0,0,0,0L14.8,10L15,9.5c0.9-1.8-0.4-3.8-2.4-3.8H6.2c-0.5,0-0.8-0.5-0.6-0.9l1.7-3.3C7.5,1.2,7.7,1.1,7.9,1.1z"/><g><path class="st5" d="M12.6,11.1H3.3c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7h9.3c1,0,1.9-0.6,2.4-1.5l0.2-0.3L15,9.6C14.5,10.5,13.6,11.1,12.6,11.1z"/></g><g><path class="st6" d="M12.6,11.4H3.3c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6C4.7,7,5.2,6.8,5.6,6.8h9.3c1,0,1.9-0.6,2.4-1.5L17.4,5L15,9.9C14.5,10.8,13.6,11.4,12.6,11.4z"/></g><linearGradient id="SVGID_00000029746480936040750840000000429303484663293837_" gradientUnits="userSpaceOnUse" x1="5.1362" y1="14.1387" x2="14.433" y2="9.5345" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#7FD9A2"/><stop offset="0.1961" style="stop-color:#47BF79"/><stop offset="0.7139" style="stop-color:#009280"/><stop offset="1" style="stop-color:#007A84"/></linearGradient><path style="fill:url(#SVGID_00000029746480936040750840000000429303484663293837_);" d="M12.6,11H3.3c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7h9.3c1,0,1.9-0.6,2.4-1.5l0.2-0.3L15,9.6C14.5,10.5,13.6,11,12.6,11z"/><linearGradient id="SVGID_00000021809929754008343390000012737265104294235267_" gradientUnits="userSpaceOnUse" x1="5.0676" y1="13.9756" x2="7.1926" y2="12.9131" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#A8E47C;stop-opacity:0.86"/><stop offset="0.3675" style="stop-color:#87D152;stop-opacity:0.2"/><stop offset="1" style="stop-color:#58BE5A;stop-opacity:0"/></linearGradient><path style="opacity:0.7;fill:url(#SVGID_00000021809929754008343390000012737265104294235267_);enable-background:new    ;" d="M12.6,11H3.4c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7H15c1,0,1.9-0.5,2.3-1.4L15,9.6C14.5,10.5,13.6,11,12.6,11z"/></g></svg></div></span>
-                  <span class="cat-card-name">Microsoft Power Platform</span>
+                  <span class="cat-iconbox is-pair"><div class="cat-icon" style="background:#0a2540"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 20 19"><style type="text/css">.st0{fill:#FFFFFF;filter:url(#Adobe_OpacityMaskFilter);}.st1{mask:url(#mask0_524_15785_00000157278166757378377780000015220603436856830396_);}.st2{fill:url(#SVGID_1_);}.st3{fill:url(#SVGID_00000158714616684661661410000014526746546123167642_);}.st4{fill:url(#SVGID_00000002371003867478512760000011024119486672247176_);}.st5{fill-opacity:0.24;}.st6{fill-opacity:0.32;}.st7{fill:url(#SVGID_00000121269142472131142040000018144151241904442553_);}.st8{opacity:0.7;fill:url(#SVGID_00000035489417531337516490000014809947321285521286_);enable-background:new    ;}</style><defs><filter id="Adobe_OpacityMaskFilter" filterUnits="userSpaceOnUse" x="2.1" y="1.1" width="15.5" height="16.2"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 1 0"/></filter></defs><mask maskUnits="userSpaceOnUse" x="2.1" y="1.1" width="15.5" height="16.2" id="mask0_524_15785_00000157278166757378377780000015220603436856830396_"><path class="st0" d="M7.9,1.1h7c2,0,3.2,2,2.4,3.8l0.1-0.3L15,9.5c0,0,0,0,0,0l-0.4,0.8L15,9.6c-0.4,0.9-1.4,1.5-2.4,1.5H8.4l-3,6c-0.2,0.5-0.9,0.5-1.1,0l-2.1-4.2c-0.2-0.4-0.2-0.8,0-1.1l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7h8.8C14,6,13.3,5.7,12.6,5.7H6.2c-0.5,0-0.8-0.5-0.6-0.9l1.7-3.3C7.5,1.2,7.7,1.1,7.9,1.1z"/></mask><g class="st1"><linearGradient id="SVGID_1_" gradientUnits="userSpaceOnUse" x1="4.9354" y1="9.4639" x2="6.7063" y2="2.7347" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#159455"/><stop offset="1" style="stop-color:#3FBDA9"/></linearGradient><path class="st2" d="M3.3,11h5.1l-3,6c-0.2,0.5-0.9,0.5-1.1,0l-2.1-4.2C1.8,12,2.4,11,3.3,11z"/><linearGradient id="SVGID_00000177482085251300230860000003997474521748523938_" gradientUnits="userSpaceOnUse" x1="5.9391" y1="18.3394" x2="16.2129" y2="13.7717" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#23A794"/><stop offset="0.5684" style="stop-color:#007A84"/><stop offset="1" style="stop-color:#005158"/></linearGradient><path style="fill:url(#SVGID_00000177482085251300230860000003997474521748523938_);" d="M7.9,1.1h7c2,0,3.3,2.1,2.4,3.8L15,9.5c0,0,0,0,0,0l-0.4,0.8L15,9.5c0.8-1.8-0.4-3.8-2.4-3.8H6.2c-0.5,0-0.8-0.5-0.6-0.9l1.7-3.3C7.5,1.2,7.7,1.1,7.9,1.1z"/><linearGradient id="SVGID_00000091715884692297204420000011908570014893718677_" gradientUnits="userSpaceOnUse" x1="13.1727" y1="11.6202" x2="11.3134" y2="16.49" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#004A8B"/><stop offset="0.4056" style="stop-color:#105DA8;stop-opacity:0.5002"/><stop offset="1" style="stop-color:#2170C6;stop-opacity:0"/></linearGradient><path style="fill:url(#SVGID_00000091715884692297204420000011908570014893718677_);" d="M7.9,1.1h7c2,0,3.3,2.1,2.4,3.8L15,9.5c0,0,0,0,0,0L14.8,10L15,9.5c0.9-1.8-0.4-3.8-2.4-3.8H6.2c-0.5,0-0.8-0.5-0.6-0.9l1.7-3.3C7.5,1.2,7.7,1.1,7.9,1.1z"/><g><path class="st5" d="M12.6,11.1H3.3c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7h9.3c1,0,1.9-0.6,2.4-1.5l0.2-0.3L15,9.6C14.5,10.5,13.6,11.1,12.6,11.1z"/></g><g><path class="st6" d="M12.6,11.4H3.3c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6C4.7,7,5.2,6.8,5.6,6.8h9.3c1,0,1.9-0.6,2.4-1.5L17.4,5L15,9.9C14.5,10.8,13.6,11.4,12.6,11.4z"/></g><linearGradient id="SVGID_00000029746480936040750840000000429303484663293837_" gradientUnits="userSpaceOnUse" x1="5.1362" y1="14.1387" x2="14.433" y2="9.5345" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#7FD9A2"/><stop offset="0.1961" style="stop-color:#47BF79"/><stop offset="0.7139" style="stop-color:#009280"/><stop offset="1" style="stop-color:#007A84"/></linearGradient><path style="fill:url(#SVGID_00000029746480936040750840000000429303484663293837_);" d="M12.6,11H3.3c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7h9.3c1,0,1.9-0.6,2.4-1.5l0.2-0.3L15,9.6C14.5,10.5,13.6,11,12.6,11z"/><linearGradient id="SVGID_00000021809929754008343390000012737265104294235267_" gradientUnits="userSpaceOnUse" x1="5.0676" y1="13.9756" x2="7.1926" y2="12.9131" gradientTransform="matrix(1 0 0 -1 0 20)"><stop offset="0" style="stop-color:#A8E47C;stop-opacity:0.86"/><stop offset="0.3675" style="stop-color:#87D152;stop-opacity:0.2"/><stop offset="1" style="stop-color:#58BE5A;stop-opacity:0"/></linearGradient><path style="opacity:0.7;fill:url(#SVGID_00000021809929754008343390000012737265104294235267_);enable-background:new    ;" d="M12.6,11H3.4c-0.5,0-0.9,0.3-1.1,0.7l2.3-4.6c0.2-0.4,0.7-0.7,1.1-0.7H15c1,0,1.9-0.5,2.3-1.4L15,9.6C14.5,10.5,13.6,11,12.6,11z"/></g></svg></div><div class="cat-icon" style="background:#0B53CE"><svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M15.805 11.322v4.889a2.536 2.536 0 0 1-1.643 2.374l-1.732.652a.507.507 0 0 1-.686-.475v-5.956l-3.392 1.239a1.015 1.015 0 0 0-.664.953v7.986c0 .705.7 1.195 1.363.953l10.161-3.713a2.535 2.535 0 0 0 1.666-2.382V7.696a2.537 2.537 0 0 1-1.666 2.381l-3.407 1.245Zm0-.532V9.323a2.537 2.537 0 0 0-1.645-2.375l-1.728-.65a.508.508 0 0 0-.686.475v4.59c0 .701-.695 1.191-1.355.956L3.795 9.963a1.015 1.015 0 0 1-.674-.956V1.015c0-.701.695-1.191 1.356-.955l14.718 5.256A2.538 2.538 0 0 1 20.83 7.21c-.136.861-1.05 2.128-1.79 2.398l-3.235 1.182Z"/></svg></div></span>
+                  <span class="cat-card-name">Power Platform and Dynamics 365</span>
                 </div>
-                <div class="cat-card-desc">Back up Power BI, Power Apps, Power Automate, and Power Pages.</div>
+                <div class="cat-card-desc">Back up Power Apps, Power Automate flows, Copilot Studio agents, Power Pages sites, and Dataverse data, including Dynamics 365.</div>
               </div>
+              <div class="cat-card" onclick="selectWorkload('powerbi')">
+                <div class="cat-card-top">
+                  <span class="cat-iconbox"><div class="cat-icon" style="background:#ffffff;box-shadow:inset 0 0 0 1px var(--border-light)"><svg width="22" height="22" viewBox="0 0 630 630" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="cat-pbi-g1"><stop stop-color="#EBBB14" offset="0%"/><stop stop-color="#B25400" offset="100%"/></linearGradient><linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="cat-pbi-g2"><stop stop-color="#F9E583" offset="0%"/><stop stop-color="#DE9800" offset="100%"/></linearGradient><linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="cat-pbi-g3"><stop stop-color="#F9E68B" offset="0%"/><stop stop-color="#F3CD32" offset="100%"/></linearGradient></defs><g transform="translate(77.5,0)"><rect fill="url(#cat-pbi-g1)" x="256" y="0" width="219" height="630" rx="26"/><path fill="url(#cat-pbi-g2)" d="M346,604 L346,630 L320,630 L153,630 C138.64,630 127,618.36 127,604 L127,183 C127,168.64 138.64,157 153,157 L320,157 C334.36,157 346,168.64 346,183 L346,604 Z"/><path fill="url(#cat-pbi-g3)" d="M219,604 L219,630 L193,630 L26,630 C11.64,630 0,618.36 0,604 L0,341 C0,326.64 11.64,315 26,315 L193,315 C207.36,315 219,326.64 219,341 L219,604 Z"/></g></svg></div></span>
+                  <span class="cat-card-name">Microsoft Power BI</span>
+                </div>
+                <div class="cat-card-desc">Back up Power BI workspaces, datasets, reports, and dashboards.</div>
+              </div>
+              <!-- Dynamics 365 card RETIRED 2026-11-30: Power Platform and Dynamics 365 are one connector (the card above). WORKLOADS.d365 and its flow are kept; selectWorkload('d365') routes to the combined connector. To restore, remove the comment markers.
               <div class="cat-card" onclick="selectWorkload('d365')">
                 <div class="cat-card-top">
                   <span class="cat-iconbox"><div class="cat-icon" style="background:#0B53CE"><svg width="20" height="20" viewBox="0 0 24 24" fill="white"><path d="M15.805 11.322v4.889a2.536 2.536 0 0 1-1.643 2.374l-1.732.652a.507.507 0 0 1-.686-.475v-5.956l-3.392 1.239a1.015 1.015 0 0 0-.664.953v7.986c0 .705.7 1.195 1.363.953l10.161-3.713a2.535 2.535 0 0 0 1.666-2.382V7.696a2.537 2.537 0 0 1-1.666 2.381l-3.407 1.245Zm0-.532V9.323a2.537 2.537 0 0 0-1.645-2.375l-1.728-.65a.508.508 0 0 0-.686.475v4.59c0 .701-.695 1.191-1.355.956L3.795 9.963a1.015 1.015 0 0 1-.674-.956V1.015c0-.701.695-1.191 1.356-.955l14.718 5.256A2.538 2.538 0 0 1 20.83 7.21c-.136.861-1.05 2.128-1.79 2.398l-3.235 1.182Z"/></svg></div></span>
@@ -1973,6 +1995,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
                 </div>
                 <div class="cat-card-desc">Protect Microsoft Dataverse and Dynamics 365 data</div>
               </div>
+              -->
               <div class="cat-card">
                 <div class="cat-card-top">
                   <span class="cat-iconbox"><div class="cat-icon" style="background:#00A1E0"><svg width="22" height="22" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15l-4-4 1.41-1.41L11 14.17l6.59-6.59L19 9l-8 8z"/></svg></div></span>
@@ -2367,7 +2390,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
             <div class="form-area">
               <div class="form-card">
                 <div class="form-title">Environments</div>
-                <div class="form-subtitle">We discovered <strong style="color:var(--black-100)" id="env-discovered-count">0</strong> <span id="env-platform-label">environments</span> in <strong style="color:var(--black-100)" id="env-tenant-display">your tenant</strong>. Choose which ones to grant Veeam Data Cloud access to — only selected environments can be assigned a backup policy later.</div>
+                <div class="form-subtitle">We discovered <strong style="color:var(--black-100)" id="env-discovered-count">0</strong> <span id="env-platform-label">environments</span> in <strong style="color:var(--black-100)" id="env-tenant-display">your tenant</strong>.<span id="env-d365-note"></span> Choose which ones to grant Veeam Data Cloud access to — only selected environments can be assigned a backup policy later.</div>
                 <!-- Power BI scope callout — only shown when Power BI is in
                      scope on the Applications step. Power BI doesn't have
                      environments; this clarifies that all workspaces are
@@ -2409,6 +2432,9 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
                       <input class="form-input" id="env-search-input" placeholder="Search by name or URL" style="padding-left:34px;height:36px" oninput="onEnvSearchInput(this.value)">
                     </div>
 
+                    <!-- Dynamics 365 filter: one connector covers every environment, so this narrows the list to the ones that contain Dynamics 365 data. -->
+                    <div id="env-filter-chips" class="env-fchips" role="group" aria-label="Filter environments"></div>
+
                     <!-- Live selection summary — placed right above the
                          table so the count sits next to the rows it's
                          counting. Footer button gets full width as a
@@ -2424,6 +2450,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
                         </div>
                         <span>Environment</span>
                         <span>Type</span>
+                        <span>Dynamics 365</span>
                         <!-- 4th column "Status" appears for inline-provisioning
                              workloads (D365). Header label is added by JS. -->
                         <span id="env-table-header-status" style="display:none;text-align:right">Status</span>
@@ -4009,9 +4036,10 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--green); cursor
                                       <button class="btn btn-blue ovk-btn" onclick="editOktaConnection()">Edit</button>
                   </div>
                 </div>
-                <div class="ovk-grid ovk-g2"><div class="ovk-th">Region</div><div class="ovk-th">Owners</div>
+                <div class="ovk-grid ovk-g2" id="ovk-details-grid"><div class="ovk-th">Region</div><div class="ovk-th">Owners</div><div class="ovk-th" id="ovk-env-th" style="display:none">Environments</div>
                   <div class="ovk-td"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--black-60)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.7-6.5-11a6.5 6.5 0 0 1 13 0c0 5.3-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><div><div class="t" id="ovk-region">—</div><div class="s">Veeam-Hosted</div></div></div>
-                  <div class="ovk-td" id="ovk-owners"></div></div>
+                  <div class="ovk-td" id="ovk-owners"></div>
+                  <div class="ovk-td" id="ovk-env-td" style="display:none"><div><div class="t" id="ovk-env-t"></div><div class="s" id="ovk-env-s"></div></div></div></div>
               </section>
               <section class="ovk-card">
                 <div class="ovk-hd"><h3>Entities Overview</h3></div>
@@ -5329,7 +5357,7 @@ function _bridgePublishJob(job) {
 }
 // Activity-page workload labels differ from onboarding shortNames — map the
 // known ones so bridged rows group with the seeded jobs' Workload values.
-var _BRIDGE_WL_LABEL = { okta: 'Okta WIC', github: 'GitHub', gitlab: 'GitLab', d365: 'Dynamics 365', ado: 'Azure DevOps', azuredevops: 'Azure DevOps', confluence: 'Confluence', jira: 'Jira', gws: 'Google Workspace', powerplatform: 'Power Platform', entra: 'Entra ID' };
+var _BRIDGE_WL_LABEL = { okta: 'Okta WIC', github: 'GitHub', gitlab: 'GitLab', d365: 'Dynamics 365', ado: 'Azure DevOps', azuredevops: 'Azure DevOps', confluence: 'Confluence', jira: 'Jira', gws: 'Google Workspace', powerplatform: 'Power Platform', powerbi: 'Power BI', entra: 'Entra ID' };
 function _bridgePublishOnboardingJobs() {
   var w = (typeof WORKLOADS !== 'undefined' && currentWorkload) ? WORKLOADS[currentWorkload] : null;
   if (!w) return;
@@ -6705,6 +6733,7 @@ var ENV_STATE = [];
 var _pipelineStarted = false;
 var envSelectMode = 'all';        // 'all' | 'custom'
 var envSearchTerm = '';
+var envFilter = 'all';            // 'all' | 'd365' — the Dynamics 365 chip filter on the Environments step
 // Env type ordering — drives chip render order. Production first
 // (most-cared-about), then graduated by environment lifecycle.
 var ENV_TYPE_ORDER = ['Production','Sandbox','Developer','Trial','Default'];
@@ -6738,23 +6767,47 @@ function seedD365Environments() {
 }
 
 function seedPowerPlatformEnvironments() {
-  // PP-flavored seed. Same env-row shape as the D365 seed (so the
-  // same renderer + filter chips + selection logic reuses without
-  // branching), but with names that read as Power Platform usage
-  // patterns (citizen-developer apps, app-maker envs, Power Pages
-  // surfaces) and modern *.environment.api.powerplatform.com URLs
-  // instead of *.crm.dynamics.com — admins onboarding PP shouldn't
-  // see Dynamics-flavored URLs surfacing in the discovery list.
+  // One connector for Power Platform and Dynamics 365 (PRD 2026-11-25): the connector covers every environment,
+  // and `d365` marks the ones that contain Dynamics 365 data (Dataverse with Dynamics 365 apps installed) —
+  // that flag drives the "Contains Dynamics 365 data" chip filter, the table column and the bulk-menu item.
+  // Same env-row shape as before, so the renderer, selection logic and pager are shared.
+  // 34 environments (enterprise-scale), so the pager, the page-size menu and the bulk menu's "all pages" item have something to page through. Developer environments carry no Dynamics 365 apps; two Trial ones do.
+  // was: two seeds (a PP list and a D365 list of *.crm.dynamics.com orgs), one per connector.
   ENV_STATE = [
-    { id:'envb93cf6e5', name:'Contoso Production',         url:'https://envb93cf6e5.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true },
-    { id:'enva1b2c3d4', name:'HR Apps Production',         url:'https://enva1b2c3d4.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true },
-    { id:'envd0f1a2b3', name:'Contoso (default)',          url:'https://envd0f1a2b3.environment.api.powerplatform.com', region:'EMEA', type:'Default',    state:'Enabled', selected:true },   // every tenant has one Default environment
-    { id:'envf6951664', name:'Field Operations Sandbox',   url:'https://envf6951664.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox',    state:'Enabled', selected:true },
-    { id:'env7b3a92ee', name:'Sales Workflows Sandbox',    url:'https://env7b3a92ee.environment.api.powerplatform.com', region:'NAM',  type:'Sandbox',    state:'Enabled', selected:true },
-    { id:'env5c2d11ff', name:'Marketing Hub Sandbox',      url:'https://env5c2d11ff.environment.api.powerplatform.com', region:'NAM',  type:'Sandbox',    state:'Admin Mode', selected:true },
-    { id:'env9d4e88aa', name:'Inventory Tracker Dev',      url:'https://env9d4e88aa.environment.api.powerplatform.com', region:'NAM',  type:'Developer',  state:'Enabled', selected:true },
-    { id:'env3e8f44bb', name:'Citizen Apps Dev',           url:'https://env3e8f44bb.environment.api.powerplatform.com', region:'APAC', type:'Developer',  state:'Enabled', selected:true },
-    { id:'env1a7c66cc', name:'Power Pages Trial',          url:'https://env1a7c66cc.environment.api.powerplatform.com', region:'EMEA', type:'Trial',      state:'Enabled', selected:true }
+    { id:'envb93cf6e5', name:'Contoso Production', url:'https://envb93cf6e5.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'enva1b2c3d4', name:'Contoso EU Production', url:'https://enva1b2c3d4.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'env13b5c2e9', name:'Contoso APAC Production', url:'https://env13b5c2e9.environment.api.powerplatform.com', region:'APAC', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'env6b856165', name:'Contoso NA Production', url:'https://env6b856165.environment.api.powerplatform.com', region:'NAM', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'env8ea50bab', name:'Finance Production', url:'https://env8ea50bab.environment.api.powerplatform.com', region:'NAM', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'envf7b51341', name:'Supply Chain Production', url:'https://envf7b51341.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'enveb87d694', name:'Customer Service Production', url:'https://enveb87d694.environment.api.powerplatform.com', region:'NAM', type:'Production', state:'Enabled', selected:true, d365:true },
+    { id:'envc7d8e9f0', name:'HR Apps Production', url:'https://envc7d8e9f0.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true, d365:false },
+    { id:'env37541441', name:'Legal and Compliance Production', url:'https://env37541441.environment.api.powerplatform.com', region:'EMEA', type:'Production', state:'Enabled', selected:true, d365:false },
+    { id:'envd0f1a2b3', name:'Contoso (default)', url:'https://envd0f1a2b3.environment.api.powerplatform.com', region:'EMEA', type:'Default', state:'Enabled', selected:true, d365:false },
+    { id:'envf6951664', name:'Field Operations Sandbox', url:'https://envf6951664.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'env7b3a92ee', name:'Sales Workflows Sandbox', url:'https://env7b3a92ee.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'env5c2d11ff', name:'Marketing Hub Sandbox', url:'https://env5c2d11ff.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Admin Mode', selected:true, d365:true },
+    { id:'env3b0a169f', name:'Finance UAT', url:'https://env3b0a169f.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'env9941f062', name:'Supply Chain UAT', url:'https://env9941f062.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'envd9de14b6', name:'Customer Service UAT', url:'https://envd9de14b6.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'env50ec529b', name:'Pre-Prod Staging', url:'https://env50ec529b.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'envcdf04adf', name:'Data Migration Sandbox', url:'https://envcdf04adf.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'env7014c72f', name:'Training Sandbox', url:'https://env7014c72f.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox', state:'Enabled', selected:true, d365:true },
+    { id:'env4acd9f37', name:'HR Apps Sandbox', url:'https://env4acd9f37.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox', state:'Enabled', selected:true, d365:false },
+    { id:'env7d4ce560', name:'Integration Sandbox', url:'https://env7d4ce560.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Enabled', selected:true, d365:false },
+    { id:'enva9658e98', name:'Reporting Sandbox', url:'https://enva9658e98.environment.api.powerplatform.com', region:'EMEA', type:'Sandbox', state:'Enabled', selected:true, d365:false },
+    { id:'envea3e3d40', name:'Security Testing', url:'https://envea3e3d40.environment.api.powerplatform.com', region:'NAM', type:'Sandbox', state:'Enabled', selected:true, d365:false },
+    { id:'env97eb404a', name:'Partner Portal Sandbox', url:'https://env97eb404a.environment.api.powerplatform.com', region:'APAC', type:'Sandbox', state:'Enabled', selected:true, d365:false },
+    { id:'env9d4e88aa', name:'Inventory Tracker Dev', url:'https://env9d4e88aa.environment.api.powerplatform.com', region:'NAM', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'env3e8f44bb', name:'Citizen Apps Dev', url:'https://env3e8f44bb.environment.api.powerplatform.com', region:'APAC', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'envfd78a647', name:'Copilot Agents Dev', url:'https://envfd78a647.environment.api.powerplatform.com', region:'NAM', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'env380a3042', name:'Power Pages Dev', url:'https://env380a3042.environment.api.powerplatform.com', region:'EMEA', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'enva1c0527c', name:'Dev — Priya Nair', url:'https://enva1c0527c.environment.api.powerplatform.com', region:'NAM', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'envf2ab126b', name:'Dev — Diego Fuentes', url:'https://envf2ab126b.environment.api.powerplatform.com', region:'EMEA', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'env4f9f34fd', name:'Dev — Lena Ortiz', url:'https://env4f9f34fd.environment.api.powerplatform.com', region:'APAC', type:'Developer', state:'Enabled', selected:true, d365:false },
+    { id:'env1a7c66cc', name:'Power Pages Trial', url:'https://env1a7c66cc.environment.api.powerplatform.com', region:'EMEA', type:'Trial', state:'Enabled', selected:true, d365:false },
+    { id:'env247ca642', name:'Customer Insights Trial', url:'https://env247ca642.environment.api.powerplatform.com', region:'EMEA', type:'Trial', state:'Enabled', selected:true, d365:true },
+    { id:'env85d13f38', name:'Field Service Trial', url:'https://env85d13f38.environment.api.powerplatform.com', region:'NAM', type:'Trial', state:'Enabled', selected:true, d365:true }
   ];
 }
 
@@ -6762,8 +6815,7 @@ function seedPowerPlatformEnvironments() {
 // connector. Single entry point so we don't have to thread workload
 // detection through every dev-jump and the env-screen on-entry hook.
 function seedDiscoveredEnvironments() {
-  if (currentWorkload === 'pp') seedPowerPlatformEnvironments();
-  else seedD365Environments();
+  seedPowerPlatformEnvironments();   // one combined connector; was: PP seed vs seedD365Environments() by workload (that seed is kept, unused)
 }
 
 function enterEnvScreen() {
@@ -6779,6 +6831,7 @@ function enterEnvScreen() {
     // Both start on "Include all" (every environment except trial/developer pre-selected); Include selected is the other card.
     envSelectMode = 'all';
     envSearchTerm = '';
+    envFilter = 'all';
     ENV_STATE.forEach(function(e){ e.selected = !envIsTrialOrDev(e); });
     // For inline-provisioning workloads (D365), envs start with no
     // provisionState — they're in pure selection mode until the user
@@ -6807,9 +6860,9 @@ function enterEnvScreen() {
   // else that might land on this screen.
   var platformLabelEl = document.getElementById('env-platform-label');
   if (platformLabelEl) {
-    if (currentWorkload === 'pp') platformLabelEl.textContent = 'Power Platform environments';
-    else if (currentWorkload === 'd365') platformLabelEl.textContent = 'Dataverse environments';
-    else platformLabelEl.textContent = 'environments';
+    platformLabelEl.textContent = 'environments';   // was: 'Power Platform environments' / 'Dataverse environments' per connector — one connector now covers both
+    var d365NoteEl = document.getElementById('env-d365-note');
+    if (d365NoteEl) { var nD = ENV_STATE.filter(function(e){ return e.d365; }).length; d365NoteEl.textContent = nD ? ' ' + nD + ' of them contain Dynamics 365 data.' : ''; }
   }
   // Power BI scope callout — visible only when Power BI is in scope
   // on the Applications step. Hidden for D365 (no apps step) and for
@@ -6878,7 +6931,8 @@ function renderEnvScreen() {
     var parts = ENV_TYPE_ORDER.filter(function(t){ return counts[t]; }).map(function(t){
       return counts[t] + ' ' + t.toLowerCase();
     });
-    allSummary.innerHTML = includedEnvs.length + ' environments — ' + parts.join(', ') + '.';
+    var nIncD = includedEnvs.filter(function(e){ return e.d365; }).length;
+    allSummary.innerHTML = includedEnvs.length + ' environments — ' + parts.join(', ') + '.' + (nIncD ? ' ' + nIncD + ' contain Dynamics 365 data.' : '');
   }
 
   renderEnvAutoCard();
@@ -6962,11 +7016,7 @@ function renderEnvTable() {
   var rows = document.getElementById('env-table-rows');
   if (!rows) return;
   var search = (envSearchTerm || '').toLowerCase();
-  var visible = ENV_STATE.filter(function(e){
-    if (!search) return true;
-    return e.name.toLowerCase().indexOf(search) !== -1 ||
-           e.url.toLowerCase().indexOf(search) !== -1;
-  });
+  var visible = envVisibleList();   // search + the Dynamics 365 chip
   // Power Platform: the header carries the bulk menu and the list is paged. D365 keeps its plain table.
   var bulk = envBulkUi();
   var shown = bulk ? envPageSlice(visible) : visible;
@@ -6984,7 +7034,7 @@ function renderEnvTable() {
   // copy. Once _pipelineStarted flips, the column reveals and the
   // grid shifts to a 4-track layout.
   var showStatusCol = inlineProv && _pipelineStarted;
-  var rowCols = showStatusCol ? '36px minmax(0,1fr) 110px 220px' : (bulk ? '48px 1fr 110px' : '36px 1fr 110px');
+  var rowCols = showStatusCol ? '36px minmax(0,1fr) 110px 120px 220px' : (bulk ? '48px minmax(0,1fr) 110px 120px' : '36px minmax(0,1fr) 110px 120px');   // + the Dynamics 365 column; minmax(0,1fr) so a long URL truncates instead of widening the row's tracks past the header's
   var html = shown.map(function(e){
     var typeCls = 'env-pill-' + e.type.toLowerCase();
     // Inline state badge — rendered only when state is non-default.
@@ -7004,16 +7054,19 @@ function renderEnvTable() {
     var provCol = showStatusCol ? '<div class="env-row-prov" onclick="event.stopPropagation()">' + renderEnvProvCell(e) + '</div>' : '';
     return '' +
       '<div class="env-row" style="grid-template-columns:' + rowCols + '" onclick="toggleEnvRow(\'' + e.id + '\')">' +
-        '<input type="checkbox" ' + (e.selected ? 'checked' : '') + ' onclick="event.stopPropagation();toggleEnvRow(\'' + e.id + '\')" style="margin:0">' +
+        '<input type="checkbox" ' + (e.selected ? 'checked' : '') + ' onclick="event.stopPropagation();toggleEnvRow(\'' + e.id + '\')" style="margin:0;justify-self:start">' +   /* start-aligned like the header's select-all, not centred in the 48px track */
         '<div>' +
           '<div class="env-row-name-line"><span class="env-row-name">' + escapeHtml(e.name) + '</span>' + stateBadge + '</div>' +
           '<div class="env-row-url">' + escapeHtml(e.url) + '</div>' +
         '</div>' +
         '<span><span class="env-row-type-pill ' + typeCls + '">' + escapeHtml(e.type) + '</span></span>' +
+        '<span style="font-size:14px;' + (e.d365 ? 'color:var(--black-100)">Yes' : 'color:var(--black-30)">\u2014') + '</span>' +
         provCol +
       '</div>';
   }).join('');
-  rows.innerHTML = html || '<div style="padding:24px;text-align:center;color:var(--black-60);font-size:14px">No environments match this search.</div>';
+  rows.innerHTML = html || '<div style="padding:24px;text-align:center;color:var(--black-60);font-size:14px">' + (envFilter === 'd365' && !search ? 'No discovered environment contains Dynamics 365 data.' : 'No environments match this search.') + '</div>';
+  var chipHost = document.getElementById('env-filter-chips');
+  if (chipHost) chipHost.innerHTML = envFilterChipsHtml();
 
   // Master checkbox tracks visible rows, not the full set. Searching
   // narrows what "select all" applies to — feels right for a search-
@@ -7047,14 +7100,24 @@ function renderEnvTable() {
 
 // ── Environment selection: bulk menu, pager, auto-add card ────────────
 // The header checkbox takes the rows on the current page; the caret beside it opens the menu (all pages, this page, one type) —
-// the select-all grammar of Protected Data. A search narrows what every item acts on. There is deliberately no "Select none":
-// at least one environment must stay selected to continue.
+// the select-all grammar of Protected Data. A search narrows what every item acts on, except Clear selection, which empties every page.
+// Continue is gated while nothing is selected (was: no "Select none" at all).
 var envPage = 1, envPgSize = 10, envMenuOpen = false;
 function envBulkUi() { return true; }   // Power Platform and D365 share the header menu + pager
 function envVisibleList() {
   var q = (envSearchTerm || '').toLowerCase();
-  return ENV_STATE.filter(function(e){ return !q || e.name.toLowerCase().indexOf(q) !== -1 || e.url.toLowerCase().indexOf(q) !== -1; });
+  return ENV_STATE.filter(function(e){
+    if (envFilter === 'd365' && !e.d365) return false;
+    return !q || e.name.toLowerCase().indexOf(q) !== -1 || e.url.toLowerCase().indexOf(q) !== -1;
+  });
 }
+// The Dynamics 365 filter: two chips with totals (not narrowed by the search, so they read as the size of each group).
+function envFilterChipsHtml() {
+  var nAll = ENV_STATE.length, nD = ENV_STATE.filter(function(e){ return e.d365; }).length;
+  var chip = function(k, label) { return '<button type="button" class="env-fchip' + (envFilter === k ? ' is-on' : '') + '" aria-pressed="' + (envFilter === k) + '" onclick="setEnvFilter(\'' + k + '\')">' + label + '</button>'; };
+  return chip('all', 'All (' + nAll + ')') + chip('d365', 'Contains Dynamics 365 data (' + nD + ')');
+}
+function setEnvFilter(k) { envFilter = k; envPage = 1; envMenuOpen = false; renderEnvTable(); }
 function envPageSlice(list) {
   var np = Math.max(1, Math.ceil(list.length / envPgSize));
   envPage = Math.min(Math.max(1, envPage), np);
@@ -7069,14 +7132,24 @@ function envBulkHtml(visible, shown) {
   var allSel = function(list) { return list.every(function(e){ return e.selected; }); };
   var np = Math.ceil(visible.length / envPgSize);
   var h = '<div class="dx-bm" role="menu" onclick="event.stopPropagation()">';
-  h += item('Select all environments across all pages', visible.length, "envBulkPick('all')", allSel(visible));
+  // With the Dynamics 365 chip or a search active, "all" means the rows that match (the menu acts on what is listed), so the label says so.
+  h += item((envFilter !== 'all' || envSearchTerm) ? 'Select all matching environments' : 'Select all environments across all pages', visible.length, "envBulkPick('all')", allSel(visible));
   if (np > 1) h += item('Select all environments on this page', shown.length, "envBulkPick('page')", allSel(shown));
   h += '<div class="dx-md"></div>';
   ENV_TYPE_ORDER.forEach(function(t){
     var of = visible.filter(function(e){ return e.type === t; });
     if (of.length) h += item('Select all ' + t + ' environments', of.length, "envBulkPick('type','" + t + "')", allSel(of));
   });
+  // Clear selection: every page, whatever the filter or search shows (the count says how many it removes). Continue is gated while nothing is selected.
+  var nSel = ENV_STATE.filter(function(e){ return e.selected; }).length;
+  h += '<div class="dx-md"></div>';
+  h += item('Clear selection', nSel, 'envBulkClear()', nSel === 0);
   return caret + h + '</div>';
+}
+function envBulkClear() {
+  ENV_STATE.forEach(function(e){ e.selected = false; });
+  envMenuOpen = false;
+  renderEnvScreen();
 }
 function toggleEnvBulkMenu(ev) {
   ev.stopPropagation();
@@ -7124,12 +7197,12 @@ function renderEnvAutoCard() {
   if (!host) return;
   host.style.display = '';
   var on = !!_envAutoAddFutureForFilters;
-  var key = "if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); toggleEnvAutoAdd(); }";
+  // was: a checkbox in the header (role=checkbox + .rc-cb); now a Switch \u2014 the button is the control, the header click is a convenience.
   host.innerHTML = '<div class="ws-cfg-choice sc rc-card' + (on ? ' is-selected' : '') + '" role="group" aria-label="Add new environments automatically">' +
-    '<div class="sc-header" role="checkbox" aria-checked="' + on + '" tabindex="0" onclick="toggleEnvAutoAdd()" onkeydown="' + key + '">' +
+    '<div class="sc-header" onclick="toggleEnvAutoAdd()">' +
       '<span class="rc-icon">' + _dsStoreIconSvg('discovery-scan-outlined', 20) + '</span>' +
       '<span class="ws-cfg-choice-title">Add new environments automatically</span>' +
-      '<input type="checkbox" class="rc-cb" tabindex="-1" aria-hidden="true"' + (on ? ' checked' : '') + '>' +
+      '<button type="button" class="toggle-switch rc-sw' + (on ? ' active' : '') + '" role="switch" aria-checked="' + on + '" aria-label="Add new environments automatically" onclick="event.stopPropagation();toggleEnvAutoAdd()"><span class="toggle-knob"></span></button>' +
     '</div>' +
     '<div class="sc-desc">Production, Sandbox and Default environments added to your tenant later are included.</div></div>';
 }
@@ -7443,6 +7516,9 @@ function selectEnvMode(mode) {
     // Admins who want them choose Manual selection explicitly.
     ENV_STATE.forEach(function(e){ e.selected = !envIsTrialOrDev(e); });
   }
+  // Include selected is opt-in: entering it from Include all starts with nothing checked (it used to inherit Include all's selection, which made it opt-out).
+  // Continue stays gated until at least one environment is picked (updateEnvScreenCTA / commitEnvSelection).
+  if (mode === 'custom' && envSelectMode !== 'custom') ENV_STATE.forEach(function(e){ e.selected = false; });
   envSelectMode = mode;
   renderEnvScreen();
 }
@@ -7725,7 +7801,7 @@ var d365PendingEnvs = [];
 // arg) still simulate the seeded failure so the failure UX is
 // demonstrable on first land.
 // Okta "Verifying access" chrome toggle: restyles the shared test-conn screen (no-op / restore for every other workload).
-var TEST_ICON_PX = { github: 24, jira: 28, confluence: 28, gitlab: 28, 'azure-devops': 28, gws: 28, pp: 28, d365: 28, entra: 28 };   // glyph size inside the 40px Test-step tile, where it differs from the 40px default
+var TEST_ICON_PX = { github: 24, jira: 28, confluence: 28, gitlab: 28, 'azure-devops': 28, gws: 28, pp: 28, d365: 28, entra: 28, powerbi: 28 };   // glyph size inside the 40px Test-step tile, where it differs from the 40px default
 function _tcOkvChrome(on, w) {
   var scr = document.getElementById('screen-test-conn'); if (!scr) return;
   scr.classList.toggle('okv', on); scr.classList.remove('okv-p2'); scr.classList.toggle('okv-running', on); scr.classList.toggle('okv-checking', on);
@@ -7735,7 +7811,10 @@ function _tcOkvChrome(on, w) {
   if (on) {
     var _ip = TEST_ICON_PX[currentWorkload] || 40;   // Okta's logo has built-in margin; GitHub's glyph fills its box, so it is drawn smaller to leave padding in the tile
     icon.style.color = 'var(--black-100)';           // the same ink as the page-title tile
-    icon.innerHTML = uniquifySvgIds(w.icon.replace(/width="28"/g,'width="' + _ip + '"').replace(/height="28"/g,'height="' + _ip + '"').replace(/fill="white"/g,'fill="currentColor"'));
+    var _tcGlyph = function (svg) { return uniquifySvgIds(svg.replace(/width="28"/g,'width="' + _ip + '"').replace(/height="28"/g,'height="' + _ip + '"').replace(/fill="white"/g,'fill="currentColor"')); };
+    // Combined connector: both product marks, each in the 40px tile, the second overlapping the first by 6px (same pair as the page header). One test covers both: one connection, one consent.
+    icon.style.width = w.iconPair ? 'auto' : '40px'; icon.style.background = w.iconPair ? 'none' : 'var(--black-3)';
+    icon.innerHTML = w.iconPair ? '<span class="tc-pair-tile">' + _tcGlyph(w.icon) + '</span><span class="tc-pair-tile">' + _tcGlyph(w.iconPair) + '</span>' : _tcGlyph(w.icon);
     sp.innerHTML = '<svg width="44" height="44" viewBox="0 0 40 40" class="spinner-ring"><circle cx="20" cy="20" r="17" fill="none" stroke="var(--black-5)" stroke-width="2"/><circle cx="20" cy="20" r="17" fill="none" stroke="var(--green)" stroke-width="2" stroke-dasharray="80 27" stroke-linecap="round"/></svg>';
     ck.style.width = ck.style.height = '44px';
     $('tc-conn-title').textContent = 'Testing ' + w.name + ' connectivity';
@@ -7747,7 +7826,7 @@ function _tcOkvChrome(on, w) {
     var pc = $('tc-perm-pct'); if (pc) pc.style.color = '';
   } else {
     if (icon.hasAttribute('data-d')) { icon.innerHTML = icon.getAttribute('data-d'); sp.innerHTML = sp.getAttribute('data-d'); }
-    icon.style.color = 'var(--black-60)';
+    icon.style.color = 'var(--black-60)'; icon.style.width = '40px'; icon.style.background = 'var(--black-3)';
     ck.style.width = ck.style.height = '40px';
     $('tc-conn-title').textContent = 'Connection test';
     $('tc-perm-pending-text').textContent = 'Connection checks will run once connectivity is established.';
@@ -8609,6 +8688,7 @@ function getWorkloadResourceNoun(wlId) {
   if (wlId === 'github' || (!wlId && currentWorkload === 'github')) return 'repositories and Organization settings';
   if (wlId === 'gitlab' || (!wlId && currentWorkload === 'gitlab')) return 'projects';
   if (wlId === 'azure-devops' || (!wlId && currentWorkload === 'azure-devops')) return 'projects';
+  if (wlId === 'powerbi' || (!wlId && currentWorkload === 'powerbi')) return 'workspaces';
   if (wlId === 'd365' || (!wlId && currentWorkload === 'd365')) return 'environments';
   if (wlId === 'pp' || (!wlId && currentWorkload === 'pp')) {
     var hasPP = applicationsSel && applicationsSel.has('powerplatform');
@@ -9091,6 +9171,7 @@ var OKF_COPY = { github: { tag: 'GitHub Cloud', body: 'Inventory sync has starte
   gws: { tag: 'Google Cloud', body: 'Inventory sync has started for your Google Workspace domain. Activity analysis will start when inventory sync completes. You can monitor progress in Connector Overview or adjust the integration\u2019s configuration.' },
   pp: { tag: 'Microsoft Cloud', body: 'Inventory sync has started for your Power Platform tenant. Activity analysis will start when inventory sync completes. You can monitor progress in Connector Overview or adjust the integration\u2019s configuration.' },
   d365: { tag: 'Microsoft Cloud', body: 'Inventory sync has started for your Dynamics 365 environments. Activity analysis will start when inventory sync completes. You can monitor progress in Connector Overview or adjust the integration\u2019s configuration.' },
+  powerbi: { tag: 'Microsoft Cloud', body: 'Inventory sync has started for your Power BI tenant. Activity analysis will start when inventory sync completes. You can monitor progress in Connector Overview or adjust the integration\u2019s configuration.' },
   entra: { tag: 'Microsoft Cloud', body: 'Inventory sync has started for your Entra ID tenant. Activity analysis will start when inventory sync completes. You can monitor progress in Connector Overview or adjust the integration\u2019s configuration.' } };
 var _okfSnap = null;
 function paintSuccessOkf(wl) {
@@ -9758,8 +9839,8 @@ var NEXT_STEPS_ORDERING = {
 };
 // Okta Overview (Figma 19457:154997): show the Okta layout, hide the shared one, and fill the dynamic bits.
 // ── New-onboarding template (Okta first, GitHub second, Google Identity third): which workloads use it, and the copy each one fills in ──
-var ONB_TEMPLATE_WL = { okta: true, github: true, gip: true, jira: true, confluence: true, gitlab: true, 'azure-devops': true, gws: true, pp: true, d365: true, entra: true };
-var OKTA_RAIL_WL = { okta: true, gip: true, jira: true, confluence: true, gitlab: true, 'azure-devops': true, gws: true, pp: true, d365: true, entra: true };   // the Okta-style rail (Authentication row, picker steps as their own rows); GitHub keeps the plain rail
+var ONB_TEMPLATE_WL = { okta: true, github: true, gip: true, jira: true, confluence: true, gitlab: true, 'azure-devops': true, gws: true, pp: true, d365: true, entra: true, powerbi: true };
+var OKTA_RAIL_WL = { okta: true, gip: true, jira: true, confluence: true, gitlab: true, 'azure-devops': true, gws: true, pp: true, d365: true, entra: true, powerbi: true };   // the Okta-style rail (Authentication row, picker steps as their own rows); GitHub keeps the plain rail
 function _onbTemplate(wl) { return !!ONB_TEMPLATE_WL[wl == null ? currentWorkload : wl]; }
 function _regionOnAuth(wl) { return _onbTemplate(wl); }   // Region & Data Processing sits at the top of Authentication, not on its own step
 function _ovkOn() { return _onbTemplate(); }               // the overview uses the Connection Details / Entities / Scans layout
@@ -9978,31 +10059,57 @@ var ONB_COPY = {
     bg: ['Users', 'Groups', 'Apps', 'Policies'],
     authHelp: 'Inventory, activity and discovery scans run here. Content read for scanning is encrypted in transit and at rest and purged after each scan. Pick the region closest to your tenant or the one your policy requires.'
   },
+  powerbi: {
+    tag: 'New in Business applications',
+    title: 'Welcome to Veeam Intelligent ResOps for Power BI',
+    lede: '<strong>iResOps for Power BI</strong> is the context layer for your Power BI tenant. See every workspace, dataset and report, which users and AI agents can change them, and what\u2019s gone stale. Take action: restore a single report, or undo an agent\u2019s changes.',
+    feats: [
+      ['Workspace Discovery', 'Every workspace, dataset, report and dashboard cataloged within hours.'],
+      ['Access & AI Agent Intelligence', 'Track every user and agent\u2019s access and changes.'],
+      ['Content Lifecycle', 'Unused reports, orphaned datasets and stale workspaces.'],
+      ['Report-Level Diff & Restore', 'See what changed in a report or dataset, restore just that.'],
+      ['Undo AI', 'Roll back an agent\u2019s changes to reports, datasets and settings.'],
+      ['Dependency-Aware Recovery', 'Restore datasets and the reports built on them in order, links intact.']
+    ],
+    cfgName: 'Power BI',
+    cards: [
+      ['Full inventory', 'Workspaces, datasets, reports and dashboards in your tenant'],
+      ['ROT analysis', 'Unused reports, orphaned datasets and stale workspaces cluttering your tenant'],
+      ['AI agent discovery', 'Every agent with Power BI access, its owner and what it changes'],
+      ['Point-in-time restore', 'Restore points that go back further than Power BI\u2019s native retention'],
+      ['Activity analysis', '7-day backfill to surface user and admin behavior from day one'],
+      ['Permission coverage', 'All required API scopes to unlock Entitlements and Posture scanning']
+    ],
+    reqs: function(){ return (WORKLOADS.powerbi.prereqs || []).slice(); },
+    note: 'A Power BI Administrator completes setup once. Users then go directly to the dashboard.',
+    bg: ['Workspaces', 'Datasets', 'Reports', 'Dashboards'],
+    authHelp: 'Inventory, activity and discovery scans run here. Content read for scanning is encrypted in transit and at rest and purged after each scan. Pick the region closest to your tenant or the one your policy requires.'
+  },
   // Power Platform and Dynamics 365: the GitHub/Jira copy with the product nouns swapped (environments, apps, flows, tables). Requirements come from each workload's own prereqs.
   pp: {
     tag: 'New in Business applications',
-    title: 'Welcome to Veeam Intelligent ResOps for Power Platform',
-    lede: '<strong>iResOps for Power Platform</strong> is the context layer for your Power Platform tenant. See every environment, app, flow and Power BI workspace, which users and AI agents can change them, and what\u2019s gone stale. Take action: restore a single app or flow, or undo an agent\u2019s changes.',
+    title: 'Welcome to Veeam Intelligent ResOps for Power Platform and Dynamics 365',
+    lede: '<strong>iResOps for Power Platform and Dynamics 365</strong> is the context layer for your Microsoft business applications. See every environment, app, flow and table, which users and AI agents can change them, and what\u2019s gone stale. Take action: restore a single app, flow or record, or undo an agent\u2019s changes.',
     feats: [
-      ['Environment Discovery', 'Every environment, app, flow and workspace cataloged within hours.'],
+      ['Environment Discovery', 'Every environment, app, flow and table cataloged within hours.'],
       ['Access & AI Agent Intelligence', 'Track every user and agent\u2019s access and changes.'],
-      ['Solution Lifecycle', 'Unused apps, orphaned flows and stale workspaces.'],
-      ['Component-Level Diff & Restore', 'See what changed in an app or flow, restore just that.'],
-      ['Undo AI', 'Roll back an agent\u2019s changes to apps, flows and settings.'],
-      ['Dependency-Aware Recovery', 'Restore environments, solutions and datasets in order, links intact.']
+      ['Solution Lifecycle', 'Unused apps, orphaned flows and stale tables.'],
+      ['Component-Level Diff & Restore', 'See what changed in an app, flow or record, restore just that.'],
+      ['Undo AI', 'Roll back an agent\u2019s changes to apps, flows, records and settings.'],
+      ['Dependency-Aware Recovery', 'Restore environments, solutions and tables in order, links intact.']
     ],
-    cfgName: 'Power Platform',
+    cfgName: 'Power Platform and Dynamics 365',
     cards: [
-      ['Full inventory', 'Environments, Dataverse tables, apps, flows and Power BI workspaces in your tenant'],
-      ['ROT analysis', 'Unused apps, orphaned flows and stale workspaces cluttering your tenant'],
-      ['AI agent discovery', 'Every agent with Power Platform access, its owner and what it changes'],
+      ['Full inventory', 'Environments, Dataverse tables, apps, flows and agents in your tenant'],
+      ['ROT analysis', 'Unused apps, orphaned flows and stale tables cluttering your tenant'],
+      ['AI agent discovery', 'Every agent with Power Platform or Dataverse access, its owner and what it changes'],
       ['Point-in-time restore', 'Restore points that go back further than Microsoft\u2019s native retention'],
       ['Activity analysis', '7-day backfill to surface maker and admin behavior from day one'],
       ['Permission coverage', 'All required API scopes to unlock Entitlements and Posture scanning']
     ],
     reqs: function(){ return (WORKLOADS.pp.prereqs || []).slice(); },
     note: 'A Power Platform Administrator completes setup once. Users then go directly to the dashboard.',
-    bg: ['Environments', 'Apps', 'Flows', 'Workspaces'],
+    bg: ['Environments', 'Apps', 'Flows', 'Tables'],
     authHelp: 'Inventory, activity and discovery scans run here. Content read for scanning is encrypted in transit and at rest and purged after each scan. Pick the region closest to your tenant or the one your policy requires.'
   },
   d365: {
@@ -10138,14 +10245,21 @@ var OVK_COPY = {
     }
   },
   pp: {
-    name: 'Power Platform', entities: '45 entities', chips: ['6 Environments', '24 Apps', '15 Flows'],
-    scoping: 'Finds the environments and workspaces that are in scope for this integration.',
+    name: 'Power Platform and Dynamics 365', entities: '186 entities', chips: ['24 Apps', '15 Flows', '96 Tables'],
+    // One connection, two apps: the overview lists Power Platform and Dynamics 365 as separate rows (not merged). Scan states: done | run | none.
+    apps: [
+      // By what is inside the environments: apps, flows, agents and sites are Power Platform everywhere; Dataverse data is Dynamics 365 only in environments with Dynamics 365 apps (Power Platform in the rest).
+      // Environments are the scope, shared by both apps, so they are shown once in Integration Details, not as a per-app chip.
+      { name: 'Power Platform', glyph: 'pp',   entities: '80 entities',  chips: ['24 Apps', '15 Flows', '6 Agents', '4 Sites', '31 Tables'], scans: ['done', 'done', 'run', 'none'] },
+      { name: 'Dynamics 365',   glyph: 'd365', entities: '106 entities', chips: ['96 Tables', '10 Files'],                                   scans: ['done', 'run', 'none', 'none'] }
+    ],
+    scoping: 'Finds the environments that are in scope for this integration.',
     next: {
       'dashboard': { desc: 'Monitor backup success, RPO compliance, and environment coverage for this integration.' },
       'notifications': { desc: 'Configure alerts for backup failures, permission changes, and integration health events.' },
       'sla': { title: 'Review backup SLA', desc: 'For tenants with many environments, review RPO settings and plan for a longer initial discovery.' },
       'create-policy': { desc: 'Configure custom schedules, retention rules, and environment scope beyond the standard daily policy.' },
-      'inventory': { desc: 'Browse discovered environments, apps, flows, and Power BI workspaces indexed from this integration.' }
+      'inventory': { desc: 'Browse discovered environments, apps, flows, tables, and records indexed from this integration.' }
     }
   },
   entra: {
@@ -10157,6 +10271,17 @@ var OVK_COPY = {
       'sla': { title: 'Review backup SLA', desc: 'For tenants with many users and groups, review RPO settings and plan for a longer initial discovery.' },
       'create-policy': { desc: 'Configure custom schedules, retention rules, and identity scope beyond the standard daily policy.' },
       'inventory': { desc: 'Browse discovered users, groups, app registrations, and conditional access policies indexed from this integration.' }
+    }
+  },
+  powerbi: {
+    name: 'Power BI', entities: '312 entities', chips: ['48 Workspaces', '196 Reports', '68 Datasets'],
+    scoping: 'Finds the workspaces that are in scope for this integration.',
+    next: {
+      'dashboard': { desc: 'Monitor backup success, RPO compliance, and workspace coverage for this integration.' },
+      'notifications': { desc: 'Configure alerts for backup failures, permission changes, and integration health events.' },
+      'sla': { title: 'Review backup SLA', desc: 'For tenants with many workspaces and large datasets, review RPO settings and plan for a longer initial discovery.' },
+      'create-policy': { desc: 'Configure custom schedules, retention rules, and workspace scope beyond the standard daily policy.' },
+      'inventory': { desc: 'Browse discovered workspaces, datasets, reports, and dashboards indexed from this integration.' }
     }
   },
   d365: {
@@ -10172,6 +10297,46 @@ var OVK_COPY = {
   }
 };
 var _ovkSnap = null;
+// One connection, several apps: Entities Overview and Scans by Application list one row per app when OVK_COPY[wl].apps exists, one row otherwise.
+// The page's original single-app cells are snapshotted on first use and restored before every paint, so switching workloads never leaves rows behind.
+function ovkAppsReset() {
+  ['.ovk-g11', '.ovk-g5'].forEach(function (sel) {
+    var g = document.querySelector('#ov-okta ' + sel); if (!g) return;
+    if (!g.hasAttribute('data-d')) g.setAttribute('data-d', g.innerHTML); else g.innerHTML = g.getAttribute('data-d');
+  });
+}
+// Integration Details gains an Environments cell for connectors that list several apps: the scope is shared by both, so it sits in the top line.
+// Counts come from the environments chosen on the Environments step (the whole discovered set when none were chosen yet).
+function ovkEnvCell(show) {
+  var th = document.getElementById('ovk-env-th'), td = document.getElementById('ovk-env-td'), grid = document.getElementById('ovk-details-grid');
+  if (!th || !td || !grid) return;
+  th.style.display = td.style.display = show ? '' : 'none';
+  grid.style.gridTemplateColumns = show ? '1fr 1fr 1.4fr' : '';
+  if (!show) return;
+  var envs = (d365SelectedEnvs && d365SelectedEnvs.length) ? d365SelectedEnvs : ENV_STATE.filter(function (e) { return e.selected; });
+  var nD = envs.filter(function (e) { return e.d365; }).length, n = envs.length;
+  document.getElementById('ovk-env-t').textContent = n + ' in scope';
+  document.getElementById('ovk-env-s').textContent = n ? (nD + ' with Dynamics 365 data, ' + (n - nD) + ' Power Platform only') : 'No environments selected';
+}
+function ovkAppsBuild(wl) {
+  var K = OVK_COPY[wl], g11 = document.querySelector('#ov-okta .ovk-g11'), g5 = document.querySelector('#ov-okta .ovk-g5');
+  if (!K || !K.apps || !g11 || !g5) return;
+  var W = WORKLOADS[wl], glyphs = { pp: W.icon, d365: W.iconPair };
+  var logo = function (k) { return uniquifySvgIds((glyphs[k] || W.icon).replace(/width="28"/g, 'width="20"').replace(/height="28"/g, 'height="20"').replace(/fill="white"/g, 'fill="currentColor"')); };
+  var tmp = document.createElement('div'); tmp.innerHTML = g5.getAttribute('data-d');
+  var cells = [].slice.call(tmp.querySelectorAll('.ovk-td'));   // [app, scoping, data, activity, discovery] \u2014 the original row, whose status cells we reuse
+  var st = { done: cells[1].innerHTML, run: cells[3].innerHTML, none: cells[4].innerHTML };
+  [].slice.call(g11.querySelectorAll('.ovk-td')).concat([].slice.call(g5.querySelectorAll('.ovk-td'))).forEach(function (c) { c.remove(); });
+  K.apps.forEach(function (a, i) {
+    var nb = i ? ' nb' : '';
+    g11.insertAdjacentHTML('beforeend',
+      '<div class="ovk-td' + nb + '"><span class="ovk-logo">' + logo(a.glyph) + '</span><div><div class="t">' + escapeHtml(a.name) + '</div><div class="s">' + escapeHtml(a.entities) + '</div></div></div>' +
+      '<div class="ovk-td' + nb + '">' + a.chips.map(function (c) { return '<span class="ovk-chip">' + escapeHtml(c) + '</span>'; }).join('') + '</div>');
+    g5.insertAdjacentHTML('beforeend',
+      '<div class="ovk-td' + nb + '"><span class="ovk-logo ovk-logo-s">' + logo(a.glyph) + '</span><span class="t">' + escapeHtml(a.name) + '</span></div>' +
+      a.scans.map(function (k) { return '<div class="ovk-td' + nb + '">' + st[k] + '</div>'; }).join(''));
+  });
+}
 function paintOvkCopy(wl) {
   var card2 = document.querySelectorAll('#ov-okta .ovk-card')[1], card3 = document.querySelectorAll('#ov-okta .ovk-card')[2]; if (!card2 || !card3) return;
   var t2 = card2.querySelector('.t'), s2 = card2.querySelector('.s'), chips = [].slice.call(card2.querySelectorAll('.ovk-chip')), t3 = card3.querySelector('.ovk-td .t'), i1 = card3.querySelector('.ovk-i');
@@ -10225,9 +10390,15 @@ function paintOktaOverview(on) {
   var names = ['Jonathan Cash'].concat(coOwners || []).slice(0, 3);
   var ow = document.getElementById('ovk-owners');
   if (ow) ow.innerHTML = names.map(function (n, i) { var _p = n.split(/\s+/), ini = (_p[0][0] + (_p.length > 1 ? _p[_p.length - 1][0] : '')).toUpperCase(); return '<span class="ovk-av" style="background:' + tints[i % 3][0] + ';color:' + tints[i % 3][1] + '" data-tooltip="' + escapeHtml(n) + '">' + ini + '</span>'; }).join('');
+  ovkAppsReset();
   paintOvkCopy(currentWorkload);
   var lg = uniquifySvgIds(WORKLOADS[_ovkOn() ? currentWorkload : 'okta'].icon.replace(/width="28"/g, 'width="20"').replace(/height="28"/g, 'height="20"').replace(/fill="white"/g, 'fill="currentColor"'));
-  ['ovk-logo1', 'ovk-logo2'].forEach(function (id) { var e = document.getElementById(id); if (e) e.innerHTML = lg; });
+  var _ow = WORKLOADS[_ovkOn() ? currentWorkload : 'okta'];
+  var lg2 = _ow.iconPair ? uniquifySvgIds(_ow.iconPair.replace(/width="28"/g, 'width="20"').replace(/height="28"/g, 'height="20"').replace(/fill="white"/g, 'fill="currentColor"')) : '';   // second mark of the combined connector
+  ['ovk-logo1', 'ovk-logo2'].forEach(function (id) { var e = document.getElementById(id); if (e) { e.innerHTML = lg + lg2; e.classList.toggle('is-pair', !!lg2); } });
+  var _hasApps = !!(OVK_COPY[currentWorkload] && OVK_COPY[currentWorkload].apps);
+  ovkEnvCell(_ovkOn() && _hasApps);
+  if (_ovkOn()) ovkAppsBuild(currentWorkload);   // two apps listed as their own rows when the connector has them (Power Platform and Dynamics 365)
 }
 function renderRecommendedNextSteps() {
   if (_ovkOn()) { paintOktaOverview(true); renderOktaNextSteps(); return; }
@@ -11464,12 +11635,12 @@ function selPgBar(k, total) {
 function selAutoCard(k) {
   var u = SEL_UI[k], host = document.getElementById(k + '-auto-card'); if (!host) return;
   var on = u.autoOn();
-  var key = "if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); selAutoToggle('" + k + "'); }";
+  // was: a checkbox in the header; now a Switch (same as the Environments step).
   host.innerHTML = '<div class="ws-cfg-choice sc rc-card' + (on ? ' is-selected' : '') + '" role="group" aria-label="' + u.autoTitle + '">' +
-    '<div class="sc-header" role="checkbox" aria-checked="' + on + '" tabindex="0" onclick="selAutoToggle(\'' + k + '\')" onkeydown="' + key + '">' +
+    '<div class="sc-header" onclick="selAutoToggle(\'' + k + '\')">' +
       '<span class="rc-icon">' + _dsStoreIconSvg('discovery-scan-outlined', 20) + '</span>' +
       '<span class="ws-cfg-choice-title">' + u.autoTitle + '</span>' +
-      '<input type="checkbox" class="rc-cb" tabindex="-1" aria-hidden="true"' + (on ? ' checked' : '') + '>' +
+      '<button type="button" class="toggle-switch rc-sw' + (on ? ' active' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + u.autoTitle + '" onclick="event.stopPropagation();selAutoToggle(\'' + k + '\')"><span class="toggle-knob"></span></button>' +
     '</div>' +
     '<div class="sc-desc">' + u.autoDesc + '</div></div>';
 }
@@ -11899,20 +12070,20 @@ var WORKLOADS = {
     helpContent: '<h4>Express Authorization</h4><p>Express uses Veeam\'s pre-built multitenant Entra ID application — no app registration on your side. You sign in with Microsoft, and Veeam manages the app registration and certificate lifecycle.</p><p>If you already know the specific Dataverse environment URL you want to back up, Express still applies — sign in, then narrow the discovered list to that single environment via <strong>Customize</strong> on the next screen. There\'s no separate "direct URL" path; Express + Customize covers it.</p><h4>Per-environment provisioning</h4><p>Even after Express auth succeeds, the Veeam backup principal can\'t read a Dataverse environment until it\'s installed as an <strong>Application User</strong> inside that environment. Provisioning runs automatically when the integration is created — a Dynamics 365 System Administrator account is required for each target environment, and any environments where provisioning fails will be flagged on the integration summary so the right admin can complete setup. <a href="#" onclick="event.preventDefault();return false;" style="color:var(--green);text-decoration:underline">Learn more: Adding the Veeam Application to your environment</a>.</p><h4>Manual Authorization</h4><p>Use Manual when your organization restricts third-party multitenant apps. You\'ll create your own Entra ID app registration (the backup service principal) and provide the Tenant ID, Client ID, and a credential. After auth, you pick environments from the same discovered list Express uses — your custom app has the same Global Discovery permissions as the Veeam multitenant app.</p><p><strong>Required roles for Manual:</strong> Entra ID <strong>Application Administrator</strong> (or Global Admin) to create the app registration <strong>and</strong> Dynamics 365 System Administrator in each environment you want to back up. These can be different people.</p><h4>Certificate vs Client Secret</h4><p><strong>Certificate (recommended for production)</strong> — required for production deployments. The private key stays in your infrastructure and never expires unexpectedly the way a secret can.</p><p><strong>Client Secret (dev / test only)</strong> — simpler to set up but capped at a 2-year lifetime by Entra ID policy, with rotation gaps that can break unattended backup jobs. Not permitted for production integrations.</p><h4>Environment Discovery</h4><p>After auth completes — Express or Manual — Veeam enumerates all Dynamics 365 environments your tenant hosts via the Microsoft Global Discovery Service. Production, sandbox, and trial environments all appear; pick the ones you want to back up.</p><h4>Sovereign Clouds</h4><p>This release supports Microsoft Commercial cloud only. GCC, GCC High, DoD, and China (21Vianet) variants are not yet supported.</p>'
   },
   pp: {
-    name: 'Microsoft Power Platform', tag: 'Microsoft Cloud', category: 'Business Applications',
-    desc: 'Protect Power BI, Canvas and Model-Driven Apps, Cloud Flows, Power Pages, Copilot Studio, and Dataverse with item-level backup and point-in-time restore.',
-    splashDesc: 'Recover individual items across your Power Platform estate to a point-in-time — beyond what native tools retain.', // splash overview — reconciled 2026-07-24: retention hook only, nouns live in the chips
+    name: 'Power Platform and Dynamics 365', tag: 'Microsoft Cloud', category: 'Business Applications',   // was: 'Microsoft Power Platform' (+ a separate Dynamics 365 workload) — one connector since PRD 2026-11-25; Power BI stays its own connector
+    desc: 'Protect Power Apps, Power Automate flows, Copilot Studio agents, Power Pages sites, and Dataverse data, including Dynamics 365 tables, files and security metadata, with item-level backup and point-in-time restore.',
+    splashDesc: 'Recover individual items across your Power Platform and Dynamics 365 estate to a point-in-time — beyond what native tools retain.', // splash overview — reconciled 2026-07-24: retention hook only, nouns live in the chips
     prereqsInHelp: true,   // 'Before you connect' renders in the help panel (pattern rollout 2026-07-24, piloted on Okta per Figma 7218:22423)
     // Chips collapsed to four per round 2 — Canvas + Model-Driven
     // fold into "Power Apps," Cloud Flows folds into "Power Automate,"
     // and Power Pages + Copilot Studio drop from the chip row. Full
     // sub-product list still appears in the description text above
     // for users who want explicit coverage detail.
-    protected: ['Power BI','Power Apps','Power Automate','Dataverse'],
-    prereqs: ['Microsoft 365 Global Administrator or Power Platform Administrator role for tenant-wide setup','Power Platform System Administrator role in every environment you want to protect','"Allow service principals to use read-only Power BI admin APIs" enabled in the Power BI Admin Portal','Manual app registration path only: Entra ID Application Administrator role to create the app registration'],
+    protected: ['Power Apps','Power Automate','Dataverse','Dynamics 365'],   // was: ['Power BI','Power Apps','Power Automate','Dataverse']
+    prereqs: ['Microsoft 365 Global Administrator or Power Platform Administrator role for tenant-wide setup','System Administrator role in every environment you want to protect, including environments with Dynamics 365 apps','Manual app registration path only: Entra ID Application Administrator role to create the app registration'],   // was: + a Power BI tenant-setting bullet (Power BI is its own connector)
     splashHero: {
       title: 'Precision Backup<br>&amp; Recovery',
-      desc: 'Granular restore for Power Platform apps, flows, pages, and Power BI assets — automated and audit-ready.',
+      desc: 'Granular restore for Power Platform apps, flows, agents and sites, and for Dynamics 365 records — one connection, automated and audit-ready.',
       // reconciled 2026-07-24 (was the generic default trio)
       bullets: ['Granular, item-level restore','Metadata & dependency fidelity','Backups on your policy schedule','Immutable, offsite copies']
     },
@@ -11986,7 +12157,7 @@ var WORKLOADS = {
     requiresPostAuthPropagation: true, // Same SP propagation mechanic as D365 (and ADO).
     hideScopeStep: true,               // See d365.hideScopeStep — same rationale; PP also
                                        // skips Scope & Fields configure substep for now.
-    envAdminRoleLabel: 'Power Platform System Administrator',
+    envAdminRoleLabel: 'System Administrator',   // was: 'Power Platform System Administrator' — the Dataverse role is the same for Power Platform and Dynamics 365 environments
     // Per PP onboarding-design-changes.md Screen 6 chevron cleanup:
     // capability rows (incl. Service principal access) are not
     // independently expandable on PP. Only the env row keeps its
@@ -11999,7 +12170,7 @@ var WORKLOADS = {
     // verifies the connecting account holds Power Platform System
     // Administrator across each selected environment.
     envRowTitle: 'Environment permissions',
-    envRowSubtitle: 'Power Platform System Administrator role granted in each selected environment',
+    envRowSubtitle: 'System Administrator role granted in each selected environment, including those with Dynamics 365 apps',
     // Suppresses the dense red failure paragraph rendered under the env
     // row when any env fails. PRD Screen 6 moves that detail into a
     // tooltip on the per-env Failed badge — the inline paragraph reads
@@ -12007,10 +12178,10 @@ var WORKLOADS = {
     envRowSuppressInlineFailureDetail: true,
     // Tooltip copy for the per-env Failed badge — surfaces cause + fix
     // on hover. Used when envRowSuppressInlineFailureDetail is set.
-    envRowFailureBadgeTooltip: 'Cause: The connecting account needs the Power Platform System Administrator role in this environment.\nFix: Grant the role and click Retry, or remove this environment from the integration.',
+    envRowFailureBadgeTooltip: 'Cause: The connecting account needs the System Administrator role in this environment.\nFix: Grant the role and click Retry, or remove this environment from the integration.',
     // Per-row API verification + remediation. PP straddles Power
-    // Platform admin APIs and Power BI admin APIs; rows cover both
-    // surfaces plus the Dataverse data plane in selected envs.
+    // Platform admin APIs; rows cover them plus the Dataverse data plane
+    // (Power Platform components and Dynamics 365 tables) in selected envs.
     permissionCheckRows: [
       { id: 0, title: 'Power Platform admin APIs',
         icon: 'management-outlined', subtitle: 'Tenant-level admin APIs return your environments',
@@ -12020,10 +12191,10 @@ var WORKLOADS = {
         icon: 'data-system-type-outlined', subtitle: 'Each selected environment responds to API calls',
         detail: 'GET https://{env}.crm.dynamics.com/api/data/v9.2/WhoAmI → 200 OK with the SP\'s UserId',
         fix: 'The SP must be installed as an Application User with System Administrator role in each selected environment. PPAC: Settings → Users + permissions → Application users → New app user.' },
-      { id: 2, title: 'Power BI admin APIs',
-        icon: 'dashboard-outlined', subtitle: 'Tenant returns workspace and dataset metadata',
-        detail: 'GET https://api.powerbi.com/v1.0/myorg/admin/groups?$top=1 → 200 OK',
-        fix: 'In the Power BI Admin Portal → Tenant Settings → Developer Settings, enable "Allow service principals to use read-only Power BI admin APIs" and add the Veeam SP to the security group whitelisted there. Without this, Power BI workspace discovery returns 401.' },
+      { id: 2, title: 'Dynamics 365 table metadata',
+        icon: 'reporting-outlined', subtitle: 'Schema introspection succeeds in environments with Dynamics 365 apps',
+        detail: 'GET https://{env}.crm.dynamics.com/api/data/v9.2/EntityDefinitions → 200 OK',
+        fix: 'System Administrator role grants metadata read by default. If WhoAmI succeeded but this fails, the SP\'s security role was customized to remove metadata privileges — restore the default System Administrator role.' },   // was: Power BI admin APIs (Power BI is its own connector)
       { id: 3, title: 'Power Apps and Power Automate inventory',
         icon: 'objects-outlined', subtitle: 'Power Apps and Power Automate APIs return inventory',
         detail: 'GET https://api.powerapps.com/providers/Microsoft.PowerApps/apps + GET https://api.flow.microsoft.com/providers/Microsoft.ProcessSimple/flows → 200 OK',
@@ -12031,12 +12202,12 @@ var WORKLOADS = {
     ],
     expressLabel: 'Sign in with Microsoft',
     expressIcon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M11.4 24H0V12.6h11.4zM24 24H12.6V12.6H24zM11.4 11.4H0V0h11.4zM24 11.4H12.6V0H24z"/></svg>',
-    defaultInstanceName: 'PowerPlatform-connection-1',
+    defaultInstanceName: 'PowerPlatform-Dynamics365-connection-1',
     connectedTitle: 'Connected to \u201ccontoso.powerplatform.com\u201d',
     connectedSubtitle: 'Access: ALL environments',
     changeLabel: 'Change org',
     defaultRegion: 'EU West (Ireland) — eu-west-1',
-    helpContent: '<h4>Express Authorization</h4><p>Express provisions a multi-tenant Entra ID app registration and manages the full certificate lifecycle automatically. No Azure Portal work is required.</p><p>After you sign in, Veeam installs the application user in the environments you select on the next step. Power BI is authorized once at the tenant level — it has no per-environment install. No manual setup is required for either.</p><h4>Required API Permissions</h4><p>The following Power Platform API scopes are required for backup and discovery:</p><ul><li><strong>service.powerapps.com/.default</strong> — Canvas Apps, Model-Driven Apps</li><li><strong>api.flow.microsoft.com</strong> — Cloud Flows and Power Automate</li><li><strong>analysis.windows.net/powerbi/api/.default</strong> — Power BI datasets and reports</li><li><strong>{org}.crm.dynamics.com/.default</strong> — Dataverse tables, records, and security roles</li></ul><h4>Manual Authorization</h4><p>Create an Entra ID app registration in your Azure Portal, assign the required API scopes, then provide either a certificate (recommended) or client secret.</p><p><strong>Certificate (recommended)</strong> — you own the keypair: generate a certificate, upload the public certificate (.cer) to the Entra app registration, and upload the .pfx bundle (cert + private key) here. Veeam stores the .pfx encrypted at rest using the passphrase you provide. Eliminates secret-expiry risk.</p><p><strong>Client Secret</strong> — simpler to set up, but secrets expire (Entra ID enforces a 2-year maximum). Veeam will alert you at 30 and 7 days before expiry.</p><h4>Power BI: Enable service principal access (required)</h4><p>Before authorizing, a Power BI Administrator must enable service principal access in the Power BI Admin Portal. Without this, Power BI backup discovery will fail — even with correct Azure AD permissions.</p><ol><li>Open the <strong>Power BI Admin Portal</strong> &rarr; <strong>Tenant Settings</strong> &rarr; <strong>Developer Settings</strong>.</li><li>Enable <strong>"Allow service principals to use read-only Power BI admin APIs"</strong>.</li><li>Add the Veeam service principal to the security group whitelisted in this setting.</li></ol><p><strong>For backup-only:</strong> the read-only variant above is sufficient. <strong>For restore:</strong> enable the full <em>"Allow service principals to use Power BI APIs"</em> setting instead.</p><h4>Environment Discovery</h4><p>After connecting, Veeam will automatically discover all Power Platform environments in your tenant — including Production, Sandbox, Developer, and Trial environments. Each environment is an isolated container with its own Dataverse database, apps, and flows.</p><h4>What\'s Protected</h4><p>Veeam provides granular backup and restore for all Power Platform components:</p><ul><li><strong>Dataverse</strong> — record-level point-in-time restore for tables, relationships, and security roles</li><li><strong>Canvas Apps</strong> — version-level backup; restore prior published versions</li><li><strong>Model-Driven Apps</strong> — form, view, and chart configuration backup</li><li><strong>Cloud Flows</strong> — flow definition versioning; restore specific versions</li><li><strong>Power Pages</strong> — website configuration and content backup</li><li><strong>Power BI</strong> — dataset and report backup (import-mode fully exportable; DirectQuery metadata only)</li></ul><p>This goes beyond Microsoft\'s native environment-level restore, which offers only 7-day retention with no item-level granularity.</p>'
+    helpContent: '<h4>Express Authorization</h4><p>Express provisions a multi-tenant Entra ID app registration and manages the full certificate lifecycle automatically. No Azure Portal work is required.</p><p>One consent covers Power Platform and Dynamics 365. After you sign in, Veeam installs one application user in each environment you select on the next step. No manual setup is required.</p><h4>Required API Permissions</h4><p>The following API scopes are required for backup and discovery:</p><ul><li><strong>service.powerapps.com/.default</strong> — Canvas Apps, Model-Driven Apps</li><li><strong>api.flow.microsoft.com</strong> — Cloud Flows and Power Automate</li><li><strong>{org}.crm.dynamics.com/.default</strong> — Dataverse tables, records, files, and security roles, including Dynamics 365 data</li></ul><h4>Manual Authorization</h4><p>Create an Entra ID app registration in your Azure Portal, assign the required API scopes, then provide either a certificate (recommended) or client secret.</p><p><strong>Certificate (recommended)</strong> — you own the keypair: generate a certificate, upload the public certificate (.cer) to the Entra app registration, and upload the .pfx bundle (cert + private key) here. Veeam stores the .pfx encrypted at rest using the passphrase you provide. Eliminates secret-expiry risk.</p><p><strong>Client Secret</strong> — simpler to set up, but secrets expire (Entra ID enforces a 2-year maximum). Veeam will alert you at 30 and 7 days before expiry.</p><h4>Environment Discovery</h4><p>After connecting, Veeam discovers every environment in your tenant, including Production, Sandbox, Developer, Trial and Default environments, and shows which of them contain Dynamics 365 data. Each environment is an isolated container with its own Dataverse database, apps, and flows. An environment can have only one application user per app registration, so the same one serves Power Platform and Dynamics 365.</p><h4>What\'s Protected</h4><p>Veeam provides granular backup and restore for the components in every environment you select:</p><ul><li><strong>Dataverse</strong> — record-level point-in-time restore for tables, files, and security metadata, including Dynamics 365 data</li><li><strong>Canvas Apps</strong> — version-level backup; restore prior published versions</li><li><strong>Model-Driven Apps</strong> — form, view, and chart configuration backup</li><li><strong>Cloud Flows</strong> — flow definition versioning; restore specific versions</li><li><strong>Copilot Studio agents</strong> — agent configuration backup</li><li><strong>Power Pages</strong> — website configuration and content backup</li></ul><p>Power BI is protected through its own connector. This goes beyond Microsoft\'s native environment-level restore, which offers only 7-day retention with no item-level granularity.</p>'
   },
   entra: {
     // Microsoft Entra ID. NO PRD: composed from the existing flows \u2014 Microsoft sign-in, tenant ID and certificate-or-secret
@@ -12090,6 +12261,59 @@ var WORKLOADS = {
     changeLabel: 'Change tenant',
     defaultRegion: 'EU West (Ireland) \u2014 eu-west-1',
     helpContent: '<h4>Express Authorization</h4><p>Express uses Veeam\'s pre-built multitenant Entra ID application \u2014 no app registration on your side. You sign in with Microsoft, grant admin consent for your tenant, and Veeam manages the app registration and certificate lifecycle.</p><h4>Manual Authorization</h4><p>Use Manual when your organization restricts third-party multitenant apps. You\'ll create your own Entra ID app registration, grant it the required Microsoft Graph permissions, and provide the Tenant ID, Client ID, and a certificate or client secret.</p>'
+  },
+  powerbi: {
+    // Microsoft Power BI \u2014 its own connector (PRD 2026-11-25: "Power BI stays a separate connector"), split out of the old Power Platform workload.
+    // Composed from the Entra ID pattern: Microsoft sign-in, Tenant ID, certificate-or-secret Manual path. Power BI access is granted at the tenant level, so
+    // every workspace is included and there is no picker: Authentication goes straight to Test.
+    name: 'Microsoft Power BI', shortName: 'Power BI', tag: 'Microsoft Cloud', category: 'Business Applications',
+    desc: 'Back up Power BI workspaces, datasets, reports, and dashboards.',
+    splashDesc: 'Recover individual reports and datasets to a point-in-time \u2014 beyond what Power BI natively retains.',
+    prereqsInHelp: true,
+    protected: ['Workspaces','Datasets','Reports','Dashboards'],
+    prereqs: [
+      'Power BI Administrator or Global Administrator to enable the tenant setting and grant admin consent',
+      '\u201cAllow service principals to use read-only Power BI admin APIs\u201d enabled in the Power BI Admin Portal',
+      'Manual app registration path only: Entra ID Application Administrator role to create the app registration'
+    ],
+    splashHero: {
+      title: 'Report-Level Backup<br>&amp; Recovery',
+      desc: 'Granular restore for Power BI workspaces, datasets, reports, and dashboards \u2014 automated and audit-ready.',
+      bullets: ['Granular, item-level restore','Metadata & dependency fidelity','Backups on your policy schedule','Immutable, offsite copies']
+    },
+    icon: '<svg width="28" height="28" viewBox="0 0 630 630" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="pbi-wl-g1"><stop stop-color="#EBBB14" offset="0%"/><stop stop-color="#B25400" offset="100%"/></linearGradient><linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="pbi-wl-g2"><stop stop-color="#F9E583" offset="0%"/><stop stop-color="#DE9800" offset="100%"/></linearGradient><linearGradient x1="50%" y1="0%" x2="50%" y2="100%" id="pbi-wl-g3"><stop stop-color="#F9E68B" offset="0%"/><stop stop-color="#F3CD32" offset="100%"/></linearGradient></defs><g transform="translate(77.5,0)"><rect fill="url(#pbi-wl-g1)" x="256" y="0" width="219" height="630" rx="26"/><path fill="url(#pbi-wl-g2)" d="M346,604 L346,630 L320,630 L153,630 C138.64,630 127,618.36 127,604 L127,183 C127,168.64 138.64,157 153,157 L320,157 C334.36,157 346,168.64 346,183 L346,604 Z"/><path fill="url(#pbi-wl-g3)" d="M219,604 L219,630 L193,630 L26,630 C11.64,630 0,618.36 0,604 L0,341 C0,326.64 11.64,315 26,315 L193,315 C207.36,315 219,326.64 219,341 L219,604 Z"/></g></svg>',
+    iconBg: '#ffffff',
+    manualCertSupport: true,
+    manualCertUsesPfx: true,
+    requiresTenantId: true,            // Manual form reveals the Tenant ID input (same as pp/entra)
+    requiresPostAuthPropagation: true, // Microsoft workloads share the same Entra service-principal propagation window
+    hideScopeStep: true,               // tenant-wide: no Scope & Fields narrowing
+    permissionCheckRows: [
+      { id: 0, title: 'Power BI admin APIs',
+        icon: 'management-outlined', subtitle: 'Tenant returns workspace and dataset metadata',
+        detail: 'GET https://api.powerbi.com/v1.0/myorg/admin/groups?$top=1 \u2192 200 OK',
+        fix: 'In the Power BI Admin Portal \u2192 Tenant Settings \u2192 Developer Settings, enable "Allow service principals to use read-only Power BI admin APIs" and add the Veeam SP to the security group whitelisted there. Without this, workspace discovery returns 401.' },
+      { id: 1, title: 'Dataset and report read access',
+        icon: 'objects-outlined', subtitle: 'Datasets, reports and dashboards are readable',
+        detail: 'GET /admin/datasets and /admin/reports \u2192 200 OK',
+        fix: 'Confirm the service principal is in the security group allowed to use the Power BI admin APIs, and that admin consent was granted for the Power BI Service scopes.' },
+      { id: 2, title: 'Restore access',
+        icon: 'data-system-type-outlined', subtitle: 'Items can be restored to workspaces',
+        detail: 'Verifies the Power BI API write permissions required to republish reports and datasets',
+        fix: 'For restore, enable the full "Allow service principals to use Power BI APIs" setting instead of the read-only variant. Read-only access allows backup but not restore.' },
+      { id: 3, title: 'Activity log access',
+        icon: 'reporting-outlined', subtitle: 'Tenant activity events are readable',
+        detail: 'GET /admin/activityevents \u2192 200 OK',
+        fix: 'Grant the Power BI admin API scopes so activity analysis can backfill user and admin behavior.' }
+    ],
+    expressLabel: 'Sign in with Microsoft',
+    expressIcon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M11.4 24H0V12.6h11.4zM24 24H12.6V12.6H24zM11.4 11.4H0V0h11.4zM24 11.4H12.6V0H24z"/></svg>',
+    defaultInstanceName: 'PowerBI-connection-1',
+    connectedTitle: 'Connected to \u201ccontoso.onmicrosoft.com\u201d',
+    connectedSubtitle: 'Access: all workspaces in the tenant',
+    changeLabel: 'Change tenant',
+    defaultRegion: 'EU West (Ireland) \u2014 eu-west-1',
+    helpContent: '<h4>Express Authorization</h4><p>Express provisions a multi-tenant Entra ID app registration and manages the full certificate lifecycle automatically. No Azure Portal work is required. Power BI is authorized once at the tenant level, so every workspace is included and there is nothing to select.</p><h4>Manual Authorization</h4><p>Create an Entra ID app registration in your Azure Portal, assign the required API scopes, then provide either a certificate (recommended) or client secret.</p><p><strong>Certificate (recommended)</strong> \u2014 you own the keypair: generate a certificate, upload the public certificate (.cer) to the Entra app registration, and upload the .pfx bundle (cert + private key) here. Veeam stores the .pfx encrypted at rest using the passphrase you provide.</p><p><strong>Client Secret</strong> \u2014 simpler to set up, but secrets expire (Entra ID enforces a 2-year maximum). Veeam will alert you at 30 and 7 days before expiry.</p><h4>Enable service principal access (required)</h4><p>Before authorizing, a Power BI Administrator must enable service principal access in the Power BI Admin Portal. Without this, backup discovery will fail, even with correct Entra ID permissions.</p><ol><li>Open the <strong>Power BI Admin Portal</strong> &rarr; <strong>Tenant Settings</strong> &rarr; <strong>Developer Settings</strong>.</li><li>Enable <strong>"Allow service principals to use read-only Power BI admin APIs"</strong>.</li><li>Add the Veeam service principal to the security group whitelisted in this setting.</li></ol><p><strong>For backup only:</strong> the read-only variant above is sufficient. <strong>For restore:</strong> enable the full <em>"Allow service principals to use Power BI APIs"</em> setting instead.</p><h4>What\'s Protected</h4><ul><li><strong>Workspaces</strong> \u2014 every workspace in the tenant, discovered automatically</li><li><strong>Datasets</strong> \u2014 import-mode datasets are fully exportable; DirectQuery metadata only</li><li><strong>Reports and dashboards</strong> \u2014 definition backup and restore</li></ul>'
   },
   gws: {
     // Google Workspace. Source: PRD "Workload Integration Schema — Google
@@ -12645,9 +12869,9 @@ _onbBaseChecks('gws', [
 _onbBaseChecks('pp', [
   { subtitle: 'Ability to activate and connect to data source',
     fix: 'Re-authorize with a Power Platform Administrator or Global Administrator (Express), or confirm your app registration\u2019s Client ID, Tenant ID and credential are valid (Manual). Without an active integration, no backup can run.' },
-  { subtitle: 'Read access to the environments, apps, flows, and Power BI workspaces that back up on schedule',
-    fix: 'Confirm the service principal has the System Administrator role in each protected environment, and that Power BI admin APIs are enabled for service principals if workspaces are in scope.' },
-  { subtitle: 'Write access to restore apps, flows, tables, and workspaces from a backup',
+  { subtitle: 'Read access to the environments, apps, flows, and Dynamics 365 tables that back up on schedule',
+    fix: 'Confirm the service principal has the System Administrator role in each protected environment, including environments with Dynamics 365 apps.' },
+  { subtitle: 'Write access to restore apps, flows, tables, and records from a backup',
     fix: 'Confirm the System Administrator role in each protected environment. Read-only access allows backup but not restore.' },
   { subtitle: 'Advanced data discovery and scanning capabilities',
     fix: 'Grant the tenant-level read permissions used to discover who can reach each environment and app, so discovery scans can run.' }
@@ -12661,6 +12885,16 @@ _onbBaseChecks('entra', [
     fix: 'Grant the paired Graph write permissions. Read-only access allows backup but not restore.' },
   { subtitle: 'Advanced data discovery and scanning capabilities',
     fix: 'Grant AuditLog.Read.All and the directory role read permissions used to discover who holds privileged roles and how they sign in, so discovery scans can run.' }
+]);
+_onbBaseChecks('powerbi', [
+  { subtitle: 'Ability to activate and connect to data source',
+    fix: 'Re-authorize with a Power BI Administrator or Global Administrator (Express), or confirm your app registration\u2019s Client ID, Tenant ID and credential are valid (Manual). Without an active integration, no backup can run.' },
+  { subtitle: 'Read access to the workspaces, datasets, reports, and dashboards that back up on schedule',
+    fix: 'Enable "Allow service principals to use read-only Power BI admin APIs" in the Power BI Admin Portal and add the Veeam service principal to the security group allowed there.' },
+  { subtitle: 'Write access to restore reports and datasets from a backup',
+    fix: 'Enable the full "Allow service principals to use Power BI APIs" setting. Read-only access allows backup but not restore.' },
+  { subtitle: 'Advanced data discovery and scanning capabilities',
+    fix: 'Grant the Power BI admin API scopes used to discover who can reach each workspace and report, so discovery scans can run.' }
 ]);
 _onbBaseChecks('d365', [
   { subtitle: 'Ability to activate and connect to data source',
@@ -12693,7 +12927,7 @@ function applyPfxWorkloadCopy(w) {
   var fileLabel  = document.getElementById('pfx-file-label');
   var fileHelper = document.getElementById('pfx-file-helper');
   var passHelper = document.getElementById('manual-pfx-passphrase-helper');
-  if (currentWorkload === 'pp') {
+  if (currentWorkload === 'pp' || currentWorkload === 'powerbi') {
     if (certHelper) certHelper.textContent = 'Upload the .pfx file containing your certificate and private key. The corresponding public certificate (.cer) must be uploaded to the Entra app registration separately.';
     if (fileLabel) fileLabel.innerHTML = 'Certificate (.pfx file)<span class="req">*</span>';
     if (fileHelper) fileHelper.textContent = 'Stored encrypted at rest.';
@@ -12909,7 +13143,7 @@ function onPfxEncryptedToggle(checked) {
 // up (GitHub, Microsoft Power Platform). Runs once after DOM is ready so the single
 // source of truth is the WIRED_WORKLOADS set below — no per-card HTML editing needed.
 (function disableUnwiredWorkloadCards() {
-  var WIRED_WORKLOADS = { 'GitHub': true, 'Active Directory': true, 'Microsoft Power Platform': true, 'Microsoft Dynamics 365': true, 'Azure DevOps': true, 'GitLab': true, 'Confluence': true, 'Okta Workforce Identity Cloud': true, 'Jira': true, 'Google Workspace': true, 'Google Identity Protection': true, 'Microsoft Entra ID': true };
+  var WIRED_WORKLOADS = { 'GitHub': true, 'Active Directory': true, 'Power Platform and Dynamics 365': true, 'Microsoft Power BI': true, 'Microsoft Power Platform': true, 'Microsoft Dynamics 365': true, 'Azure DevOps': true, 'GitLab': true, 'Confluence': true, 'Okta Workforce Identity Cloud': true, 'Jira': true, 'Google Workspace': true, 'Google Identity Protection': true, 'Microsoft Entra ID': true };
   function apply() {
     document.querySelectorAll('.cat-card').forEach(function(card) {
       var nameEl = card.querySelector('.cat-card-name');
@@ -13043,7 +13277,10 @@ function wlCatSearchFilter(q) {
     wlCatSetSort('az');
   } catch(e) {}
 })();
+WORKLOADS.pp.iconPair = WORKLOADS.d365.icon;   // the second mark of the combined connector's logo pair (Dynamics 365), shown in the header, test step, splash, summary and interstitial
+WORKLOADS.pp.iconPairBg = WORKLOADS.d365.iconBg;
 function selectWorkload(wl, skipNav) {
+  if (wl === 'd365') wl = 'pp';   // Power Platform and Dynamics 365 are ONE connector (PRD 2026-11-25); the d365 key stays only so old deep links and dev jumps land in the combined flow
   currentWorkload = wl;
   var w = WORKLOADS[wl];
   if (!w) return;
@@ -13121,6 +13358,29 @@ function selectWorkload(wl, skipNav) {
     el.innerHTML = uniquifySvgIds(splashLeftIcon);
   });
 
+  // Combined connector (Power Platform + Dynamics 365): the splash tile, the summary icon and the interstitial icon each carry both marks, the second tile overlapping the first
+  // (6px at the 40px catalog size, scaled with the tile). Single-mark workloads get their original inline style back.
+  var pairTiles = function (size, radius, glyphPx, overlap, a, b, tileCss, ring) {
+    var glyph = function (svg, fill) { var g = svg.replace(/width="28"/g,'width="' + glyphPx + '"').replace(/height="28"/g,'height="' + glyphPx + '"'); return uniquifySvgIds(fill ? g.replace(/fill="white"/g,'fill="' + fill + '"') : g); };
+    var tile = function (x, second) { return '<span style="width:' + size + 'px;height:' + size + 'px;border-radius:' + radius + 'px;' + tileCss(x) + 'display:flex;align-items:center;justify-content:center;flex-shrink:0;box-sizing:border-box;' + (second ? 'margin-left:-' + overlap + 'px;' + ring : '') + '">' + glyph(x.svg, x.fill) + '</span>'; };
+    return tile(a, false) + tile(b, true);
+  };
+  var pairSurface = function (selector, build) {
+    document.querySelectorAll(selector).forEach(function (el) {
+      if (!el.hasAttribute('data-css0')) el.setAttribute('data-css0', el.style.cssText);
+      if (!w.iconPair) { el.style.cssText = el.getAttribute('data-css0'); if (selector !== '.wl-splash-left-icon') el.style.background = w.iconBg; return; }   // original size/shape back, with this workload's tile colour (the single-mark code above set it before the snapshot)
+      el.style.cssText = 'display:flex;align-items:center;justify-content:center;flex-shrink:0';
+      el.innerHTML = build();
+    });
+  };
+  var solid = function (x) { return 'background:' + x.bg + ';'; };
+  pairSurface('.wl-summary-icon', function () { return pairTiles(48, 8, 28, 6, { svg: w.icon, bg: w.iconBg }, { svg: w.iconPair, bg: w.iconPairBg }, solid, 'box-shadow:0 0 0 2px var(--white);'); });
+  pairSurface('.wl-interstitial-icon', function () { return pairTiles(44, 8, 20, 6, { svg: w.icon, bg: w.iconBg }, { svg: w.iconPair, bg: w.iconPairBg }, solid, 'box-shadow:0 0 0 2px var(--white);'); });
+  pairSurface('.wl-splash-left-icon', function () {
+    var ringed = function () { return 'border:2px solid transparent;background:linear-gradient(var(--white),var(--white)) padding-box,linear-gradient(90deg,var(--blue) 1%,var(--sweep-teal) 33%,var(--sweep-jade) 65%,var(--sweep-green) 100%) border-box;'; };
+    return pairTiles(150, 40, 84, 22, { svg: w.icon, fill: w.iconBg }, { svg: w.iconPair, fill: w.iconPairBg }, ringed, '');
+  });
+
   // Update all instance name and workload name references across the prototype
   var instanceName = w.defaultInstanceName;
   document.querySelectorAll('.wl-instance-name').forEach(function(el){ el.textContent = _onbTemplate(wl) ? w.name : instanceName; });   // Okta: page title is the connector name (Figma 19436:139734)
@@ -13128,6 +13388,12 @@ function selectWorkload(wl, skipNav) {
     var on = _onbTemplate(wl);
     el.classList.toggle('okta-logo-tile', on);
     if (on) el.innerHTML = uniquifySvgIds(w.icon.replace(/width="28"/g,'width="24"').replace(/height="28"/g,'height="24"').replace(/fill="white"/g,'fill="#1f2229"'));
+    var pair = on && w.iconPair;   // combined connector: two tiles, one per product
+    el.classList.toggle('is-pair', !!pair);
+    if (pair) {
+      var glyph = function(svg){ return '<span class="wl-pair-tile">' + uniquifySvgIds(svg.replace(/width="28"/g,'width="24"').replace(/height="28"/g,'height="24"').replace(/fill="white"/g,'fill="#1f2229"')) + '</span>'; };
+      el.innerHTML = glyph(w.icon) + glyph(w.iconPair);
+    }
   });
   document.querySelectorAll('.wl-name-display').forEach(function(el){ el.textContent = w.name; });
   document.querySelectorAll('.wl-modal-title').forEach(function(el){ el.textContent = 'Add ' + w.name + ' Application'; });
@@ -13208,6 +13474,10 @@ function selectWorkload(wl, skipNav) {
       expressDesc.textContent = 'One-click Okta authorization, no app registration or portal work required';
     } else if (wl === 'd365') {
       expressDesc.textContent = 'Authorize with Veeam application — no credentials management required.';
+    } else if (wl === 'pp') {
+      expressDesc.textContent = 'One Microsoft sign-in covers Power Platform and Dynamics 365 — no credential management required';
+    } else if (wl === 'powerbi') {
+      expressDesc.textContent = 'One Microsoft sign-in grants tenant-level access to Power BI — no credential management required';
     } else if (wl === 'jira') {
       expressDesc.textContent = 'Install Veeam’s Marketplace Forge app — Atlassian manages the OAuth handshake, no client ID or secret to manage';
     } else if (wl === 'gws') {
@@ -13244,9 +13514,14 @@ function selectWorkload(wl, skipNav) {
   var ppBenefit4Row = document.getElementById('express-benefit-4-row');
   var exBenGrid = document.getElementById('express-benefits'); if (exBenGrid) exBenGrid.style.gridTemplateColumns = '1fr';   // gip's steps are full sentences: one column reads in order
   if (wl === 'pp') {
-    if (ppBenefit1) ppBenefit1.textContent = 'No credentials to manage';
+    if (ppBenefit1) ppBenefit1.textContent = 'One consent covers Power Platform and Dynamics 365';
+    if (ppBenefit2) ppBenefit2.textContent = 'One application user per environment, installed by Veeam';
+    if (ppBenefit3) ppBenefit3.textContent = 'No credentials to manage';
+    if (ppBenefit4Row) ppBenefit4Row.style.display = 'none';
+  } else if (wl === 'powerbi') {
+    if (ppBenefit1) ppBenefit1.textContent = 'One consent covers every workspace in the tenant';
     if (ppBenefit2) ppBenefit2.textContent = 'Minimal permission scopes';
-    if (ppBenefit3) ppBenefit3.textContent = 'Streamlined setup';
+    if (ppBenefit3) ppBenefit3.textContent = 'No credentials to manage';
     if (ppBenefit4Row) ppBenefit4Row.style.display = 'none';
   } else if (wl === 'github') {
     if (ppBenefit1) ppBenefit1.textContent = 'Veeam provisions and manages the GitHub App — no manual configuration required';
@@ -13300,7 +13575,7 @@ function selectWorkload(wl, skipNav) {
     if (ppBenefit4Row) ppBenefit4Row.style.display = 'flex';
   }
   if (manualDesc) {
-    if (wl === 'pp') {
+    if (wl === 'pp' || wl === 'powerbi') {
       manualDesc.textContent = 'Provide the Tenant ID, Client ID, and credential from your Entra ID app registration.';
     } else if (wl === 'okta') {
       manualDesc.textContent = 'Create your own OAuth 2.0 service app in Okta and upload Veeam’s public key';
@@ -13545,7 +13820,7 @@ function selectWorkload(wl, skipNav) {
   var expressNoteText = document.getElementById('express-perenv-note-text');
   if (expressNoteText) {
     expressNoteText.textContent = (wl === 'pp')
-      ? 'Veeam installs the application user in the environments you select on the next step. Power BI is authorized at the tenant level. No manual setup required.'
+      ? 'Veeam installs one application user in each environment you select on the next step. No manual setup required.'
       : 'You can always verify and remove Veeam service principal role assignment.';
   }
   // Express admin-permissions callout — ADO + GitHub. ADO surfaces
@@ -13745,6 +14020,11 @@ function selectWorkload(wl, skipNav) {
       // Entra ID (same pattern as okta / gip / ad): the requirements live in the help panel, and the connect step carries the one-line "Requirements apply before connecting" pointer.
       bullets.push('<strong>Global Administrator or Privileged Role Administrator</strong> in the tenant, to grant admin consent for the Veeam application.');
       bullets.push('<strong>Entra ID P1 or P2 licensing</strong> to protect Conditional Access policies.');
+      bullets.push('<strong>Application Administrator</strong> role to create the app registration, on the Manual path only.');
+    }
+    if (wl === 'powerbi') {
+      bullets.push('<strong>Power BI Administrator or Global Administrator</strong> to enable the tenant setting and grant admin consent.');
+      bullets.push('<strong>"Allow service principals to use read-only Power BI admin APIs"</strong> enabled in the Power BI Admin Portal.');
       bullets.push('<strong>Application Administrator</strong> role to create the app registration, on the Manual path only.');
     }
     if (wl === 'd365') bullets = [];
@@ -13976,7 +14256,7 @@ function selectWorkload(wl, skipNav) {
     if (clientIdLabel)  clientIdLabel.firstChild.nodeValue = 'Client ID';
     if (clientIdInput)  { clientIdInput.placeholder = '00000000-0000-0000-0000-000000000000'; clientIdInput.type = 'text'; }
     if (clientIdHelper) {
-      if (wl === 'pp') {
+      if (wl === 'pp' || wl === 'powerbi') {
         clientIdHelper.innerHTML = 'Enter your application (client) ID.' + '<span data-tooltip="Find it in Entra ID → App registrations → your app → Application (client) ID." style="display:inline-flex;vertical-align:-2px;margin-left:4px;color:var(--black-40);cursor:help"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg></span>';
         clientIdHelper.style.display = 'block';
       } else {
@@ -14011,7 +14291,7 @@ function selectWorkload(wl, skipNav) {
     if (tenantLabel)  tenantLabel.firstChild.nodeValue = 'Tenant ID';
     if (tenantInput)  tenantInput.placeholder = '00000000-0000-0000-0000-000000000000';
     if (tenantHelper) {
-      if (wl === 'pp') {
+      if (wl === 'pp' || wl === 'powerbi') {
         tenantHelper.textContent = 'Found in Entra ID → Overview → Tenant ID.';
         tenantHelper.style.display = 'block';
       } else {
@@ -15204,7 +15484,9 @@ var PROV_WIN = {
   'azure-devops': { prov: 'microsoft', domain: 'login.microsoftonline.com', aria: 'Microsoft sign-in window', app: 'Veeam Data Cloud', user: 'alex.admin@acme.com',
     scopes: ['Sign you in and read your profile', 'Maintain access to data you have given it access to', 'Access Azure DevOps on your behalf (user_impersonation)', 'Consent on behalf of your organization'] },
   pp: { prov: 'microsoft', domain: 'login.microsoftonline.com', aria: 'Microsoft sign-in window', app: 'Veeam Data Cloud', user: 'alex.admin@acme.com',
-    scopes: ['Sign you in and read your profile', 'Maintain access to data you have given it access to', 'Access the Power Platform admin and Power BI APIs on your behalf', 'Consent on behalf of your organization'] },
+    scopes: ['Sign you in and read your profile', 'Maintain access to data you have given it access to', 'Access the Power Platform admin and Dataverse APIs on your behalf', 'Consent on behalf of your organization'] },
+  powerbi: { prov: 'microsoft', domain: 'login.microsoftonline.com', aria: 'Microsoft sign-in window', app: 'Veeam Data Cloud', user: 'alex.admin@acme.com',
+    scopes: ['Sign you in and read your profile', 'Maintain access to data you have given it access to', 'Access the Power BI admin APIs on your behalf', 'Consent on behalf of your organization'] },
   entra: { prov: 'microsoft', domain: 'login.microsoftonline.com', aria: 'Microsoft sign-in window', app: 'Veeam Data Cloud', user: 'alex.admin@acme.com',
     scopes: ['Sign you in and read your profile', 'Maintain access to data you have given it access to', 'Read and write directory data, applications and policies on your behalf', 'Consent on behalf of your organization'] },
   d365: { prov: 'microsoft', domain: 'login.microsoftonline.com', aria: 'Microsoft sign-in window', app: 'Veeam Data Cloud', user: 'alex.admin@acme.com',
@@ -16203,7 +16485,7 @@ window.__devJumpResolve = function(h) {
      glyph set at load time. Data file MUST load first so the runtime
      finds window.__SECURITI_ICONS already populated. -->
 <script src="securiti-icons-data.js?v=20261112b"></script>
-<script src="vdc-notifications.js?v=20261113g"></script>
+<script src="vdc-notifications.js?v=20261129b"></script>
 <script src="securiti-icons.js"></script>
 <!-- Shared workload picker (2026-09-28) — same one codebase/one component
      protected-data.html, backup-policies.html, and activity.html already
@@ -16219,11 +16501,11 @@ var CONN_DATA = [
   { wlId: 'github',     instanceName: 'GitHub — securiti-devops',        status: 'active',     connectorType: 'self-hosted',  authenticated: true },
   { wlId: 'gws',        instanceName: 'Connected to "acme.com"',         status: 'active',     connectorType: 'cloud-hosted', authenticated: true },
   { wlId: 'okta',       instanceName: 'Connected to "acme.okta.com"',    status: 'active',     connectorType: 'self-hosted',  authenticated: true },
-  { wlId: 'd365',       instanceName: 'Dynamics 365 — Production',      status: 'attention',  connectorType: 'self-hosted',  authenticated: false },
+  // was: { wlId: 'd365', instanceName: 'Dynamics 365 — Production', status: 'attention', connectorType: 'self-hosted', authenticated: false } — one connector now (the 'pp' row below)
   { wlId: 'jira',       instanceName: 'Jira — acme.atlassian.net',       status: 'active',     connectorType: 'cloud-hosted', authenticated: true },
   { wlId: 'confluence', instanceName: 'Confluence — acme.atlassian.net', status: 'inactive',   connectorType: 'self-hosted',  authenticated: true },
   { wlId: 'gitlab',     instanceName: 'GitLab — contoso',                status: 'active',     connectorType: 'self-hosted',  authenticated: true },
-  { wlId: 'pp',         instanceName: 'Power Platform — contoso.powerplatform.com', status: 'inactive', connectorType: 'self-hosted', authenticated: true },
+  { wlId: 'pp',         instanceName: 'Power Platform and Dynamics 365 — contoso.powerplatform.com', status: 'inactive', connectorType: 'self-hosted', authenticated: true },
   { wlId: 'gip',        instanceName: 'Google-Identity-connection-1',    status: 'attention',  connectorType: 'cloud-hosted', authenticated: false }
 ];
 // No plain "All workloads" option exists in the picker — only the two real
