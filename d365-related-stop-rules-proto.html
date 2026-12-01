@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Related records: when to stop</title>
+<style>
+@font-face { font-family: 'Circular Pro'; src: url('./fonts/CircularPro-Book.otf') format('opentype'); font-weight: 450; font-display: swap; }
+@font-face { font-family: 'Circular Pro'; src: url('./fonts/CircularPro-Medium.otf') format('opentype'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'Circular Pro'; src: url('./fonts/CircularPro-Bold.otf') format('opentype'); font-weight: 700; font-display: swap; }
+:root {
+  --black-100: #1f2229; --black-60: #626469; --black-40: #8f9094; --black-30: #bcbdbf; --black-20: #d2d3d4; --black-10: #e9e9ea; --black-5: #f4f6f8; --black-3: #f8f8f9;
+  --white: #ffffff; --border: #d2d3d4; --border-light: #e9e9ea; --layout-bg: #edf0f0; --form-bg: #f8f8f8;
+  --em-green: #01804a; --em-green-accent: #1a9e66; --em-green-tint: #f6fbf9; --green-s10: #e4f6ee; --green-s30: #9cd8be;
+  --blue: #1ca8dd; --blue-light: #f3fafd; --orange: #f6772c; --orange-10: #fef1ea; --purple-bg: #f3eafd; --purple-text: #6633a8; --ring: 0 0 0 2px #fff, 0 0 0 4px #008436;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--layout-bg); font-family: 'Circular Pro', system-ui, sans-serif; font-weight: 450; font-size: 16px; line-height: 22px; color: var(--black-100); }
+button { font-family: inherit; }
+input[type=checkbox] { accent-color: var(--em-green); }
+.page { max-width: 1320px; margin: 0 auto; padding: 24px; }
+.sheet { background: var(--white); border-radius: 8px; padding: 24px; }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 500; }
+.lede { margin: 0 0 16px; color: var(--black-60); max-width: 90ch; }
+.pl { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--black-60); margin-bottom: 12px; } .pl .k { margin-right: 8px; min-width: 170px; }
+.fchip { height: 28px; min-width: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-3); font: inherit; font-size: 16px; font-weight: 500; line-height: 22px; color: var(--black-100); cursor: pointer; }
+.fchip:hover { background: var(--black-5); } .fchip.is-on { background: var(--em-green); color: var(--white); }
+.grid { display: grid; grid-template-columns: minmax(0, 732px); gap: 32px; justify-content: center; margin-top: 16px; }   /* 732px = the real Configure step's content width (.ws-step-pad 780px max less 24px side padding in protected-data.html); the example sits below it at the same width */
+.cfg { background: var(--white); position: relative; }
+.cfg h2 { margin: 0 0 4px; font-size: 18px; line-height: 24px; font-weight: 500; } .cfg .sub { color: var(--black-60); margin-bottom: 16px; }
+.cfg .sect { margin: 16px 0 8px; font-size: 16px; font-weight: 500; }
+/* ---- cloned from the live Configure step ---- */
+.ws-cfg-choice { position: relative; display: block; width: 100%; background: var(--white); border: 1px solid var(--border-light); border-radius: 4px; text-align: left; padding: 0; font: inherit; color: var(--black-100); cursor: pointer; }
+.ws-cfg-choice:hover:not(.is-selected) { border-color: var(--black-30); } .ws-cfg-choice.is-selected { border-color: var(--em-green); }
+.sc-header { position: relative; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 8px 36px 8px 12px; background: var(--black-3); border-radius: 3px 3px 0 0; font-size: 16px; font-weight: 450; line-height: 22px; color: var(--black-100); }
+.is-selected > .sc-header { background: var(--em-green-tint); color: var(--em-green); font-weight: 700; line-height: 20px; }
+.sc-desc { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; background: var(--white); border-radius: 0 0 3px 3px; font-size: 14px; font-weight: 450; line-height: 20px; color: var(--black-60); }
+.sc-radio { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; color: var(--em-green); } .sc-radio svg { display: block; width: 24px; height: 24px; } .sc-radio .sc-on { display: none; } .is-selected > .sc-header .sc-radio .sc-on { display: block; } .is-selected > .sc-header .sc-radio .sc-off { display: none; }
+.rc-icon { display: inline-flex; flex: none; } .rc-tg { position: absolute; top: 7px; right: 8px; display: inline-flex; }
+.rc-card .sc-header { padding-right: 56px; } .rc-card .sc-desc { display: block; }
+.rl-how { color: var(--em-green); font-weight: 500; text-decoration: underline; cursor: help; }
+.rc-body { border-top: 1px solid var(--black-10); padding: 0 12px 12px; background: var(--white); border-radius: 0 0 3px 3px; }
+.rl-scope { display: grid; grid-template-columns: 144px minmax(0, 1fr); align-items: center; gap: 8px 12px; padding: 12px 0 0; position: relative; }   /* fixed label track + fixed control track: a value change never moves or wraps a control */
+.rl-lab { font-size: 14px; line-height: 20px; color: var(--black-60); }
+.rl-trig { white-space: nowrap; position: relative; display: flex; width: 100%; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--white); font-size: 16px; color: var(--black-100); cursor: pointer; }
+.rl-trig:hover, .rl-trig[aria-expanded="true"] { border-color: var(--black-40); } .rl-trig-val { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; font-weight: 500; } .rl-trig svg { flex: none; }
+.rl-trig[aria-expanded="true"] .chev { transform: rotate(180deg); }
+.rl-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 340px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,.16); padding: 8px; }
+.rl-lvrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px; font-size: 14px; line-height: 20px; }
+.rl-lvhelp { padding: 4px 8px 8px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.ws-seg { display: inline-flex; align-items: stretch; gap: 2px; background: var(--black-3); border: 2px solid var(--black-3); border-radius: 4px; }
+.ws-seg-btn { display: inline-flex; align-items: center; justify-content: center; padding: 8px 12px; min-height: 36px; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-60); background: transparent; border: 1px solid transparent; border-radius: 4px; cursor: pointer; }
+.ws-seg-btn:hover:not(.is-active) { background: var(--black-5); } .ws-seg-btn.is-active { background: var(--white); border-color: var(--border); color: var(--em-green); font-weight: 500; }
+.ws-subchoice { margin-top: 14px; } .ws-subchoice-label { font-size: 14px; font-weight: 500; line-height: 19px; margin-bottom: 8px; }
+.ws-cfg-choices { display: grid; gap: 0 12px; grid-template-rows: auto 1fr; }
+.ws-cfg-choices > .ws-cfg-choice { display: grid; grid-row: span 2; grid-template-rows: subgrid; align-content: start; }   /* same as the live fr-targets cards: a button centres its content, so the shorter cards sat lower; subgrid levels the header band and starts every description at the top */ .g3 { grid-template-columns: 1fr 1fr 1fr; } .g2 { grid-template-columns: 1fr 1fr; }
+.note { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.sel { height: 36px; width: 100%; padding: 0 36px 0 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--form-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='%23626469'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 12px center; appearance: none; font: inherit; font-size: 16px; color: var(--black-100); cursor: pointer; }
+.sel:focus-visible { outline: none; box-shadow: var(--ring); } .sel.sm { height: 32px; font-size: 14px; }
+.opts { display: flex; flex-direction: column; } .opt { display: flex; align-items: flex-start; gap: 12px; padding: 8px; border-radius: 4px; cursor: pointer; } .opt:hover { background: var(--em-green-tint); }
+.opt .t { font-size: 14px; line-height: 20px; } .opt .d { font-size: 14px; line-height: 20px; color: var(--black-60); } .opt input { margin: 3px 0 0; }
+.ladder { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px; }
+.ladder th { text-align: left; font-size: 14px; font-weight: 450; color: var(--black-60); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--border-light); }
+.ladder td { padding: 10px 8px 10px 0; vertical-align: middle; font-size: 14px; line-height: 20px; } .ladder td.st { width: 190px; }
+.ladder .stt { font-weight: 500; } .ladder .std { color: var(--black-60); }
+.fixed { color: var(--black-60); font-size: 14px; }
+/* ---- the worked example ---- */
+.ex { background: var(--black-3); border-radius: 8px; padding: 16px; }
+.ex h3 { margin: 0 0 4px; font-size: 16px; line-height: 22px; font-weight: 500; } .ex .sub { font-size: 14px; line-height: 20px; color: var(--black-60); margin-bottom: 12px; }
+.ex .rd { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 14px; color: var(--black-60); margin-bottom: 12px; } .ex .rd .k { width: 100%; }
+.exrow { display: grid; grid-template-columns: minmax(0, 1fr) 128px 150px; gap: 8px; align-items: center; padding: 6px 0; font-size: 14px; line-height: 20px; }
+.exrow.hd { color: var(--black-60); padding-bottom: 4px; } .exrow .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .exrow .ty { color: var(--black-60); }
+.exrow.dim { opacity: .45; }
+.chip { display: inline-flex; padding: 1px 8px; border-radius: 2px; font-size: 14px; font-weight: 500; line-height: 20px; white-space: nowrap; }
+.c-green { background: var(--green-s10); color: var(--em-green); } .c-blue { background: var(--blue-light); color: #0e7ba8; } .c-orange { background: var(--orange-10); color: #cc5b14; } .c-grey { background: var(--white); color: var(--black-60); } .c-purple { background: var(--purple-bg); color: var(--purple-text); } .c-none { color: var(--black-40); font-weight: 450; padding-left: 0; }
+.legend { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+
+.ws-cfg-sections { display: flex; flex-direction: column; gap: 28px; }
+.ws-cfg-section-title { font-size: 18px; line-height: 24px; font-weight: 500; } .ws-cfg-section-sub { margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--black-60); } .ws-cfg-section-hdr { margin-bottom: 10px; }
+.vis-alert { --va-bg: var(--em-green-tint); --va-bd: var(--green-s30); --va-ic: var(--em-green); display: flex; align-items: flex-start; gap: 12px; padding: 12px; border: 1px solid var(--va-bd); border-radius: 4px; background: var(--va-bg); margin-top: 12px; }
+.vis-alert > svg { flex: none; width: 24px; height: 24px; color: var(--va-ic); }
+.vis-alert-txt { flex: 1; min-width: 0; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-100); padding-top: 1px; }
+.vis-alert-ttl { font-weight: 500; }
+.vis-alert-neutral { --va-bg: #f8f8f9; --va-bd: #a5a7a9; --va-ic: #4c4e54; }   /* Vision Neutral: S3 / S40 / S80 */
+.vis-alert-warn { --va-bg: var(--orange-10); --va-bd: #f89256; --va-ic: var(--orange); }   /* Information is the default (Green S5 / S30 / S80) */
+.tgrow { display: flex; align-items: center; gap: 12px; margin-top: 14px; cursor: pointer; } .tgrow .tx { flex: 1; } .tgrow .t { font-size: 16px; line-height: 22px; } .tgrow .d { font-size: 14px; line-height: 20px; color: var(--black-60); } .tgrow svg { flex: none; display: block; }
+.ptr { margin-top: 12px; font-size: 14px; line-height: 20px; color: var(--black-60); } .ptr b { font-weight: 500; color: var(--black-100); }
+.rc-card.is-off { cursor: pointer; } .rc-card.is-off .sc-header { background: var(--black-3); color: var(--black-100); font-weight: 450; }
+.rl-popwrap { position: relative; }
+</style>
+</head>
+<body>
+<div class="page"><div class="sheet">
+  <h1>Related records: when to stop</h1>
+  <p class="lede">The Configure step with Include related records on, cloned from the live page. The rule being tested: the Include card holds only what decides <b>which</b> related records are in the job; anything about <b>what to write</b> when one already exists lives in Conflict handling, directly below the card, and the related group appears there only when the switch is on. The example panel shows what each setting does to a made-up account.</p>
+  <div class="pl"><span class="k">Layout</span><span id="opt"></span></div>
+  <div class="grid"><div class="cfg" id="cfg"></div><div id="ex"></div></div>
+</div></div>
+<script src="securiti-icons-data.js"></script>
+<script>
+function dsIcon(name, size) { var e = window.__SECURITI_ICONS && window.__SECURITI_ICONS[name]; if (!e) return ''; return '<svg width="' + size + '" height="' + size + '" viewBox="' + e.viewBox + '" fill="currentColor" aria-hidden="true">' + e.paths.map(function (d) { return '<path d="' + (typeof d === 'string' ? d : d.d) + '"' + (d.opacity ? ' opacity="' + d.opacity + '"' : '') + '/>'; }).join('') + '</svg>'; }
+var SVG = {
+  on: '<svg class="sc-on" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16C13.1067 16 14.05 15.61 14.83 14.83C15.61 14.05 16 13.1067 16 12C16 10.8933 15.61 9.95 14.83 9.17C14.05 8.39 13.1067 8 12 8C10.8933 8 9.95 8.39 9.17 9.17C8.39 9.95 8 10.8933 8 12C8 13.1067 8.39 14.05 9.17 14.83C9.95 15.61 10.8933 16 12 16ZM12 20C10.8933 20 9.85333 19.79 8.88 19.37C7.90667 18.95 7.06 18.38 6.34 17.66C5.62 16.94 5.05 16.0933 4.63 15.12C4.21 14.1467 4 13.1067 4 12C4 10.8933 4.21 9.85333 4.63 8.88C5.05 7.90667 5.62 7.06 6.34 6.34C7.06 5.62 7.90667 5.05 8.88 4.63C9.85333 4.21 10.8933 4 12 4C13.1067 4 14.1467 4.21 15.12 4.63C16.0933 5.05 16.94 5.62 17.66 6.34C18.38 7.06 18.95 7.90667 19.37 8.88C19.79 9.85333 20 10.8933 20 12C20 13.1067 19.79 14.1467 19.37 15.12C18.95 16.0933 18.38 16.94 17.66 17.66C16.94 18.38 16.0933 18.95 15.12 19.37C14.1467 19.79 13.1067 20 12 20ZM12 18.4C13.7867 18.4 15.3 17.78 16.54 16.54C17.78 15.3 18.4 13.7867 18.4 12C18.4 10.2133 17.78 8.7 16.54 7.46C15.3 6.22 13.7867 5.6 12 5.6C10.2133 5.6 8.7 6.22 7.46 7.46C6.22 8.7 5.6 10.2133 5.6 12C5.6 13.7867 6.22 15.3 7.46 16.54C8.7 17.78 10.2133 18.4 12 18.4Z" fill="currentColor"/></svg>',
+  off: '<svg class="sc-off" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20C10.8933 20 9.85333 19.79 8.88 19.37C7.90667 18.95 7.06 18.38 6.34 17.66C5.62 16.94 5.05 16.0933 4.63 15.12C4.21 14.1467 4 13.1067 4 12C4 10.8933 4.21 9.85333 4.63 8.88C5.05 7.90667 5.62 7.06 6.34 6.34C7.06 5.62 7.90667 5.05 8.88 4.63C9.85333 4.21 10.8933 4 12 4C13.1067 4 14.1467 4.21 15.12 4.63C16.0933 5.05 16.94 5.62 17.66 6.34C18.38 7.06 18.95 7.90667 19.37 8.88C19.79 9.85333 20 10.8933 20 12C20 13.1067 19.79 14.1467 19.37 15.12C18.95 16.0933 18.38 16.94 17.66 17.66C16.94 18.38 16.0933 18.95 15.12 19.37C14.1467 19.79 13.1067 20 12 20ZM12 18.4C13.7867 18.4 15.3 17.78 16.54 16.54C17.78 15.3 18.4 13.7867 18.4 12C18.4 10.2133 17.78 8.7 16.54 7.46C15.3 6.22 13.7867 5.6 12 5.6C10.2133 5.6 8.7 6.22 7.46 7.46C6.22 8.7 5.6 10.2133 5.6 12C5.6 13.7867 6.22 15.3 7.46 16.54C8.7 17.78 10.2133 18.4 12 18.4Z" fill="currentColor"/></svg>',
+  icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 22H16C14.9 22 14 21.1 14 20V19.5H9C7.9 19.5 7 18.6 7 17.5V10.5V8H5C3.9 8 3 7.1 3 6V4C3 2.9 3.9 2 5 2H11C12.1 2 13 2.9 13 4V6C13 7.1 12.1 8 11 8H9V9.3C9 9.41 9.09 9.5 9.2 9.5H14V9C14 7.9 14.9 7 16 7H19C20.1 7 21 7.9 21 9V12C21 13.1 20.1 14 19 14H16C14.9 14 14 13.1 14 12V11.5H9.2C9.09 11.5 9 11.59 9 11.7V17.3C9 17.41 9.09 17.5 9.2 17.5H14V17C14 15.9 14.9 15 16 15H19C20.1 15 21 15.9 21 17V20C21 21.1 20.1 22 19 22ZM16 17.2V19.8C16 19.91 16.09 20 16.2 20H18.8C18.91 20 19 19.91 19 19.8V17.2C19 17.09 18.91 17 18.8 17H16.2C16.09 17 16 17.09 16 17.2ZM16 9.2V11.8C16 11.91 16.09 12 16.2 12H18.8C18.91 12 19 11.91 19 11.8V9.2C19 9.09 18.91 9 18.8 9H16.2C16.09 9 16 9.09 16 9.2ZM5 4.2V5.8C5 5.91 5.09 6 5.2 6H10.8C10.91 6 11 5.91 11 5.8V4.2C11 4.09 10.91 4 10.8 4H5.2C5.09 4 5 4.09 5 4.2Z"/></svg>',
+  tg: '<svg width="40" height="24" viewBox="0 0 40 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="32" height="16" rx="8" fill="#01804A"/><rect x="24" y="8" width="8" height="8" rx="4" fill="white"/></svg>',
+  chev: '<svg class="chev" width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M10 12.9372C9.88 12.9372 9.77 12.9185 9.66 12.8812C9.56 12.8438 9.46 12.7803 9.37 12.6906L5.25 8.565C5.08 8.4 5 8.19 5 7.94C5 7.68 5.08 7.47 5.25 7.31C5.41 7.14 5.62 7.06 5.87 7.06C6.13 7.06 6.34 7.14 6.5 7.31L10 10.81L13.5 7.31C13.66 7.14 13.87 7.06 14.13 7.06C14.38 7.06 14.59 7.14 14.75 7.31C14.92 7.47 15 7.68 15 7.94C15 8.19 14.92 8.4 14.75 8.565L10.63 12.69C10.53 12.78 10.44 12.84 10.34 12.88C10.23 12.92 10.12 12.94 10 12.94Z"/></svg>'
+};
+var TG_ON = SVG.tg, TG_OFF = '<svg width="40" height="24" viewBox="0 0 40 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="32" height="16" rx="8" fill="#BCBDBF"/><rect x="8" y="8" width="8" height="8" rx="4" fill="white"/></svg>';
+var WARN = '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.7 21C4.22 21 3.75 20.86 3.35 20.62C2.06 19.86 1.62 18.17 2.35 16.85L9.66 4.34C9.88 3.96 10.2 3.64 10.57 3.41C11.19 3.02 11.92 2.9 12.63 3.08C13.34 3.26 13.95 3.7 14.33 4.34L21.63 16.85C21.87 17.27 21.99 17.73 22 18.2C22.02 19.73 20.81 20.98 19.31 21H4.7ZM11.39 5.35L4.09 17.85C3.89 18.21 4.01 18.69 4.37 18.9C4.47 18.96 4.59 18.99 4.71 19H19.29C19.68 19 20 18.65 19.99 18.22C19.99 18.09 19.95 17.95 19.89 17.84L12.61 5.35C12.51 5.18 12.35 5.06 12.16 5.02C11.98 4.98 11.79 5.01 11.63 5.11C11.53 5.17 11.45 5.26 11.38 5.36L11.39 5.35ZM12.01 17.2C11.46 17.2 11.01 16.75 11.01 16.2C11.01 15.65 11.45 15.2 12.01 15.2C12.56 15.2 13.01 15.65 13.01 16.2C13.01 16.75 12.56 17.2 12.01 17.2ZM12 14C11.45 14 11 13.55 11 13V9C11 8.44 11.45 7.99 12 7.99C12.55 7.99 13 8.44 13 9V13C13 13.55 12.55 14 12 14Z"/></svg>';
+// ---- settings (one model for every layout) ----
+// deleted: restore | skip.  wrong / diff: how a related record that EXISTS is handled.  stop: never | exists | lookup | fields.
+var DEF = { on: true, deleted: 'restore', wrong: 'move', diff: 'leave', stop: 'never', lvC: 2, lvP: 2, stopActs: 'acted', selMode: 'skip' };
+var S = JSON.parse(JSON.stringify(DEF)); S.layout = 'two'; S.pop = '';
+var TREE = {
+  c: [
+    { n: 'Maya Ortiz', t: 'Contact', st: 'missing', k: [ { n: 'Intro email', t: 'Email', st: 'missing', k: [] } ] },
+    { n: 'Ben Reyes', t: 'Contact', st: 'wrong', k: [] },
+    { n: 'Billing dispute', t: 'Case', st: 'diff', k: [ { n: 'Call summary', t: 'Note', st: 'missing', k: [] }, { n: 'Send quote', t: 'Task', st: 'diff', k: [] } ] },
+    { n: 'Onboarding', t: 'Case', st: 'match', k: [ { n: 'Kickoff call', t: 'Task', st: 'missing', k: [] } ] }
+  ],
+  p: [ { n: 'Cara Group', t: 'Account', st: 'match', k: [ { n: 'EMEA Sales', t: 'Business unit', st: 'missing', k: [] } ] } ]
+};
+var STL = { missing: ['Deleted', 'c-orange'], wrong: ['Under another parent', 'c-purple'], diff: ['Values differ', 'c-blue'], match: ['Matches the backup', 'c-grey'] };
+function meets(st) { return S.stop === 'exists' ? st !== 'missing' : S.stop === 'lookup' ? (st === 'diff' || st === 'match') : S.stop === 'fields' ? st === 'match' : false; }
+function outcome(nd) {
+  var st = nd.st, stopped = meets(st);
+  if (S.stopActs === 'left' && stopped) return ['Left as is', 'c-grey'];
+  if (st === 'missing') return S.deleted === 'restore' ? ['Restored', 'c-green'] : ['Not restored', 'c-grey'];
+  if (st === 'wrong') return S.wrong === 'move' ? ['Moved back', 'c-blue'] : S.wrong === 'overwrite' ? ['Overwritten', 'c-orange'] : ['Left as is', 'c-grey'];
+  if (st === 'diff') return S.diff === 'overwrite' ? ['Overwritten', 'c-orange'] : ['Left as is', 'c-grey'];
+  return ['No change', 'c-none'];
+}
+function follows(nd) { if (nd.st === 'missing' && S.deleted === 'skip') return false; return !meets(nd.st); }
+function walk(list, depth, limit, out, reachable, via) {
+  list.forEach(function (nd) {
+    var row = { nd: nd, depth: depth };
+    if (depth > limit) row.state = 'levels'; else if (!reachable) { row.state = 'stopped'; row.why = via; } else row.state = 'ok';
+    out.push(row);
+    var next = row.state === 'ok' ? follows(nd) : false;
+    var why = row.state === 'ok' ? (nd.st === 'missing' && S.deleted === 'skip' ? 'it is not restored' : 'it ' + (S.stop === 'exists' ? 'is already there' : S.stop === 'lookup' ? 'is already in the right place' : 'already matches the backup')) : via;
+    walk(nd.k, depth + 1, limit, out, row.state === 'ok' ? next : false, row.state === 'ok' ? why : via);
+  });
+}
+function renderEx() {
+  if (!S.on) { document.getElementById('ex').innerHTML = '<div class="ex"><h3>What this does to an example</h3><div class="sub">Include related records is off, so only the selected account <b style="font-weight:500">Cara Ltd</b> is restored. Turn the switch on to see its related records.</div></div>'; return; }
+  var cs = []; walk(TREE.c, 1, S.lvC, cs, true, ''); var ps = []; walk(TREE.p, 1, S.lvP, ps, true, '');
+  var line = function (r) {
+    var nd = r.nd, ind = (r.depth - 1) * 16, dim = r.state !== 'ok', st = STL[nd.st], oc = r.state === 'ok' ? outcome(nd) : null;
+    var right = r.state === 'ok' ? '<span class="chip ' + oc[1] + '">' + oc[0] + '</span>' : (r.state === 'levels' ? '<span class="chip c-none">Beyond the levels</span>' : '<span class="chip c-none">Not reached</span>');
+    var title = r.state === 'stopped' ? ' title="Links not followed from the record above, because ' + r.why + '"' : '';
+    return '<div class="exrow' + (dim ? ' dim' : '') + '"' + title + '><span class="nm" style="padding-left:' + ind + 'px"><b style="font-weight:500">' + nd.n + '</b> <span class="ty">' + nd.t + '</span></span><span><span class="chip ' + st[1] + '" style="background:transparent;padding:0;font-weight:450">' + st[0] + '</span></span>' + right + '</div>';
+  };
+  document.getElementById('ex').innerHTML = '<div class="ex"><h3>What this does to an example</h3><div class="sub">Restoring the account <b style="font-weight:500">Cara Ltd</b>. Levels: child ' + S.lvC + ', parent ' + S.lvP + '. The middle column is what is found in the environment at restore time; the last is what the job does.</div>' +
+    '<div class="rd"><span class="k">PM question: a record where the walk stops is&hellip;</span><button class="fchip' + (S.stopActs === 'acted' ? ' is-on' : '') + '" data-a="acts" data-c="acted">still handled by Conflict handling, links not followed</button><button class="fchip' + (S.stopActs === 'left' ? ' is-on' : '') + '" data-a="acts" data-c="left">left alone, links not followed</button></div>' +
+    '<div class="exrow hd"><span>Related record</span><span>Found</span><span>Outcome</span></div>' +
+    '<div class="exrow hd" style="padding-top:8px"><span><b style="font-weight:500;color:var(--black-100)">Children</b></span><span></span><span></span></div>' + cs.map(line).join('') +
+    '<div class="exrow hd" style="padding-top:12px"><span><b style="font-weight:500;color:var(--black-100)">Parents</b></span><span></span><span></span></div>' + ps.map(line).join('') +
+    '<div class="legend">Dimmed rows are never visited: beyond the levels, or past a record where the walk stopped (hover for why).</div></div>';
+}
+// ---- pieces cloned from the live Configure step ----
+var STOPS = [['never', 'Every related record', 'Follow the links of all of them, up to the levels.'], ['exists', 'Records missing from the environment', 'Stop at a record that is already there.'], ['lookup', 'Records missing or in the wrong place', 'Stop at a record that is there and under the right parent.'], ['fields', 'Records that differ from the backup', 'Stop only at a record that already matches the backup completely.']];
+function stopVal() { return { never: 'Every related record', exists: 'Records missing from the environment', lookup: 'Records missing or in the wrong place', fields: 'Records that differ from the backup' }[S.stop]; }
+function card3(group, sel, items) { return '<div class="ws-cfg-choices g' + items.length + '">' + items.map(function (it) { return '<button type="button" class="ws-cfg-choice sc' + (sel === it[0] ? ' is-selected' : '') + '" data-a="' + group + '" data-c="' + it[0] + '"><div class="sc-header"><span>' + it[1] + '</span><span class="sc-radio">' + SVG.on + SVG.off + '</span></div><div class="sc-desc"><span>' + it[2] + '</span></div></button>'; }).join('') + '</div>'; }
+function existCards() {
+  var sel = S.wrong === 'move' ? 'move' : S.wrong === 'overwrite' ? 'overwrite' : 'leave';
+  return card3('exist', sel, [['move', 'Move to original parent', 'Moved records go back under their original parent. Edits made since the backup are kept.'], ['leave', 'Leave as is', 'Existing related records are not touched, moved or edited.'], ['overwrite', 'Overwrite', 'Existing related records are replaced with the backup.']]) + (sel === 'overwrite' ? '<div class="vis-alert vis-alert-warn" role="note">' + WARN + '<div class="vis-alert-txt">Moved records go back and edited values revert.</div></div>' : '');
+}
+function levelsPop() { var seg = function (k, v) { return '<span class="ws-seg">' + [1, 2, 3].map(function (n) { return '<button type="button" class="ws-seg-btn' + (v === n ? ' is-active' : '') + '" data-a="lv" data-k="' + k + '" data-n="' + n + '">' + n + '</button>'; }).join('') + '</span>'; };
+  return '<div class="rl-pop" data-keep="1"><div class="rl-lvrow"><span>Child levels</span>' + seg('lvC', S.lvC) + '</div><div class="rl-lvrow"><span>Parent levels</span>' + seg('lvP', S.lvP) + '</div><div class="rl-lvhelp">Each level follows the links one step further.</div></div>'; }
+function stopPop() { return '<div class="rl-pop" data-keep="1" style="right:0;width:auto"><div class="rl-lvhelp">Related records are followed level by level. Choose which records the walk continues from.</div><div class="opts">' + STOPS.map(function (x) { return '<label class="opt"><input type="radio" name="stp" data-a="stop" data-c="' + x[0] + '"' + (S.stop === x[0] ? ' checked' : '') + '><span><div class="t">' + x[1] + '</div><div class="d">' + x[2] + '</div></span></label>'; }).join('') + '</div></div>'; }
+function trig(pre, val, key, popHtml) { return '<span class="rl-lab">' + pre + '</span><span class="rl-popwrap"><button class="rl-trig" aria-expanded="' + (S.pop === key) + '" data-a="pop" data-c="' + key + '"><span class="rl-trig-val">' + val + '</span>' + SVG.chev + '</button>' + (S.pop === key ? popHtml : '') + '</span>'; }
+function scopeRow() { return '<div class="rl-scope"><span class="rl-lab">Related tables</span><span class="rl-popwrap"><button class="rl-trig" data-a="noop"><span class="rl-trig-val">22 of 22</span>' + SVG.chev + '</button></span>' + trig('Levels', S.lvC === S.lvP ? S.lvC + (S.lvC === 1 ? ' level' : ' levels') : S.lvC + ' child, ' + S.lvP + ' parent', 'lv', levelsPop()) + trig('Follow links from', stopVal(), 'st', stopPop()) + '</div>'; }
+function delRow() { var on = S.deleted === 'restore'; return '<div class="tgrow" data-a="del"><span class="tx"><div class="t">Restore related records that were deleted</div><div class="d">Recreate related records deleted since the backup. Off leaves them deleted.</div></span>' + (on ? TG_ON : TG_OFF) + '</div>'; }
+function stopNote() { if (S.stop === 'never') return ''; return '<div class="vis-alert" role="note">' + dsIcon('info-outlined', 24) + '<div class="vis-alert-txt">' + (S.stopActs === 'left' ? 'A record where the walk stops is <b>left alone</b>, whatever Conflict handling says.' : 'A record where the walk stops is still handled by Conflict handling; only <b>its links are not followed</b>.') + ' Checked against the environment when the job runs, so counts are not known beforehand.</div></div>'; }
+function summaryScope() {
+  var p = ['Follows <b>' + S.lvC + ' child</b> and <b>' + S.lvP + ' parent</b> level' + (S.lvC + S.lvP === 2 ? '' : 's') + '.', S.deleted === 'restore' ? 'Restores related records deleted since the backup.' : 'Does <b>not</b> restore related records deleted since the backup.', S.stop === 'never' ? 'Follows the links of every related record.' : 'Follows links only from ' + ({ exists: 'records missing from the environment', lookup: 'records that are missing or in the wrong place', fields: 'records that differ from the backup' }[S.stop]) + '.'];
+  return '<div class="vis-alert vis-alert-neutral" role="note">' + dsIcon('chat-bubble-outlined', 24) + '<div class="vis-alert-txt"><div class="vis-alert-ttl">In summary</div>' + p.join(' ') + '</div></div>';
+}
+function includeCard(inside) {
+  var on = S.on;
+  var hdr = '<div class="sc-header"><span class="rc-icon">' + SVG.icon + '</span><span>Include related records</span><span class="rc-tg">' + (on ? TG_ON : TG_OFF) + '</span></div>';
+  var desc = '<div class="sc-desc"><div>Records directly linked to your selection, like an account’s contacts and cases. <span class="rl-how">How this works</span></div></div>';
+  var body = '';
+  if (on) {
+    body = '<div class="rc-body">' + scopeRow() + delRow() + stopNote();
+    if (!inside) body += '<div class="ptr">Related records that already exist follow <b>Conflict handling</b> below.</div>';
+    else body += '<div class="ws-subchoice"><div class="ws-subchoice-label">Related records that already exist in the environment</div>' + existCards() + '</div>';
+    body += summaryScope() + '</div>';
+  }
+  return '<div class="ws-cfg-choice sc rc-card' + (on ? ' is-selected' : ' is-off') + '" data-a="inc" style="cursor:pointer">' + hdr + desc + body + '</div>';
+}
+function conflictSection(withRelated) {
+  var sel = card3('selmode', S.selMode, [['skip', 'Skip', 'Leave the existing record as it is. Only restore what is missing.'], ['overwrite', 'Overwrite', 'Replace the existing record with the backed-up version. Changes made since the backup are lost.']]);
+  var inner = sel;
+  if (withRelated && S.on) inner = '<div class="ws-subchoice" style="margin-top:0"><div class="ws-subchoice-label">Selected records</div>' + sel + '</div><div class="ws-subchoice"><div class="ws-subchoice-label">Related records that already exist in the environment</div>' + existCards() + '</div>';
+  return '<div class="ws-cfg-section"><div class="ws-cfg-section-hdr"><div class="ws-cfg-section-title">Conflict handling</div><div class="ws-cfg-section-sub">What to do when the record already exists</div></div><div class="ws-cfg-section-body">' + inner + '</div></div>';
+}
+function relatedSection(inside) { return '<div class="ws-cfg-section"><div class="ws-cfg-section-hdr"><div class="ws-cfg-section-title">Related records</div></div><div class="ws-cfg-section-body">' + includeCard(inside) + '</div></div>'; }
+function renderCfg() {
+  var secs = S.layout === 'two' ? relatedSection(false) + conflictSection(true) : conflictSection(false) + relatedSection(true);
+  document.getElementById('cfg').innerHTML = '<h2>Configure restore options</h2><div class="sub">Review how this Dynamics 365 restore will run.</div><div class="ws-cfg-sections">' + secs + '</div>';
+}
+function render() { renderChips(); renderCfg(); renderEx(); }
+function renderChips() { var O = [['two', 'Two areas: scope in the card, conflict below it (proposed)'], ['inside', 'Today: conflict choice inside the card, Conflict handling above']]; document.getElementById('opt').innerHTML = O.map(function (o) { return '<button class="fchip' + (S.layout === o[0] ? ' is-on' : '') + '" data-a="layout" data-c="' + o[0] + '">' + o[1] + '</button> '; }).join(''); }
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-a]'); var a = t && t.getAttribute('data-a'); var c = t && t.getAttribute('data-c');
+  if (!a) { if (S.pop && !e.target.closest('[data-keep]')) { S.pop = ''; render(); } return; }
+  if (e.target.closest('[data-keep]') && a !== 'lv' && a !== 'stop') return;
+  if (a === 'layout') { S.layout = c; S.pop = ''; render(); }
+  else if (a === 'inc') { if (e.target.closest('.rc-body') && S.on) return; S.on = !S.on; S.pop = ''; render(); }
+  else if (a === 'del') { e.stopPropagation(); S.deleted = S.deleted === 'restore' ? 'skip' : 'restore'; render(); }
+  else if (a === 'selmode') { S.selMode = c; render(); }
+  else if (a === 'exist') { S.wrong = c === 'move' ? 'move' : c === 'leave' ? 'leave' : 'overwrite'; S.diff = c === 'overwrite' ? 'overwrite' : 'leave'; render(); }
+  else if (a === 'pop') { e.stopPropagation(); S.pop = S.pop === c ? '' : c; render(); }
+  else if (a === 'lv') { S[t.getAttribute('data-k')] = +t.getAttribute('data-n'); render(); }
+  else if (a === 'acts') { S.stopActs = c; render(); }
+});
+document.addEventListener('change', function (e) { var t = e.target, a = t.getAttribute && t.getAttribute('data-a'); if (a === 'stop') { S.stop = t.getAttribute('data-c'); S.pop = ''; render(); } });
+render();
+</script>
+</body>
+</html>

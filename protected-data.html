@@ -4262,6 +4262,8 @@ body.ai-hx-transcript .ai-foot { display: none; }
 .rv-kpis .kpi-tile:first-child { border-left: none; }
 .rv-kpis .kpi-label { font-size: 14px; font-weight: 450; color: var(--black-60); margin-bottom: 8px; }
 .rv-kpis .kpi-value-row { display: flex; align-items: baseline; gap: 6px; }
+.rv-kpis .kpi-rp { flex: 2; }   /* the restore point is a date and a time: a wider tile, and it wraps between the two on a narrow card */
+.rv-kpis .kpi-rp .kpi-value { line-height: 1.2; }
 .rv-kpis .kpi-value { font-family: 'Circular Pro', sans-serif; letter-spacing: -0.02em; font-size: 24px; font-weight: 500; color: var(--black-100); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ws-sel-cq:has(.rv-one) .ws-table-wrap { overflow-x: auto; scrollbar-width: none; }
 .ws-sel-cq:has(.rv-one) .ws-table-wrap::-webkit-scrollbar { display: none; }
@@ -18296,7 +18298,7 @@ var CHILDREN_FOLDERS = {
   // Empty folders auto-hide via the countByFolder > 0 filter in
   // childRender, so D365 envs won't show empty Power Platform folders.
   'Environment': [
-    { id: 'tables',       label: 'Tables',                  types: ['Table'] },   // was: 'Records & Objects' (Dataverse calls these tables)
+    { id: 'tables',       label: 'Dataverse Tables',        types: ['Table'] },   // was: 'Tables' (2026-11-30, user), before that 'Records & Objects' (Dataverse calls these tables). The id stays 'tables'.
     { id: 'marketing',    label: 'Marketing & Journeys',    types: ['Campaign', 'Customer Journey', 'Segment'] },
     { id: 'apps',         label: 'Apps',                    types: ['Canvas App', 'Model-Driven App'] },
     { id: 'flows',        label: 'Flows',                   types: ['Cloud Flow', 'Desktop Flow'] },
@@ -24174,6 +24176,13 @@ function _activeRecordsColumns() {
     visible = state.recVisibleCols.filter(function(c){ return allKnown.indexOf(c) >= 0; });
     if (visible.indexOf(cols[0]) < 0) visible.unshift(cols[0]);
   }
+  // 2026-11-30 (user + PM): the table FOLLOWS the Specific columns scope once at least one column is chosen: the record name plus the chosen columns, in table order, including ones
+  // the user's own view hides. The column-visibility button is disabled meanwhile (colToggleHeaderCell, one owner of the columns at a time: the Specific columns picker).
+  // With none chosen yet nothing is hidden, so there is no empty state; Whole records, or no chosen column, hands the view back. (The cart keeps its own empty state: its table is the restore preview.)
+  if (window.D365X && D365X.follows && D365X.follows()) {
+    var _fc = D365X.followCols();
+    visible = allKnown.filter(function(c, i){ return i === 0 || _fc.indexOf(c) >= 0; });
+  }
   // Search mode: order the visible columns by how many records match the
   // active query in each field (most-matched first), Name pinned — the same
   // most-relevant-first reshape compare mode does below, driven by search.
@@ -24564,7 +24573,7 @@ function renderChildThead() {
     // control. The auto-reshape that used to fire in compare mode is
     // gone — the user opens this menu to add columns (including ones
     // with diff badges that signal "this hidden col has changes").
-    html += colToggleHeaderCell('child', false) + '</tr>';
+    html += colToggleHeaderCell('child', false, (window.D365X && D365X.follows && D365X.follows()) ? 'Columns follow what you are restoring. Choose Whole records to pick which columns to show.' : '') + '</tr>';
     head.innerHTML = html;
     _pinTableColWidths(document.getElementById('childTable'));
     return;
@@ -32716,7 +32725,7 @@ var COL_PICKER_SCOPES = {
   }
 };
 
-function colToggleHeaderCell(scope, disabled) {
+function colToggleHeaderCell(scope, disabled, tip) {
   var icon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="4.5" height="16" rx="1"/><rect x="9.75" y="4" width="4.5" height="16" rx="1"/><rect x="16" y="4" width="4.5" height="16" rx="1"/></svg>';
   // Active-state dot: pulse when the user has the column set
   // customized away from defaults. Reads "isCustomized()" off the
@@ -32726,19 +32735,20 @@ function colToggleHeaderCell(scope, disabled) {
   if (cfg && cfg.isCustomized && cfg.isCustomized()) {
     dotHtml = '<span class="col-toggle-dot" aria-hidden="true"></span>';
   }
+  if (tip) dotHtml = '';   // a button that is switched off for a reason carries no "customized" dot
   var wired = !!cfg;
-  var cls = 'col-toggle-btn' + (disabled ? ' is-disabled' : '');
-  var dis = disabled ? ' disabled aria-disabled="true"' : '';
+  var cls = 'col-toggle-btn' + ((disabled || tip) ? ' is-disabled' : '');
+  var dis = tip ? ' aria-disabled="true" data-tooltip="' + String(tip).replace(/"/g, '&quot;') + '"' : (disabled ? ' disabled aria-disabled="true"' : '');   // tip: aria-disabled only, so the hover tooltip still fires
   // Every scope registered in COL_PICKER_SCOPES routes through the
   // shared component. Unregistered scopes stay decorative.
-  var onclick = (wired && !disabled)
+  var onclick = (wired && !disabled && !tip)
     ? ' onclick="ColPicker.open(this, \'' + scope + '\')"'
     : '';
   var title = disabled
     ? 'Column visibility — disabled'
     : 'Column visibility';
   return '<th class="col-toggle-th"><button type="button" class="' + cls + '"' + dis + onclick +
-    ' data-col-scope="' + scope + '" title="' + title + '" aria-label="Column visibility">' +
+    ' data-col-scope="' + scope + '"' + (tip ? '' : ' title="' + title + '"') + ' aria-label="Column visibility">' +
     icon + dotHtml + '</button></th>';
 }
 
@@ -44081,8 +44091,12 @@ function wsRenderConfigure() {
   if (typeof _v1AssertCartTargetConsistency === 'function') {
     _v1AssertCartTargetConsistency(_globalTarget);
   }
+  // 2026-11-30 (user): a Dynamics 365 record job states its restore point in the review card (the "Restoring as of" callout beside Records and Columns), so the line above the table is
+  // dropped for it. Every other cart keeps the line. Export jobs have no restore point (packages are not RP-anchored), so they have neither.
+  var _rpCard = !_selExp && (typeof wsIsD365Cart === 'function' && wsIsD365Cart()) && !!(window.D365RV && D365RV.hasRecords && D365RV.hasRecords());
+  ws._rpCallout = _rpCard ? dayLabel : '';
   // Single row: picker on the left, search anchored to the right.
-  html += '<div class="ws-table-controls" style="margin-bottom:16px">'
+  html += '<div class="ws-table-controls" style="margin-bottom:16px' + (_rpCard ? ';display:none' : '') + '">'
     + '<div class="ws-table-controls-left">'
       // [reactivated 2026-07-14] SINGLE-RP: the cart-level "Restoring as of"
       // picker is LIVE again — one shared point for the whole cart. Export
@@ -44090,7 +44104,7 @@ function wsRenderConfigure() {
       // READ-ONLY (designer 2026-07-14): no picker on the Select step — the
       // cart's single point is a fact here, not a control. Calendar icon +
       // "Restoring as of <date>" plain text; the picker button is parked.
-      + (_selExp ? '' : '<div class="ws-temporal ws-day-readonly">'
+      + ((_selExp || _rpCard) ? '' : '<div class="ws-temporal ws-day-readonly">'
         + '<svg class="ws-temporal-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>'
         + '<span class="ws-temporal-label">Restoring as of ' + dayLabel + '</span>'
         // [parked 2026-07-16, user] "Why?" explainer link removed from the
@@ -77779,6 +77793,9 @@ window.D365X.recChip = function (key, item) {
     var r = RESOURCES.find(function (x) { return x.id === first; }); if (r && r.parentId) openChildrenDrill(r.parentId);
   };
   /* the scope as it reads inside a sentence: "the changed columns", "the Owner column", "the Owner and Revenue columns" */
+  /* 2026-11-30: the records table follows the Specific columns scope once a column is chosen (see _activeChildColumns); the column button is off meanwhile. With none chosen nothing follows. */
+  X.follows = function () { return S.mode === 'chosen' && nChosen() > 0 && X.bulkLevel() === 'records'; };
+  X.followCols = function () { return chosenList(); };
   X.scopeNoun = function () {
     if (S.mode === 'changed') return 'the changed columns';
     if (S.mode === 'chosen') { var l = chosenList(); return l.length ? 'the ' + joinList(l) + (l.length === 1 ? ' column' : ' columns') : 'the specific columns'; }
@@ -78027,6 +78044,10 @@ window.D365X.recChip = function (key, item) {
   }
   /* repaint everything that shows the scope: the bar, the table's header buttons, the picker, the cart if it is open */
   function sync(keepMenu) {
+    var _f = X.follows();
+    if (_f && typeof ColPicker !== 'undefined' && ColPicker.close) { try { ColPicker.close(); } catch (e) {} }   /* the table now follows the scope: its column popover must not stay open over it */
+    if (X._wasFollowing && !_f && (S.mode === 'chosen' || X._msgFollowEnd) && typeof showToast === 'function') showToast('No restore columns left, so the table shows your own columns again.');
+    X._msgFollowEnd = false; X._wasFollowing = _f;
     if (typeof renderTopActionBar === 'function') renderTopActionBar();
     if (typeof childRender === 'function' && document.getElementById('childTable')) childRender();
     if (popEl) paintPop();
@@ -78103,7 +78124,7 @@ window.D365X.recChip = function (key, item) {
     var all = allCols(), n = nChosen();
     if (S.mode === 'chosen' && S.cols[col]) {
       delete S.cols[col]; S.userMode = true;
-      if (S.autoSet && !nChosen()) { S.mode = 'whole'; S.autoSet = false; S.userMode = false; }
+      if (S.autoSet && !nChosen()) { S.mode = 'whole'; S.autoSet = false; S.userMode = false; X._msgFollowEnd = !!X._wasFollowing; }
     } else {
       if (n + 1 >= all.length) { if (typeof showToast === 'function') showToast('That would restore the whole record. Choose Whole records instead.'); return; }
       if (S.mode !== 'chosen') { S.mode = 'chosen'; S.cols = {}; S.rec = {}; S.autoSet = true; S.userMode = false; }
@@ -78462,12 +78483,15 @@ body.cmp-off #d365CmpBtn, body.cmp-off #d365CmpChip, body.cmp-off #d365CmpX, bod
   R.hasRecords = function () { try { return state.wlLabel === 'Dynamics 365' && recKeys().length > 0; } catch (e) { return false; } };
   R.cardHead = function () {
     var keys = recKeys(), fld = function (n, l) { return '<div class="kpi-tile"><div class="kpi-label">' + l + '</div><div class="kpi-value-row"><div class="kpi-value">' + n + '</div></div></div>'; }, figs;
+    /* 2026-11-30 (user): the third figure is the restore point, "Restoring as of" small and the date and time large (was: Values to write, and the same fact as a line above the table). The Select step sets ws._rpCallout; an export job has none and keeps Values to write. */
+    var _rpP = String(ws._rpCallout || '').split(' \u00b7 '), _rpV = _rpP.length === 2 ? '<span style="white-space:nowrap">' + esc(_rpP[0]) + '</span> <span style="white-space:nowrap">at ' + esc(_rpP[1]) + '</span>' : esc(_rpP.join(' '));   // "Nov 30, 2026 at 3:15 AM": the date and the time wrap as two units, never mid-date
+    var rp = ws._rpCallout ? '<div class="kpi-tile kpi-rp"><div class="kpi-label">Restoring as of</div><div class="kpi-value-row"><div class="kpi-value">' + _rpV + '</div></div></div>' : '';
     if (R.applies() && !R.scoped()) {
-      figs = fld(fmt(keys.length), keys.length === 1 ? 'Record' : 'Records') + fld('All', 'Columns');
+      figs = fld(fmt(keys.length), keys.length === 1 ? 'Record' : 'Records') + fld('All', 'Columns') + rp;
     } else if (R.applies()) {
       var rest = restoredCols(), nVals = 0; keys.forEach(function (k) { nVals += (X.colsFor(k) || rest).length; });
-      figs = fld(fmt(keys.length), keys.length === 1 ? 'Record' : 'Records') + fld(fmt(rest.length), rest.length === 1 ? 'Column' : 'Columns') + fld(fmt(nVals), nVals === 1 ? 'Value to write' : 'Values to write');
-    } else figs = fld(fmt(keys.length), keys.length === 1 ? 'Record' : 'Records') + fld('All', 'Columns');
+      figs = fld(fmt(keys.length), keys.length === 1 ? 'Record' : 'Records') + fld(fmt(rest.length), rest.length === 1 ? 'Column' : 'Columns') + (rp || fld(fmt(nVals), nVals === 1 ? 'Value to write' : 'Values to write'));
+    } else figs = fld(fmt(keys.length), keys.length === 1 ? 'Record' : 'Records') + fld('All', 'Columns') + rp;
     /* the cart can be long: search it (the app's table search, same markup as the Protected Data drill; the filter plumbing, ws.tableSearch / wsTableFilter, was kept when the Select-step search was retired for short carts) */
     var search = '<div class="inv-search"><div class="inv-search-inner"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>'
       + '<input id="wsTableSearch" type="text" autocomplete="off" placeholder="Search by name or type" value="' + esc(ws.tableSearch || '') + '" oninput="wsTableFilter(this.value)">'

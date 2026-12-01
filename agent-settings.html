@@ -63,6 +63,7 @@
   --orange-30: #fbc9ab;
   --red: #ed2c3d;      /* was d96758 (drift red) — Ignis/S50 */
   --red-10: #fde8e9;   /* was fbeeec — Ignis/S10 */
+  --red-ink: #d31223;  /* Ignis/S60 — red TEXT on the Ignis/S10 tint (S50 is below 4.5:1 there); used by the availability statement's off highlight */
   --error: #ed2c3d;    /* was d96758 — Ignis/S50 */
   --nav-dark: #1f2229;
   --nav-icon-bg: #35383e;
@@ -2312,6 +2313,51 @@ body.ai-nofx .ss-md-scrim, body.ai-nofx .ss-md { transition: none !important; }
 .vis-alert-warn { --va-bg: var(--orange-10); --va-bd: #f89256; --va-ic: var(--orange); }
 .vis-alert-error { --va-bg: #fef8f8; --va-bd: #f15b68; --va-ic: var(--red); }
 
+/* ── AGENT AVAILABILITY: statement card + acknowledgement dialog (ported 2026-11-30 from agent-settings-availability-options.html, option E) ──
+   Destructive buttons per Veeam Vision Button matrix: Primary destructive = Ignis/S50 fill (hover S40, active S60);
+   Secondary destructive = White + Black/S20 border + Ignis/S50 text (hover fill Ignis/S10). Focus ring = Vision universal ring, scoped to these two surfaces. */
+.plv-btn-danger { background: var(--red); color: var(--white); }
+.plv-btn-danger:hover { background: #f15b68; }
+.plv-btn-danger:active { background: var(--red-ink); }   /* Ignis/S60 — one token now serves the button's active state and the statement's off highlight (was a raw literal) */
+/* The card's turn-off trigger (Secondary destructive). The dialog's confirm uses the filled .plv-btn-danger above. */
+.plv-btn-secondary-danger { background: var(--white); border: 1px solid var(--border); color: var(--red); }
+.plv-btn-secondary-danger:hover { background: var(--red-10); }
+.av-e .plv-btn:focus-visible, .av-dlg .plv-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #008436; }
+/* The card: the app's selection card (.sc-header 20px icon + title, green tint + green bold title when on). It carries no control in its header — the decision is the
+   labelled button in the body — so the header drops the glyph's right padding. Body padding 16 (the bare card's 8/12 is for a one-line description). */
+.av-e .sc-header { padding: 8px 12px; }
+.av-ic { display: inline-flex; flex: none; }
+.av-e .sc-desc { padding: 16px; gap: 8px; }
+.av-main { flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.av-d { max-width: 640px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.av-e-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.av-stmt { font-size: 20px; line-height: 24px; letter-spacing: -0.015em; font-weight: 500; color: var(--black-100); }   /* Vision Headings/T5 */
+/* The state word is a highlight (option C of agent-status-emphasis-options.html, red off tone): a tint behind it, the state color on it, Bold 700 (requested).
+   On = Green/S10 tint + Green/S80 ink. Off = Ignis/S10 tint + Ignis/S60 ink — S60 rather than the S50 the rest of the page uses for red, because S50 on the S10 tint is
+   below 4.5:1 and this is 20px body text.
+   was: .av-stmt-st { font-weight: 700; } — bold only, "far too subtle" (user 2026-11-30). */
+.av-hl { padding: 0 8px; border-radius: 2px; font-weight: 700; }
+.av-hl.is-on { background: var(--green-s10); color: var(--em-green); }
+.av-hl.is-off { background: var(--red-10); color: var(--red-ink); }
+.av-e-foot { margin: 8px -16px -16px; padding: 12px 16px; border-top: 1px solid var(--border-light); border-radius: 0 0 3px 3px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+/* The takeover. Scrim = house rgba(31,34,41,0.4), above the dev bar (z 9999). Hierarchy: title > one signal (alert) or one quiet consent panel > labelled list > muted footnote > acknowledgement > actions. */
+.av-scrim { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(31,34,41,0.4); align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; }
+.av-scrim.open { display: flex; }
+.av-dlg { width: 560px; max-width: 100%; max-height: 100%; overflow: auto; box-sizing: border-box; background: var(--white); border-radius: 8px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 8px 24px rgba(31,34,41,0.25); font-size: 16px; line-height: 22px; color: var(--black-100); }
+.av-dlg-t { margin: 0; font-size: 24px; line-height: 32px; font-weight: 500; letter-spacing: -0.01em; }
+.av-dlg p { margin: 0; }
+.av-dlg a { color: var(--em-green); }
+.av-dlg-sec { display: flex; flex-direction: column; gap: 8px; }
+.av-dlg-h { font-weight: 500; }
+.av-dlg-l { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; }
+.av-dlg-muted { font-size: 14px; line-height: 20px; color: var(--black-60); }
+.av-dlg-consent { display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; background: var(--black-5); border-radius: 4px; font-size: 14px; line-height: 20px; }
+.av-ack { display: flex; align-items: flex-start; gap: 8px; padding: 12px; background: var(--black-5); border-radius: 4px; cursor: pointer; }
+.av-ack input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--em-green); cursor: pointer; }
+.av-dlg-ft { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; padding-top: 8px; }
+.av-dlg-scope { font-size: 14px; line-height: 20px; color: var(--black-60); }
+.av-dlg-btns { display: flex; gap: 8px; margin-left: auto; }
+
 .ss-readrow { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border-light); color: var(--black-100); font-size: 16px; line-height: 22px; }
 .ss-readrow.is-editing { border-top: 1px solid var(--border-light); }
 .ss-readedit { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
@@ -2854,6 +2900,9 @@ td.as-td-actions { position: relative; }
 </div><!-- /app -->
 
 <div class="ss-dlg-scrim" id="ssDlg" role="dialog" aria-modal="true" aria-label="Confirm higher autonomy"><div class="ss-dlg"><div class="ss-dlg-t" id="ssDlgT">Raise autonomy?</div><div class="ss-dlg-b"><span id="ssDlgIntro">These capabilities will act without asking you first:</span><ul id="ssDlgList"></ul></div><div class="ss-dlg-f"><button type="button" class="plv-btn plv-btn-secondary" id="ssDlgNo" onclick="ssDlgClose(false)">Cancel</button><button type="button" class="plv-btn plv-btn-primary" id="ssDlgYes" onclick="ssDlgClose(true)">Confirm and save</button></div></div></div>
+<!-- AVAILABILITY — takeover confirmation for turning the agent on OR off, with an acknowledgement. Rendered by avRenderDlg().
+     Consent / data / "applies to all users" language is adapted from the IRO GenAI consent prompt (claude.ai artifact 5JULkdQqKjAv7wMSRkT4iY). -->
+<div class="av-scrim" id="avDlg"><div class="av-dlg" role="alertdialog" aria-modal="true" aria-labelledby="avDlgT" id="avDlgBox"></div></div>
 <div class="ss-menu" id="ssMenu" role="menu"></div>
 <div class="ss-md-scrim" id="ssPgScrim" onclick="ssDrAsk()"></div>
 <div class="ss-md" id="ssPg" role="dialog" aria-modal="true" aria-label="Configure skill">
@@ -4187,7 +4236,9 @@ function hydrateDefaultPolicyForm(wl) {
   };
 
   // ── 1. Agent Settings (form + Save) ──
-  function renderAvail(){
+  // PARKED 2026-11-30: the checkbox selection card with notifications nested inside. Replaced by renderAvail() below (statement card + acknowledgement dialog);
+  // kept, unmounted, so the nested-notifications markup is recoverable.
+  function renderAvailCheckbox(){
     var on = draftAvail === 'active', host = document.getElementById('ssAvailHost'); if (!host) return;
     // SELECTION CARD (user 2026-10-29: "selectable in a similar way to the select card like the one we built for
     // related records on D365"). Structure cloned from that card (.rc-card in protected-data): the whole header is
@@ -4264,13 +4315,113 @@ function hydrateDefaultPolicyForm(wl) {
   };
   function syncSave(){ var b = document.getElementById('ssSaveBtn'); if (b) b.disabled = draftAvail === savedAvail; }
   window.ssAvail = function(v){ draftAvail = v; renderAvail(); };
-  // Availability applies the moment it is toggled (no page-level Save): persisted at once, confirmed with a toast. The skills below dim / return immediately.
-  window.ssAvailToggle = function(){
-    draftAvail = draftAvail === 'active' ? 'inactive' : 'active'; savedAvail = draftAvail;
-    try { localStorage.setItem(KEYA, draftAvail); } catch(e){}
-    renderAvail();
-    toast(draftAvail === 'active' ? 'Agent is now active' : 'Agent is now inactive');
+  // Availability applies when the takeover is confirmed (no page-level Save): persisted at once, confirmed with a toast. The skills below dim / return immediately.
+  // BOTH directions confirm, with an acknowledgement (user 2026-11-30: turning it on is as consequential as turning it off).
+  // was: flipped and persisted immediately in both directions, from a checkbox in the card header.
+  window.ssAvailToggle = function(){ avOpenConfirm(draftAvail === 'active' ? 'inactive' : 'active'); };
+
+  // ── Availability card (statement) + takeover ───────────────────────────────────────────────────────────────
+  var KEYM = 'vdcAgentAvailabilityMeta';   // when availability last changed — feeds the card's "Last changed" line
+  var AV_NOTE = 'Veeam Intelligence is the one agent users talk to. For each task it spawns a purpose-built agent that receives only the part of its access that task needs, and retires it when the task completes.';
+  var AV_DESC = 'Control whether AI agents are available to your organization. This applies to every user.';
+  function avWhen(){
+    var t = 0; try { t = parseInt(localStorage.getItem(KEYM), 10) || 0; } catch(e){}
+    if (!t) return '';
+    var d = new Date(t);
+    return 'Last changed by you on ' + d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' }) + ' at ' + d.toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) + '.';
+  }
+  // What the old card did after drawing: dim the skills, disable Reset, resync Save.
+  function avTail(on){
+    var sk = document.getElementById('ssSkills'), note = document.getElementById('ssSkillsOff');
+    if (sk){ sk.classList.toggle('is-off', !on); sk.inert = !on; }
+    // The "The agent is inactive" alert above Skills is retired (user 2026-11-30: off-spec, and redundant — the statement card above says the agent is off, the table is dimmed,
+    // and the turn-off dialog already said the settings are kept). The mount stays, empty and hidden.
+    // was: if (note){ note.hidden = on; note.innerHTML = on ? '' : '<div class="alert alert-info" ...>The agent is inactive ... Their settings are kept and return when you turn the agent back on.</div>'; }
+    if (note){ note.hidden = true; note.innerHTML = ''; }
+    var rb = document.getElementById('ssResetBtn'); if (rb) rb.disabled = !on;
+    syncSave();
+  }
+  // Notifications no longer render here (moved to a dedicated settings section, user 2026-11-30): with no #ssNotifHost on the page, renderNotif() returns early.
+  // The "One agent" note that sat in the card now opens the turn-ON dialog instead.
+  function renderAvail(){
+    var host = document.getElementById('ssAvailHost'); if (!host) return;
+    var on = draftAvail === 'active', when = avWhen();
+    // Turn-off trigger is the OUTLINED destructive button (Vision Button, Secondary destructive: white, Ignis/S50 label). Filled red (Primary destructive) is reserved for the
+    // dialog's confirm — red marks the point of commitment, and a filled red button beside a green "on" status read as two competing signals (user 2026-11-30, after a brief filled trial).
+    var btn = on ? '<button type="button" class="plv-btn plv-btn-secondary-danger" data-av-trig onclick="ssAvailToggle()">Turn off Veeam Intelligence</button>'
+                 : '<button type="button" class="plv-btn plv-btn-primary" data-av-trig onclick="ssAvailToggle()">Turn on Veeam Intelligence</button>';
+    host.innerHTML = '<div class="ss-md-stat ss-avail av-e' + (on ? ' is-selected' : '') + '">'
+      + '<div class="sc-header"><span class="av-ic">' + ic('my-ai-agents-outlined', 20) + '</span><span class="sc-t">Agent availability</span></div>'
+      + '<div class="sc-desc"><div class="av-e-row"><div class="av-main"><div class="av-stmt">Veeam Intelligence is <span class="av-hl ' + (on ? 'is-on' : 'is-off') + '">' + (on ? 'on' : 'off') + '</span> for your organization.</div>'
+      +   '<span class="av-d">' + AV_DESC + '</span></div>' + btn + '</div>'
+      + (when ? '<div class="av-e-foot">' + when + '</div>' : '') + '</div></div>';
+    avTail(on);
+  }
+  var _avFrom = null, avDlg = null;   // avDlg = { dir:'active'|'inactive', ack:bool } while the takeover is open
+  function avEnabledSkills(){ return skills().filter(function(c){ return state[c.id] && state[c.id].on; }).length; }
+  // Has anyone changed a skill from its default (on / level / workloads)? Skills are not editable while the agent is off, so this is only true after a change
+  // made while it was on — the case where "your settings return" is accurate. Otherwise the dialog speaks to the defaults the skills start with.
+  function avCustomized(){ return skills().some(function(c){ var d = norm(null, c), s = state[c.id]; return !s || s.on !== d.on || s.level !== d.level || JSON.stringify(s.wl) !== JSON.stringify(d.wl); }); }
+  function avAutoSkills(){ return skills().filter(function(c){ return state[c.id] && state[c.id].on && tierOf(c, state[c.id].level) === 'auto'; }).length; }
+  function avSkillsLine(n){
+    var total = skills().length;
+    if (avCustomized()) return 'Your saved skill settings return: ' + n + ' of ' + total + ' skills enabled, each at the access and autonomy level you chose.';
+    return 'All ' + total + ' skills start enabled at their default access and autonomy levels' + (avAutoSkills() === 0 ? ', and none of them act without asking' : '') + '. You can change them from this page once the agent is on.';
+  }
+  function avCons(dir){
+    var n = avEnabledSkills();
+    if (dir === 'inactive') return '<div class="vis-alert vis-alert-warn" role="alert">' + ic('alert-warning-outlined', 24) + '<div class="vis-alert-txt">No one in your organization will be able to use Veeam Intelligence or any of its skills until you turn the agent back on.</div></div>'
+      + '<div class="av-dlg-sec"><p class="av-dlg-h">While the agent is off</p><ul class="av-dlg-l"><li>Veeam Intelligence stops answering for every user.</li><li>Every skill is unavailable' + (n ? ', including the ' + n + ' you have enabled' : '') + '.</li><li>Agent notifications stop, including approval requests, because nothing is running.</li></ul></div>'
+      + '<p class="av-dlg-muted">Skill settings, access, autonomy levels and your notification choices are kept. They return when you turn the agent back on. You can do that at any time from this page.</p>';
+    // ON: leads with what is being turned on; the consent language sits in one quiet panel (a statement to read, not a warning).
+    return '<p>' + AV_NOTE + '</p>'
+      + '<div class="av-dlg-sec"><p class="av-dlg-h">When the agent is on</p><ul class="av-dlg-l"><li>Veeam Intelligence answers for every user.</li><li>' + avSkillsLine(n) + '</li></ul></div>'
+      // was: "The N skills you have enabled become available, within their saved access and autonomy levels." + "Skill settings you saved earlier apply again."
+      // Both assumed an earlier configuration. Skills cannot be edited while the agent is off, so on a first turn-on there is none — the honest subject is the defaults.
+      + '<div class="av-dlg-consent"><p>By proceeding, the customer is agreeing to enable artificial intelligence (AI) features as follows. Turning the agent on gives Veeam permission to enable those AI features for your organization.</p>'
+      + '<p class="av-dlg-muted">Data processed by AI features, such as prompts, responses and user feedback, may include personal data and may be retained for a limited period, as described in the <a href="https://www.veeam.com/legal/eula.html" target="_blank" rel="noopener">Veeam End User License Agreement</a>.</p></div>';
+  }
+  function avRenderDlg(focusSel){
+    var d = avDlg, box = document.getElementById('avDlgBox'); if (!d || !box) return;
+    var off = d.dir === 'inactive';
+    box.innerHTML = '<h2 class="av-dlg-t" id="avDlgT">' + (off ? 'Turn off the agent for your organization?' : 'Turn on the agent for your organization?') + '</h2>'
+      + avCons(d.dir)
+      + '<label class="av-ack"><input type="checkbox" id="avAck"' + (d.ack ? ' checked' : '') + ' onchange="avDlgAck(this.checked)"><span>I understand this applies to every user in my organization.</span></label>'
+      + '<div class="av-dlg-ft"><span class="av-dlg-scope">Applies to all users in your organization.</span><span class="av-dlg-btns">'
+      +   '<button type="button" class="plv-btn plv-btn-secondary" id="avNo" onclick="avCloseOff(false)">Cancel</button>'
+      +   '<button type="button" class="plv-btn ' + (off ? 'plv-btn-danger' : 'plv-btn-primary') + '" id="avYes"' + (d.ack ? '' : ' disabled') + ' onclick="avCloseOff(true)">' + (off ? 'Turn off agent' : 'Turn on agent') + '</button></span></div>';
+    var f = focusSel && box.querySelector(focusSel); if (f) f.focus();
+  }
+  function avOpenConfirm(dir){
+    avDlg = { dir:dir, ack:false }; _avFrom = document.activeElement;
+    document.getElementById('avDlg').classList.add('open');
+    avRenderDlg('#avNo');   // Cancel takes focus: the consequential action is never the default
+  }
+  window.avDlgAck = function(v){ if (!avDlg) return; avDlg.ack = !!v; avRenderDlg('#avAck'); };
+  window.avCloseOff = function(yes){
+    var d = avDlg;
+    document.getElementById('avDlg').classList.remove('open'); avDlg = null;
+    if (yes && d && d.ack && d.dir !== draftAvail) avApply(d.dir); else if (_avFrom && _avFrom.focus) { try { _avFrom.focus(); } catch(e){} }
   };
+  function avApply(v){
+    draftAvail = v; savedAvail = v;
+    try { localStorage.setItem(KEYA, v); localStorage.setItem(KEYM, String(Date.now())); } catch(e){}
+    renderAvail();
+    if (v === 'active') toast('Agent is now active');
+    else showToast({ tone:'success', title:'Agent is now inactive', body:'Skills and notifications are unavailable to every user. You can turn the agent back on at any time.' });
+    var t = document.querySelector('[data-av-trig]'); if (t) t.focus();
+  }
+  document.addEventListener('keydown', function(e){
+    var d = document.getElementById('avDlg'); if (!d || !d.classList.contains('open')) return;
+    if (e.key === 'Escape'){ e.preventDefault(); avCloseOff(false); }
+    else if (e.key === 'Tab'){   // keep focus inside the takeover
+      var f = [].slice.call(document.getElementById('avDlgBox').querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]'));
+      if (!f.length) return;
+      var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0){ e.preventDefault(); f[f.length - 1].focus(); }
+      else if (!e.shiftKey && (i === f.length - 1 || i < 0)){ e.preventDefault(); f[0].focus(); }
+    }
+  });
   // slide(): expand / collapse a block in place (used by the skill page's workload picker)
   function slide(el, open, done){
     if (!el || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)){ if (done) done(); return; }
