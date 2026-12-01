@@ -38,6 +38,8 @@ h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 500; }
 .sc-radio { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; color: var(--em-green); } .sc-radio svg { display: block; width: 24px; height: 24px; } .sc-radio .sc-on { display: none; } .is-selected > .sc-header .sc-radio .sc-on { display: block; } .is-selected > .sc-header .sc-radio .sc-off { display: none; }
 .rc-icon { display: inline-flex; flex: none; } .rc-tg { position: absolute; top: 7px; right: 8px; display: inline-flex; }
 .rc-card .sc-header { padding-right: 56px; } .rc-card .sc-desc { display: block; }
+.app-tooltip { position: fixed; z-index: 10000; pointer-events: none; background: var(--white); color: var(--black-100); border: 1px solid var(--border-light); font-size: 14px; line-height: 1.35; font-weight: 450; padding: 6px 9px; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.22); max-width: 260px; overflow-wrap: anywhere; opacity: 0; transition: opacity 0.12s ease; }   /* the app's tooltip, copied from protected-data.html */
+.app-tooltip.show { opacity: 1; }
 .rl-how { color: var(--em-green); font-weight: 500; text-decoration: underline; cursor: help; }
 .rc-body { border-top: 1px solid var(--black-10); padding: 0 12px 12px; background: var(--white); border-radius: 0 0 3px 3px; }
 /* ---- Related tables / Levels / Follow links from: the live Configure step's own row, popover and list CSS (protected-data.html .rl-*, .tnwl-search, .wlp-*) ---- */
@@ -234,8 +236,8 @@ function delRow() {
 function stopNote() { if (S.stop === 'never') return ''; return '<div class="vis-alert" role="note">' + dsIcon('info-outlined', 24) + '<div class="vis-alert-txt">' + (S.stopActs === 'left' ? 'A record where the walk stops is <b>left alone</b>, whatever Conflict handling says.' : 'A record where the walk stops is still handled by Conflict handling; only <b>its links are not followed</b>.') + ' Checked against the environment when the job runs, so counts are not known beforehand.</div></div>'; }
 function includeCard(inside) {
   var on = S.on;
-  var hdr = '<div class="sc-header"><span class="rc-icon">' + SVG.icon + '</span><span>Include related records</span><span class="rc-tg">' + (on ? TG_ON : TG_OFF) + '</span></div>';
-  var desc = '<div class="sc-desc"><div>Records directly linked to your selection, like an account’s contacts and cases. <span class="rl-how">How this works</span></div></div>';
+  var hdr = '<div class="sc-header" data-a="inc" role="switch" aria-checked="' + on + '" style="cursor:pointer"><span class="rc-icon">' + SVG.icon + '</span><span>Include related records</span><span class="rc-tg">' + (on ? TG_ON : TG_OFF) + '</span></div>';
+  var desc = '<div class="sc-desc"><div>Records directly linked to your selection, like an account’s contacts and cases. <span class="rl-how" data-tooltip="Related records are the records that point to your selection (children, such as contacts and cases) and the records it points to (parents, such as a parent account). Only direct links are followed unless you raise Levels. What happens to related records that already exist is chosen under Conflict handling.">How this works</span></div></div>';
   var body = '';
   if (on) {
     body = '<div class="rc-body">' + scopeRow() + delRow() + stopNote();
@@ -243,7 +245,7 @@ function includeCard(inside) {
     else body += '<div class="ws-subchoice"><div class="ws-subchoice-label">Related records that already exist in the environment</div>' + existCards() + '</div>';
     body += '</div>';
   }
-  return '<div class="ws-cfg-choice sc rc-card' + (on ? ' is-selected' : ' is-off') + '" data-a="inc" style="cursor:pointer">' + hdr + desc + body + '</div>';
+  return '<div class="ws-cfg-choice sc rc-card' + (on ? ' is-selected' : ' is-off') + '" style="cursor:default">' + hdr + desc + body + '</div>';
 }
 function conflictSection(withRelated) {
   var sel = card3('selmode', S.selMode, [['skip', 'Skip', 'Leave the existing record as it is. Only restore what is missing.'], ['overwrite', 'Overwrite', 'Replace the existing record with the backed-up version. Changes made since the backup are lost.']]);
@@ -276,6 +278,21 @@ document.addEventListener('click', function (e) {
 });
 document.addEventListener('change', function (e) { var t = e.target, a = t.getAttribute && t.getAttribute('data-a'); if (a === 'tbl') { var k = t.getAttribute('data-c'); if (!t.checked && tblLastOn(k)) { render(); return; } S.tbl[k] = t.checked; render(); } });
 document.addEventListener('input', function (e) { if (e.target.id !== 'tblQ') return; S.tq = e.target.value; render(); var i = document.getElementById('tblQ'); if (i) { i.focus(); i.setSelectionRange(S.tq.length, S.tq.length); } });
+// the app's reusable [data-tooltip] bubble (protected-data.html), without the table-cell cases
+(function () {
+  var tip = null, cur = null;
+  function tipEl() { if (!tip) { tip = document.createElement('div'); tip.className = 'app-tooltip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); } return tip; }
+  function show(target) {
+    var t = tipEl(); t.textContent = target.getAttribute('data-tooltip'); t.classList.add('show'); cur = target; t.style.left = '0px'; t.style.top = '-9999px';
+    var r = target.getBoundingClientRect(), tw = t.offsetWidth, th = t.offsetHeight, pad = 8, gap = 8, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var left = Math.max(pad, Math.min(r.left + r.width / 2 - tw / 2, vw - tw - pad)), top = r.top - th - gap; if (top < pad) top = r.bottom + gap; top = Math.min(top, vh - th - pad);
+    t.style.left = Math.round(left) + 'px'; t.style.top = Math.round(top) + 'px';
+  }
+  function hide() { if (tip) tip.classList.remove('show'); cur = null; }
+  document.addEventListener('mouseover', function (e) { var g = e.target.closest && e.target.closest('[data-tooltip]'); if (g && g !== cur) show(g); });
+  document.addEventListener('mouseout', function (e) { var g = e.target.closest && e.target.closest('[data-tooltip]'); if (!g) return; var to = e.relatedTarget; if (!to || !to.closest || !to.closest('[data-tooltip]')) hide(); });
+  window.addEventListener('scroll', hide, true);
+})();
 render();
 </script>
 </body>
