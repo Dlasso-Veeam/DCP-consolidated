@@ -3057,8 +3057,13 @@ body.ai-full .ai-resize { display: none; }
 .ai-head-title { font-size: 16px; font-weight: 500; color: var(--black-100); }
 .ai-head-sub { font-size: 12px; color: var(--black-60); }
 .ai-head-close { width: 28px; height: 28px; border: none; background: none; border-radius: 4px; color: var(--black-60); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ai-head-btn { width: 28px; height: 28px; border: none; background: none; border-radius: 4px; color: var(--black-60); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ai-head-btn:hover { background: var(--black-5); color: var(--black-100); }
+/* Vision Secondary button, 28px icon-only: white fill, 1px Black/S20 border, r4, Black/S100 icon; hover Black/S5 + S80, active/pressed Black/S10, focus ring (was borderless and transparent) */
+.ai-head-btn { width: 28px; height: 28px; border: 1px solid var(--border); background: var(--white); border-radius: 4px; color: var(--black-100); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ai-head-btn:hover { background: var(--black-5); color: var(--black-80); }
+.ai-head-btn:active, .ai-head-btn.is-on, .ai-head-btn[aria-pressed="true"] { background: var(--black-10); color: var(--black-100); }
+.ai-head-btn:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+/* Header order (user 2026-12-01): New chat and Chat history on the left edge, title centered in the space between the two groups, Expand and Close on the right. Visual order only; the DOM (and so tab order) is unchanged. */
+.ai-head > #aiNewChatBtn { order: 1; } .ai-head > #aiHxBtn { order: 2; } .ai-head > .ai-head-text { order: 3; text-align: center; } .ai-head > .ai-head-text .vdc-topic-skel { margin: 4px auto; }   /* the title skeleton is a block, so text-align does not move it: centre it with the title */ .ai-head > #aiExpandBtn { order: 4; } .ai-head > button[aria-label="Close assistant"] { order: 5; }
 /* Full-screen conversational mode (user 2026-08-13): the panel takes the
    whole viewport; the conversation column stays readable, centered. */
 /* !important is load-bearing (2026-09-17): the resize handle writes --ai-w as
@@ -65917,12 +65922,11 @@ function openCalPicker(e, mode) {
     while (btn && btn.tagName !== 'BUTTON' && btn.parentElement) btn = btn.parentElement;
   }
   calState._anchorBtn = btn;
-  // Remember the click point so the picker opens NEAR the cursor (then clamped
-  // to the viewport). Programmatic / synthetic opens (no real coords, or a
-  // 0,0 .click()) fall back to anchoring under calState._anchorBtn.
-  var hasPt = e && typeof e.clientX === 'number' && typeof e.clientY === 'number' && (e.clientX || e.clientY);
-  calState._clickX = hasPt ? e.clientX : null;
-  calState._clickY = hasPt ? e.clientY : null;
+  // ANCHORED TO THE CONTROL, NOT THE CURSOR (user 2026-12-01): the picker opens under the dropdown affordance that was clicked, its left edge on the
+  // control's left edge (flipped above when there is no room below, then clamped to the viewport), wherever inside the control the click landed.
+  // was: opened near the click point (calState._clickX/_clickY).
+  calState._clickX = null;
+  calState._clickY = null;
   var picker = document.getElementById('calPicker');
   picker.classList.add('open');
   renderCal();
@@ -76103,7 +76107,7 @@ var VN_ITEMS = [
     return { id: it.id, label: it.label, href: it.href, disabled: it.disabled, subs: it.subs, home: it.id === 'dashboards' };
   });
   // Data Resilience REMOVED from Apps 2026-07-14 — it's core navigation now.
-  VN_ICONS['app-agentlibrary'] = VN_ICONS['agent'] || '';
+  VN_ICONS['app-agentlibrary'] = VN_ICONS['agent'] || ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('ai-sparkle', 18)) || '');   /* pages that never define the 'agent' glyph (it lives in activity.html) showed a blank tile: fall back to the DS ai-sparkle */
   var VN_APPS = [
     // All apps disabled for now (user 2026-07-15) — ambient platform chrome.
     { id: 'app-di',      label: 'Sensitive Data Intelligence', href: 'sensitive-data-intelligence.html' },   // wired 2026-11-11 (user: open it from any page in the main series); was: disabled: true

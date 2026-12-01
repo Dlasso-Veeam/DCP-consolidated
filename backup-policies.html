@@ -1860,8 +1860,13 @@ body.ai-nofx .sd-overlay, body.ai-nofx .sd-modal, body.ai-nofx #toast, body.ai-n
 .ai-head-title { font-size: 16px; font-weight: 500; color: var(--black-100); }
 .ai-head-sub { font-size: 12px; color: var(--black-60); }
 .ai-head-close { width: 28px; height: 28px; border: none; background: none; border-radius: 4px; color: var(--black-60); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ai-head-btn { width: 28px; height: 28px; border: none; background: none; border-radius: 4px; color: var(--black-60); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
-.ai-head-btn:hover { background: var(--black-5); color: var(--black-100); }
+/* Vision Secondary button, 28px icon-only: white fill, 1px Black/S20 border, r4, Black/S100 icon; hover Black/S5 + S80, active/pressed Black/S10, focus ring (was borderless and transparent) */
+.ai-head-btn { width: 28px; height: 28px; border: 1px solid var(--border); background: var(--white); border-radius: 4px; color: var(--black-100); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.ai-head-btn:hover { background: var(--black-5); color: var(--black-80); }
+.ai-head-btn:active, .ai-head-btn.is-on, .ai-head-btn[aria-pressed="true"] { background: var(--black-10); color: var(--black-100); }
+.ai-head-btn:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+/* Header order (user 2026-12-01): New chat and Chat history on the left edge, title centered in the space between the two groups, Expand and Close on the right. Visual order only; the DOM (and so tab order) is unchanged. */
+.ai-head > #aiNewChatBtn { order: 1; } .ai-head > #aiHxBtn { order: 2; } .ai-head > .ai-head-text { order: 3; text-align: center; } .ai-head > .ai-head-text .vdc-topic-skel { margin: 4px auto; }   /* the title skeleton is a block, so text-align does not move it: centre it with the title */ .ai-head > #aiExpandBtn { order: 4; } .ai-head > button[aria-label="Close assistant"] { order: 5; }
 /* Full-screen conversational mode: the panel takes the whole viewport;
    the conversation column stays readable, centered. */
 body.ai-open.ai-full { --ai-w: 100vw !important; overflow: hidden; }   /* !important: a dragged panel width is stored inline on <body> and would otherwise beat this rule (same as protected-data) */
@@ -2022,7 +2027,7 @@ body.ai-full #aiWorkingGlow { display: none; }
    forbids adding one, so the nearest existing token (Green/S30,
    --green-30) carries it; flagged, not silently invented. Hover spec
    fill Green/S10 also has no token — border darkens to S80 instead. */
-.prio-ai-ask { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 12px; border: 1px solid var(--green-30); border-radius: 4px; background: var(--em-green-tint); color: var(--em-green); font-family: inherit; font-size: 14px; font-weight: 500; cursor: pointer; margin-top: 10px; }
+.prio-ai-ask { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--green-30); border-radius: 4px; background: var(--em-green-tint); color: var(--em-green); font-family: inherit; font-size: 16px; font-weight: 500; cursor: pointer; margin-top: 10px; }
 .prio-ai-ask:hover { border-color: var(--em-green); }
 .prio-ai-ask:active { border-width: 2px; padding: 0 11px; } /* Vision Tertiary Active: border w2 */
 .prio-ai-ask svg { flex-shrink: 0; }
@@ -8497,7 +8502,7 @@ function renderPrioPreview() {
     + '<div class="prio-sec">' + vdcIntel.card({
         title: 'Impact at this position', bodyId: 'prioAiBody',
         note: 'Written by Veeam Intelligence. Regenerates as you reorder. Verify before saving.',
-        foot: '<button type="button" class="prio-ai-ask" onclick="bpAiAskImpact(\'' + p.id + '\')">' + (_dsStoreIconSvg('ai-sparkle', 16) || '') + 'Ask about this impact</button>'
+        foot: '<button type="button" class="prio-ai-ask" onclick="bpAiAskImpact(\'' + p.id + '\')">' + (_dsStoreIconSvg('ai-sparkle', 20) || '') + 'Ask about this impact</button>'
       }) + '</div>';
   _prioAiFill(p.id + '@' + p.rank + '@' + prioChangeCount() + '@' + POLICIES.filter(function(x){ return x.workload === p.workload; }).map(function(x){ return x.rank; }).join('.'), aiText);
   _prioFitScopeRows(host); // value-chip max-widths need the rendered layout
@@ -10570,7 +10575,10 @@ function aiSendFromInput(){
    Claude — here every message goes to the deterministic intent engine. */
 function aiSend(text){
   if(aiAgent.busy) return;
-  aiAgent.msgs.push({ role:'user', html: text }); aiRenderChips([]); aiRender();
+  // a Quick Prompt click has already put the user's turn in the thread (vdcQuickPromptGo): do not say it twice
+  var _last = aiAgent.msgs[aiAgent.msgs.length - 1];
+  if (!(_last && _last.role === 'user' && _last.html === text)) aiAgent.msgs.push({ role:'user', html: text });
+  aiRenderChips([]); aiRender();
   aiSetBusy(true);
   aiAgent.thinking = true; aiRender();
   setTimeout(function(){
@@ -10585,6 +10593,8 @@ function aiSend(text){
     catch(e){ console.error('[ai answer]', e); ans = '<p>Something went wrong computing that — try rephrasing.</p>'; }
     aiPushAgent(ans);
     aiSetBusy(false);
+    // the Quick Prompts that are still unasked come back after the answer (the dock's own rule); nothing is offered once they are all used
+    try { var _pool = aiAgent._qpPool || [], _asked = aiAgent._qpAsked || {}; if (_pool.some(function(q){ return !_asked[q]; }) && typeof window.vdcNextQuickPrompts === 'function') window.vdcNextQuickPrompts(); } catch(e){}
     setTimeout(function(){ var i=document.getElementById('aiInput'); if(i) i.focus(); }, 60);
   }, 650 + Math.floor(Math.random() * 450));
 }
@@ -10673,11 +10683,10 @@ function bpAiAskImpact(id){
   aiAgent.ctxLastRank = p.rank;        // live notes narrate CHANGES from here
   aiPushAgent(_bpOpeningMsg(p));
   var noun = _prioNounPlural(p.workload);
-  aiRenderChips([
-    'Which ' + noun + ' move?',
-    'What changes when I save?',
-    'What if I move it to the top?'
-  ]);
+  // The panel's current Quick Prompts dock (same as every other page), not the old .ai-chip row. Asking one routes through aiSend, which
+  // answers from this page's engine and then offers whichever of these are still unasked.
+  var _qp = ['Which ' + noun + ' move?', 'What changes when I save?', 'What if I move it to the top?'];
+  if (typeof window.vdcRenderQuickPrompts === 'function') window.vdcRenderQuickPrompts(_qp); else aiRenderChips(_qp);
 }
 function _bpOpeningMsg(p){
   var wl = p.workload, sr = _bpSavedRank(p);
