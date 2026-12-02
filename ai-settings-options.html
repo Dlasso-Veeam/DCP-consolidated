@@ -2486,12 +2486,30 @@ body.ai-nofx .ss-md-scrim, body.ai-nofx .ss-md { transition: none !important; }
 <style id="ai-opt-css">
 /* ── AI Settings options proto: the Agent Settings page chrome, with its content replaced (user 2026-12-01) ── */
 #ssViewSettings { display: none !important; }
-.vn-ai-launcher { display: none !important; }   /* this is the generative-AI page: no assistant launcher */
-.ao-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; padding: 12px 16px; background: var(--black-5); border-radius: 8px; font-size: 14px; line-height: 20px; color: var(--black-60); }
-.ao-bar b { font-weight: 500; color: var(--black-100); margin-right: 4px; }
-.ao-chip { height: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--white); font: inherit; font-size: 16px; font-weight: 500; color: var(--black-100); cursor: pointer; }
-.ao-chip:hover { background: var(--black-3, #f8f8f9); } .ao-chip.is-on { background: var(--em-green); color: #fff; }
-.ao-note { font-size: 14px; line-height: 20px; color: var(--black-60); margin: 0 0 16px; max-width: 110ch; }
+/* ── Agentic AI off: rail + launcher lock patterns ──
+   Locked = the saved setting is Off. Admins get the explanation plus a way to opt in; non-admins get the explanation and who to ask. */
+.vn-ai-launcher.is-locked { cursor: default; }
+.vn-ai-launcher.is-locked::before, .vn-ai-launcher.is-locked.has-voice::before { display: none; }                         /* no glow while the feature is off, even if notifications would make it glow (vdc-notifications.js sets .has-voice) */
+.vn-ai-launcher.is-locked svg, .vn-ai-launcher.is-locked.has-voice svg { animation: none; transform: none; opacity: 0.45; }
+.vn-row.is-locked { cursor: default; }
+.vn-row.is-locked:hover { background: var(--black-5); }
+.vn-row.is-locked .vn-row-tile { background: var(--black-5); border-color: var(--black-20); color: var(--black-40); }
+.vn-row.is-locked .vn-row-label { color: var(--black-60); }
+.vn-row-lock { margin-left: auto; display: flex; align-items: center; color: var(--black-60); }
+/* Figma: Info popover (Securiti-era Design System, [Privaci] Settings > Data Stores, key bea47dd8a0ef5b1c345e250919c4f9f5aef5ff56). Veeam Vision (RAziAkHGE5CMmwTsyb52O7) publishes no popover or tooltip component (live search 2026-12-02), so this is the nearest source; colors and radius use Vision tokens. */
+.vn-lock { position: fixed; z-index: 1500; width: 360px; max-width: calc(100vw - 16px); box-sizing: border-box; display: none; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; background: var(--white); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,0.25); }
+.vn-lock.open { display: flex; }
+.vn-lock-hd { display: flex; align-items: center; gap: 12px; align-self: stretch; }
+.vn-lock-ic { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 4px; background: var(--green-s5); color: var(--em-green); }
+.vn-lock-t { flex: 1; min-width: 0; font-size: 16px; line-height: 22px; font-weight: 700; color: var(--black-100); }
+.vn-lock-x { width: 24px; height: 24px; flex: none; padding: 0; display: flex; align-items: center; justify-content: center; border: none; border-radius: 4px; background: none; color: var(--black-100); cursor: pointer; }
+.vn-lock-x:hover { background: var(--black-5); }
+.vn-lock > .plv-btn { align-self: stretch; justify-content: center; }   /* the opt-in button spans the card */
+.vn-lock-b { margin: 0; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-60); }
+.ao-role { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.ao-role b { font-weight: 500; color: var(--black-100); margin-right: 4px; }
+.ao-chip { height: 28px; padding: 3px 8px; border: none; border-radius: 2px; background: var(--black-5); font: inherit; font-size: 16px; font-weight: 500; color: var(--black-100); cursor: pointer; }
+.ao-chip:hover { background: var(--black-20); } .ao-chip.is-on { background: var(--em-green); color: var(--white); }
 .ao-card { background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; padding: 32px 36px; max-width: 1280px; display: flex; flex-direction: column; gap: 16px; }
 .ao-h { font-size: 24px; line-height: 32px; font-weight: 500; color: var(--black-100); margin: 0; }
 .ao-p { font-size: 16px; line-height: 24px; color: var(--black-100); margin: 0; }
@@ -2507,16 +2525,10 @@ body.ai-nofx .ss-md-scrim, body.ai-nofx .ss-md { transition: none !important; }
 .ao-card .vis-alert { margin: 0; }
 .ao-card .ss-md-stat { margin: 0; }
 .ao-sw { padding-top: 2px; }
+.ao-sw .ss-tipwrap[data-plv-tip]:hover::after { white-space: nowrap; }   /* one-line tip; it opens above the switch */
 .ao-sw .plv-switch { width: 44px; height: 24px; border-radius: 12px; } .ao-sw .plv-switch::after { width: 20px; height: 20px; } .ao-sw .plv-switch.on::after { left: 22px; }   /* the page switch at its 24px size, so it reads as the main control */
-.ao-chipwrap { font-size: 20px; line-height: 24px; letter-spacing: -0.015em; font-weight: 500; flex: none; }   /* the same on/off chip as option A's statement (.av-hl), at the statement's size */
+.ao-chipwrap { font-size: 20px; line-height: 24px; letter-spacing: -0.015em; font-weight: 500; flex: none; }   /* the on/off chip (.av-hl), at the statement's size */
 .ao-stateword { font-size: 16px; line-height: 24px; font-weight: 500; min-width: 28px; }
-.ao-dlg .av-dlg-t { margin: 0; }
-.ao-radios { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.ao-radios .ao-t { font-size: 18px; line-height: 24px; font-weight: 500; padding: 0; margin-bottom: 16px; }   /* the legend sits outside the flex gap, so its own margin is the space above the first radio */
-.ao-radio { display: grid; grid-template-columns: 20px 1fr; column-gap: 12px; row-gap: 2px; align-items: start; cursor: pointer; }
-.ao-radio input { grid-row: 1 / span 2; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--em-green); cursor: pointer; }
-.ao-radio .ao-rt { font-size: 16px; line-height: 22px; font-weight: 500; }
-.ao-radio .ao-rd { font-size: 14px; line-height: 20px; color: var(--black-60); }
 </style>
 </head>
 <body>
@@ -5738,105 +5750,123 @@ function aiFbRow(i){
 <script id="ai-opt">
 (function () {
   var $ = function (s) { return document.querySelector(s); };
-  function ic(n, z) { var e = (window.__SECURITI_ICONS || {})[n]; if (!e || !e.paths) return ''; return '<svg width="' + z + '" height="' + z + '" viewBox="' + e.viewBox + '" fill="currentColor" aria-hidden="true">' + e.paths.map(function (p) { return '<path d="' + (typeof p === 'string' ? p : p.d) + '"/>'; }).join('') + '</svg>'; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
-  var TODAY = (function () { var d = new Date(); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); })();
+  function ic(n, z) { var e = (window.__SECURITI_ICONS || {})[n]; if (!e || !e.paths) return ''; return '<svg width="' + z + '" height="' + z + '" viewBox="' + e.viewBox + '" fill="currentColor" aria-hidden="true">' + e.paths.map(function (p) { return '<path d="' + (typeof p === 'string' ? p : p.d) + '"/>'; }).join('') + '</svg>'; }
+  var TODAY = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-  /* ── the copy, from the reference. Everything between the markers is the reference's wording; where an option has no checkbox, "a box" becomes the control's own words (flagged in the note) ── */
+  /* the copy, from the IRO GenAI consent reference; the feature is named Agentic AI throughout */
   var C = {
-    h: 'Configure your generative AI preferences',
+    h: 'Configure your agentic AI preferences',
     p1: 'By proceeding, the customer is agreeing to activate or deactivate artificial intelligence (AI) features as follows.',
-    p2box: 'Leaving a box checked gives Veeam permission to activate those AI features for your organization. Unchecking a box will deactivate them.',
     p2: 'Turning this on gives Veeam permission to activate those AI features for your organization. Turning it off will deactivate them.',
     data: 'Data processed by AI features, such as prompts, responses and user feedback, may include personal data and may be retained for a limited period, as described in the <a href="https://www.veeam.com/legal/eula.html" target="_blank" rel="noopener">Veeam End User License Agreement</a>.',
-    feat: 'Generative AI features',
+    feat: 'Agentic AI features',
     featD: 'Leverages models to generate content, contextual summaries and actionable recommendations.',
-    sure: 'Are you sure you want to deactivate generative AI features?',
+    sure: 'Are you sure you want to deactivate agentic AI features?',
     sureD: 'By opting out, no one in your organization will have access to AI-generated content, contextual summaries or actionable recommendations. You can change this at any time in Settings.'
   };
-  var warn = function () { return '<div class="vis-alert vis-alert-warn" role="alert">' + ic('alert-warning-outlined', 24) + '<div class="vis-alert-txt"><div class="vis-alert-ttl">' + C.sure + '</div>' + C.sureD + '</div></div>'; };
-  var copy = function (box) { return '<h2 class="ao-h">' + C.h + '</h2><p class="ao-p">' + C.p1 + '</p><p class="ao-p">' + (box ? C.p2box : C.p2) + '</p><p class="ao-muted">' + C.data + '</p>'; };
+
+  /* Switch with Save: flip the switch, the warning appears while it is being turned off, Save commits and Cancel reverts */
+  var S = { on: true, draft: true, when: null, role: 'admin' };   /* role is a prototype control: it only changes what the locked patterns say */
+  function prov() { return S.on ? 'Activated by Alex Admin during consent · ' + (S.when || TODAY) : 'Deactivated by Alex Admin · ' + (S.when || TODAY); }
+  function warn() { return '<div class="vis-alert vis-alert-warn" role="alert">' + ic('alert-warning-outlined', 24) + '<div class="vis-alert-txt"><div class="vis-alert-ttl">' + C.sure + '</div>' + C.sureD + '</div></div>'; }
   function toast(t) { try { if (typeof showToast === 'function') showToast({ tone: 'success', title: t }); } catch (e) {} }
-  function prov(st) { return st.on ? 'Activated by Alex Admin during consent · ' + (st.when || TODAY) : 'Deactivated by Alex Admin · ' + (st.when || TODAY); }
 
-  var OPTS = [
-    { k: 'A', t: 'A. Statement card', n: 'The current page, streamlined: the same availability card (a statement of state, one button, who and when in the foot) and the same takeover confirmation, with the consent copy and the reference’s warning. No acknowledgement checkbox: pressing the button on the consent dialog is the agreement. Nothing about agents or skills.' },
-    { k: 'B', t: 'B. Switch with Save', n: 'The reference’s model with a switch in place of the checkbox. Flip it, the reference’s warning appears when it is being turned off, and Save commits (or Cancel reverts). One decision, one commit, and it reads like every other settings form.' },
-    { k: 'C', t: 'C. Radio buttons', n: 'Two radio buttons, the way the existing Agent Availability setting reads, with Save in the page header and nothing happening until you press it. Choosing Inactive shows the reference\u2019s warning under the options; Save commits. The most conventional for a two-state setting with consequences, and nothing moves under the pointer.' }
-  ];
-  var S = { opt: 'A', A: { on: true, dlg: null }, B: { on: true, draft: true }, C: { on: true, draft: true } };
-  S.A.when = S.B.when = S.C.when = null;
-
-  function viewA() {
-    var st = S.A, on = st.on;
-    var btn = on ? '<button type="button" class="plv-btn plv-btn-secondary-danger" data-a="a-ask">Turn off generative AI features</button>' : '<button type="button" class="plv-btn plv-btn-primary" data-a="a-ask">Turn on generative AI features</button>';
-    return '<div class="ao-card">' + copy(false)
-      + '<div class="ss-md-stat ss-avail av-e' + (on ? ' is-selected' : '') + '"><div class="sc-header"><span class="av-ic">' + ic('ai-sparkle', 20) + '</span><span class="sc-t">' + C.feat + '</span></div>'
-      + '<div class="sc-desc"><div class="av-e-row"><div class="av-main"><div class="av-stmt">Generative AI features are <span class="av-hl ' + (on ? 'is-on' : 'is-off') + '">' + (on ? 'on' : 'off') + '</span> for your organization.</div><span class="av-d">' + C.featD + '</span></div>' + btn + '</div>'
-      + '<div class="av-e-foot">' + esc(prov(st)) + '</div></div></div></div>'
-      + (st.dlg ? dlgA(st.dlg) : '');
-  }
-  function dlgA(dir) {
-    var off = dir === 'off';
-    var body = off ? '<p class="ao-p">' + C.sureD + '</p>' : '<p class="ao-p" style="font-size:16px">' + C.p1.replace('activate or deactivate', 'activate') + '</p><p class="ao-p">' + C.p2.replace(' Turning it off will deactivate them.', '') + '</p><p class="ao-muted">' + C.data + '</p>';
-    return '<div class="av-scrim open ao-dlg" data-a="a-scrim"><div class="av-dlg" role="alertdialog" aria-modal="true" aria-labelledby="aoT"><h2 class="av-dlg-t" id="aoT">' + (off ? 'Deactivate generative AI features?' : 'Activate generative AI features?') + '</h2>' + body
-      + '<div class="av-dlg-ft"><span class="av-dlg-btns"><button type="button" class="plv-btn plv-btn-secondary" data-a="a-no">Cancel</button><button type="button" class="plv-btn ' + (off ? 'plv-btn-danger' : 'plv-btn-primary') + '" data-a="a-yes">' + (off ? 'Deactivate' : 'Activate') + '</button></span></div></div></div>';
-  }
-  function viewB() {
-    var st = S.B, dirty = st.draft !== st.on;
-    return '<div class="ao-card">' + copy(false)
-      + '<div class="ao-row"><span class="ao-sw"><button type="button" class="plv-switch' + (st.draft ? ' on' : '') + '" role="switch" aria-checked="' + st.draft + '" aria-label="' + C.feat + '" data-a="b-sw"></button></span><div class="ao-lab"><span class="ao-t">' + C.feat + '</span><span class="ao-d">' + C.featD + '</span></div><span class="ao-chipwrap"><span class="av-hl ' + (st.draft ? 'is-on' : 'is-off') + '">' + (st.draft ? 'on' : 'off') + '</span></span></div>'
-      + (!st.draft ? warn() : '')
-      + '<div class="ao-foot"><div class="ao-act"><button type="button" class="plv-btn plv-btn-primary" data-a="b-save"' + (dirty ? '' : ' disabled') + '>Save</button>' + (dirty ? '<button type="button" class="plv-btn plv-btn-secondary" data-a="b-cancel">Cancel</button>' : '') + '</div><span class="ao-prov">' + esc(prov(st)) + '</span></div></div>';
-  }
-  function viewC() {
-    var st = S.C;
-    var radio = function (v, on, t, d) { return '<label class="ao-radio"><input type="radio" name="aoC" value="' + v + '" data-a="c-radio"' + (on ? ' checked' : '') + '><span class="ao-rt">' + t + '</span><span class="ao-rd">' + d + '</span></label>'; };
-    return '<div class="ao-card">' + copy(false)
-      + '<fieldset class="ao-radios"><legend class="ao-t">' + C.feat + '</legend>'
-      + radio('on', st.draft, 'Active', C.featD)
-      + radio('off', !st.draft, 'Inactive', 'No one in your organization will have access to AI-generated content, contextual summaries or actionable recommendations.')
-      + '</fieldset>'
-      + (!st.draft ? warn() : '')
-      + '<div class="ao-foot"><span class="ao-prov">' + esc(prov(st)) + '</span></div></div>';
-  }
-  /* option C keeps Save in the page header, where the existing Agent Settings page has it */
-  function paintActs() {
-    var acts = $('#ssActs'); if (!acts) return;
-    if (S.opt !== 'C') { acts.innerHTML = ''; return; }
-    var dirty = S.C.draft !== S.C.on;
-    acts.innerHTML = '<button type="button" class="plv-btn plv-btn-primary" data-a="c-save"' + (dirty ? '' : ' disabled') + '>Save</button>' + (dirty ? '<button type="button" class="plv-btn plv-btn-secondary" data-a="c-cancel">Cancel</button>' : '');
-  }
   function render() {
-    var o = OPTS.filter(function (x) { return x.k === S.opt; })[0];
-    $('#aiOpt').innerHTML = '<div class="ao-bar"><b>Option</b>' + OPTS.map(function (x) { return '<button type="button" class="ao-chip' + (x.k === S.opt ? ' is-on' : '') + '" data-a="opt" data-k="' + x.k + '">' + esc(x.t) + '</button>'; }).join('')
-      + '</div><p class="ao-note">' + o.n + '</p>' + (S.opt === 'A' ? viewA() : S.opt === 'B' ? viewB() : viewC());
-    paintActs();
+    var dirty = S.draft !== S.on;
+    var role = function (k, t) { return '<button type="button" class="ao-chip' + (S.role === k ? ' is-on' : '') + '" data-a="role" data-k="' + k + '" aria-pressed="' + (S.role === k) + '">' + t + '</button>'; };
+    $('#aiOpt').innerHTML = '<div class="ao-role"><b>Preview as</b>' + role('admin', 'Admin') + role('user', 'Non-admin') + '</div><div class="ao-card"><h2 class="ao-h">' + C.h + '</h2><p class="ao-p">' + C.p1 + '</p><p class="ao-p">' + C.p2 + '</p><p class="ao-muted">' + C.data + '</p>'
+      + '<div class="ao-row"><span class="ao-sw">' + (admin() ? '' : '<span class="ss-tipwrap" data-plv-tip="Only admins can change this setting">') + '<button type="button" class="plv-switch' + (S.draft ? ' on' : '') + '" role="switch" aria-checked="' + S.draft + '" aria-label="' + C.feat + '" data-a="sw"' + (admin() ? '' : ' disabled') + '></button>' + (admin() ? '' : '</span>') + '</span><div class="ao-lab"><span class="ao-t">' + C.feat + '</span><span class="ao-d">' + C.featD + '</span></div><span class="ao-chipwrap"><span class="av-hl ' + (S.draft ? 'is-on' : 'is-off') + '">' + (S.draft ? 'on' : 'off') + '</span></span></div>'
+      + (!S.draft ? warn() : '')
+      + '<div class="ao-foot">' + (admin() ? '<div class="ao-act"><button type="button" class="plv-btn plv-btn-primary" data-a="save"' + (dirty ? '' : ' disabled') + '>Save</button>' + (dirty ? '<button type="button" class="plv-btn plv-btn-secondary" data-a="cancel">Cancel</button>' : '') + '</div>' : '') + '<span class="ao-prov">' + esc(prov()) + '</span>' + (admin() ? '' : '<span class="ao-prov">Only an admin can change this setting.</span>') + '</div></div>';
+    var acts = $('#ssActs'); if (acts) acts.innerHTML = '';   /* Save lives in the card, so the page header carries no actions */
+    syncRail();
   }
   document.addEventListener('click', function (e) {
     var t = e.target.closest('[data-a]'); if (!t) return; var a = t.getAttribute('data-a');
-    if (a === 'opt') { S.opt = t.getAttribute('data-k'); S.A.dlg = null; render(); return; }
-    if (a === 'a-ask') { S.A.dlg = S.A.on ? 'off' : 'on'; render(); return; }
-    if (a === 'a-no') { S.A.dlg = null; render(); return; }
-    if (a === 'a-scrim') { if (e.target === t) { S.A.dlg = null; render(); } return; }
-    if (a === 'a-yes') { S.A.on = S.A.dlg === 'on'; S.A.dlg = null; S.A.when = TODAY; render(); toast('Generative AI features ' + (S.A.on ? 'activated' : 'deactivated')); return; }
-    if (a === 'b-sw') { S.B.draft = !S.B.draft; render(); return; }
-    if (a === 'b-cancel') { S.B.draft = S.B.on; render(); return; }
-    if (a === 'b-save') { S.B.on = S.B.draft; S.B.when = TODAY; render(); toast('Generative AI preferences saved'); return; }
-    if (a === 'c-radio') { S.C.draft = t.value === 'on'; render(); return; }
-    if (a === 'c-cancel') { S.C.draft = S.C.on; render(); return; }
-    if (a === 'c-save') { S.C.on = S.C.draft; S.C.when = TODAY; render(); toast('Generative AI preferences saved'); return; }
+    if (a === 'role') { S.role = t.getAttribute('data-k'); if (!admin()) S.draft = S.on; hidePop(); render(); return; }
+    if (a === 'sw' && admin()) { S.draft = !S.draft; render(); return; }
+    if (a === 'cancel') { S.draft = S.on; render(); return; }
+    if (a === 'save' && admin()) { S.on = S.draft; S.when = TODAY; render(); toast('Agentic AI preferences saved'); return; }
   });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && S.A.dlg) { S.A.dlg = null; render(); } });
+
+  /* ── Agentic AI off: the rail's AI button and the launcher's Agent Library row lock, each with a hover card ── */
+  var pop = document.createElement('div'); pop.className = 'vn-lock'; pop.setAttribute('role', 'tooltip'); document.body.appendChild(pop);
+  var popFor = null, popT = null;
+  function admin() { return S.role === 'admin'; }
+  function lockCopy(kind) {
+    if (kind === 'rail') return { b: admin() ? 'Your organization has opted out of agentic AI features.' : 'Agentic AI features aren’t enabled for your organization. Ask an admin to opt in from AI settings.', x: true };
+    return { b: admin() ? 'Your organization has opted out of agentic AI features, so Agent Library is unavailable.' : 'Agent Library isn’t available because agentic AI is turned off for your organization. Ask an admin to opt in from AI settings.', x: false };
+  }
+  function showPop(kind, anchor) {
+    clearTimeout(popT); if (S.on) return;
+    var c = lockCopy(kind); popFor = kind; pop._anchor = anchor;
+    pop.innerHTML = '<div class="vn-lock-hd"><span class="vn-lock-ic">' + ic('ai-sparkle', 24) + '</span><span class="vn-lock-t">Agentic AI is turned off</span>'
+      + (c.x ? '<button type="button" class="vn-lock-x" data-a="lock-x" aria-label="Close">' + ic('close-outlined', 16) + '</button>' : '') + '</div>'
+      + '<p class="vn-lock-b">' + c.b + '</p>'
+      + (admin() ? '<button type="button" class="plv-btn plv-btn-primary" data-a="lock-go">Go to AI settings to opt in</button>' : '');
+    var r = anchor.getBoundingClientRect(), L = $('.vn-launcher');
+    pop.style.left = (kind === 'nav' && L ? L.getBoundingClientRect().right - 12 : r.right + 32) + 'px';   /* nav card overlaps the panel edge; rail card clears the 72px rail by 16px */
+    pop.style.top = '-9999px'; pop.classList.add('open');
+    var h = pop.offsetHeight, dj = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--devjump-h')) || 0;
+    pop.style.top = Math.round(Math.max(dj + 8, Math.min(r.bottom + 12 - h, document.documentElement.clientHeight - h - 8))) + 'px';   /* bottom-aligned to its trigger */
+  }
+  function hidePop() { clearTimeout(popT); pop.classList.remove('open'); popFor = null; }
+  function hidePopSoon() { clearTimeout(popT); popT = setTimeout(hidePop, 200); }
+  pop.addEventListener('mouseenter', function () { clearTimeout(popT); });
+  pop.addEventListener('mouseleave', hidePopSoon);
+  pop.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-a]'); if (!t) return; var a = t.getAttribute('data-a');
+    if (a === 'lock-x') { hidePop(); return; }
+    if (a === 'lock-go') {   /* this page is AI settings: close the launcher and land on the switch */
+      hidePop(); if ($('.vn-launcher.open') && window.vnToggleLauncher) window.vnToggleLauncher();
+      var sw = $('[data-a="sw"]'); if (sw) { sw.scrollIntoView({ block: 'center' }); sw.focus(); }
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hidePop(); });
+
+  function syncRail() {
+    var b = $('.vn-ai-launcher'); if (!b) return;
+    var lock = !S.on;
+    b.classList.toggle('is-locked', lock); b.setAttribute('aria-disabled', lock ? 'true' : 'false');
+    if (lock) { b.removeAttribute('data-fly'); b.setAttribute('aria-label', 'Agentic AI is turned off'); }
+    else { b.setAttribute('data-fly', 'Veeam AI'); b.setAttribute('aria-label', 'Open the Veeam AI assistant'); hidePop(); }
+  }
+  (function () {
+    var b = $('.vn-ai-launcher'); if (!b) return;
+    b.addEventListener('click', function (e) { if (!S.on) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);   /* locked: no assistant to open */
+    b.addEventListener('mouseenter', function () { showPop('rail', b); });
+    b.addEventListener('focus', function () { showPop('rail', b); });
+    b.addEventListener('mouseleave', hidePopSoon);
+    b.addEventListener('blur', hidePopSoon);
+  })();
+  /* launcher rows are redrawn on every open and search, so the lock is applied after each render */
+  var _rl = window.vnRenderLauncherList;
+  if (_rl) window.vnRenderLauncherList = function (q) {
+    _rl(q); if (S.on) return;
+    [].forEach.call(document.querySelectorAll('#vnLchList .vn-row'), function (r) {
+      var l = r.querySelector('.vn-row-label'); if (!l || l.textContent !== 'Agent Library') return;
+      r.classList.add('is-locked'); r.removeAttribute('onclick'); r.setAttribute('aria-disabled', 'true'); r.setAttribute('data-lock', 'nav');
+      r.insertAdjacentHTML('beforeend', '<span class="vn-row-lock">' + ic('lock-outlined', 20) + '</span>');
+    });
+  };
+  var _tl = window.vnToggleLauncher;
+  if (_tl) window.vnToggleLauncher = function () { hidePop(); return _tl.apply(this, arguments); };
+  var lst = $('#vnLchList');
+  if (lst) {
+    lst.addEventListener('mouseover', function (e) { var r = e.target.closest('[data-lock="nav"]'); if (r) { if (popFor !== 'nav' || pop._anchor !== r) showPop('nav', r); else clearTimeout(popT); } else if (popFor === 'nav') hidePopSoon(); });
+    lst.addEventListener('mouseleave', hidePopSoon);
+    lst.addEventListener('focusin', function (e) { var r = e.target.closest('[data-lock="nav"]'); if (r) showPop('nav', r); });
+  }
 
   /* page chrome: same shell as Agent Settings, retitled to the reference (Settings > AI Agents > AI Settings) */
   function chrome() {
     var title = $('.plv-title'); if (title) { title.textContent = 'AI Settings'; if (!$('.ao-crumbs')) title.insertAdjacentHTML('beforebegin', '<div class="breadcrumbs ao-crumbs"><span>Settings</span><span aria-hidden="true">›</span><span>AI Agents</span><span aria-hidden="true">›</span><span>AI Settings</span></div>'); }
-    paintActs();
+    var acts = $('#ssActs'); if (acts) acts.innerHTML = '';
     [].forEach.call(document.querySelectorAll('.ss-nav-child'), function (b) { if (/^Agent Settings$/.test(b.textContent.trim())) b.textContent = 'AI Settings'; });
   }
   render();
-  [0, 150, 600, 1500].forEach(function (ms) { setTimeout(chrome, ms); });   // the page's own controller draws the title and nav on load; retitle after it
+  [0, 150, 600, 1500].forEach(function (ms) { setTimeout(chrome, ms); });   /* the page's own controller draws the title and nav on load; retitle after it */
   document.addEventListener('click', function () { setTimeout(chrome, 0); }, true);
 })();
 </script>
