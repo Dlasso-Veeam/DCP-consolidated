@@ -114,22 +114,6 @@
 .b-partial { background: var(--orange-10); color: var(--orange); border-color: var(--orange-30); }
 .b-partial .status-dot { background: var(--orange); }
 .status-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: var(--black-30); }
-.toast { position: fixed; top: calc(16px + var(--devjump-h)); right: 24px; max-width: 420px; min-width: 320px; border: 1px solid; border-radius: 8px; padding: 16px 18px; display: flex; gap: 16px; align-items: flex-start; z-index: 10000; box-shadow: 0 4px 16px rgba(0,0,0,0.08); transform: translateY(-12px); opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
-.toast.show { transform: translateY(0); opacity: 1; pointer-events: auto; }
-.toast.toast-success { background: var(--green-bg);  border-color: var(--green-30);  }
-.toast.toast-error   { background: var(--red-10);    border-color: var(--red);           }
-.toast.toast-warning { background: var(--orange-10); border-color: var(--orange-30); }
-.toast.toast-loading { background: var(--blue-light); border-color: var(--blue-30);  }
-.toast-content { flex: 1; min-width: 0; }
-.toast-title { font-size: 16px; font-weight: 500; color: var(--black-100); line-height: 1.4; }
-.toast-body  { font-size: 14px; font-weight: 450; color: var(--black-100); line-height: 1.5; margin-top: 4px; }
-.toast-body a { color: var(--blue); text-decoration: underline; cursor: pointer; }
-.toast-close { background: none; border: none; padding: 0; cursor: pointer; flex-shrink: 0; align-self: flex-start; margin-top: 2px; }
-.toast-close svg { width: 16px; height: 16px; display: block; stroke-width: 2.5; }
-.toast.toast-success .toast-close { color: var(--green);  }
-.toast.toast-error   .toast-close { color: var(--red);    }
-.toast.toast-warning .toast-close { color: var(--orange); }
-.toast.toast-loading .toast-close { color: var(--blue);   }
 .btn:focus-visible, .filter-btn:focus-visible, button:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); } /* Vision universal focus ring; was outline-color: var(--em-green) */
 .btn-blue:active { background: var(--blue-dark) !important; border-color: var(--blue-dark) !important; }
 .btn-blue:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); } /* DS primary hover = S70, lighter (see CTA rule) */
@@ -1126,7 +1110,7 @@ body.ai-open .toast-stack { right: calc(var(--ai-w) + 24px); }   /* toasts sit a
 .toast-title { font-weight: 500; color: var(--black-100); margin-bottom: 2px; }
 .toast-body { font-weight: 450; color: var(--black-100); }
 .toast-body a, .toast-body .toast-link { color: var(--em-green); text-decoration: none; } /* was underlined — Vision Link */
-.toast-close { margin-left: auto; cursor: pointer; color: var(--btn-success); display: flex; align-items: center; padding: 2px; flex-shrink: 0; }
+.toast-close { background: none; border: 0; margin-left: auto; cursor: pointer; color: var(--btn-success); display: flex; align-items: center; padding: 2px; flex-shrink: 0; }
 .toast-close:hover { color: var(--em-green); }
 /* was: .toast-icon circular tone badge — retired (mock has no icon). */
 
@@ -2560,6 +2544,7 @@ body.ai-full #aiWorkingGlow { display: none; }
 #invFilterPicker .fp-attr:hover { background: var(--black-3); }
 #invFilterPicker .fp-attr.active { background: var(--blue-light); color: var(--blue); border-left-color: var(--blue); font-weight: 500; }
 #invFilterPicker .fp-right { flex: 1; padding: 14px 16px; overflow: visible; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; }
+#invFilterPicker #ifpRightBody { display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }   /* Protected Data's #fpRightBody rule, which the port missed: without it the condition select and the value input touch */
 #invFilterPicker .fp-right-empty { font-size: 14px; color: var(--black-60); text-align: center; padding-top: 40px; }
 #invFilterPicker .fp-right-title { font-size: 14px; font-weight: 500; color: var(--black-100); }
 #invFilterPicker .fp-cond { position: relative; flex: none; }
@@ -2609,6 +2594,9 @@ body.ai-full #aiWorkingGlow { display: none; }
 .np-scroll { flex: 1 1 0; min-height: 0; overflow: auto; padding: 24px; background: var(--white); }
 .np-select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%231f2229' d='m2.5 4.5 3.5 3.5 3.5-3.5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; cursor: pointer; }
 .np-select:disabled { cursor: default; opacity: 1; color: var(--black-100); }
+.np-ownerbox.is-locked .np-select { background-image: none; padding-right: 44px; }   /* locked, not unavailable: the value keeps full-strength text and the DS lock glyph takes the chevron's place (the DS Text Input has a Disabled state but no locked one, so this is the disabled field with the value kept readable) */
+.np-lock-ic { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--black-60); }
+.np-sub-after { margin: 8px 0 0; }
 .np-ownerbox { position: relative; display: block; }
 .np-ownerbox > .np-avatar, .np-ownerbox > .np-wl-ic { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; display: inline-flex; }
 .np-ownerbox .np-select { padding-left: 44px; }
@@ -2621,15 +2609,15 @@ body.ai-full #aiWorkingGlow { display: none; }
 /* dialogs */
 .toast, .toast.show { pointer-events: none; }
 .np-hero-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 5px; background: #edf6e8; color: #64b331; margin-bottom: 12px; }
-.np-hero-icon .np-ic { width: 29px; height: 29px; }
+.np-hero-icon .np-ic { width: 32px; height: 32px; }
 .np-field { display: block; margin-top: 21px; }
 .np-textarea { height: 70px; padding: 12px; resize: vertical; display: block; }
-.np-avatar { width: 20px; height: 20px; color: var(--white); border-radius: 50%; font-size: 9px; font-weight: 600; display: inline-grid; place-items: center; flex: none; }
+.np-avatar { width: 20px; height: 20px; color: var(--white); border-radius: 50%; font-size: 9px; font-weight: 500; line-height: 20px; letter-spacing: 0; text-align: center; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; flex: none; }   /* line-height = box height, flex-centered: the inherited 22px line height pushed the initials down and left */
 .np-search-ic { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); pointer-events: none; display: inline-flex; color: var(--black-100); }
 .np-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
 .np-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 27px; border-radius: 16px; background: #f4fbf7; color: #00844b; padding: 2px 6px 2px 3px; font-family: inherit; font-size: 14px; font-weight: 600; border: 0; }
 .np-chip button { display: grid; place-items: center; padding: 0; line-height: 1; border: 0; background: none; cursor: pointer; }
-.np-chip button .np-ic { border-radius: 100%; color: var(--white); background: var(--em-green); width: 14px; height: 14px; padding: 2px; }
+.np-chip button .np-ic { border-radius: 100%; color: var(--white); background: var(--em-green); width: 16px; height: 16px; padding: 1px; }
 .np-chip.np-more { padding: 2px 9px; cursor: pointer; }
 .np-activate { display: flex; align-items: center; gap: 6px; margin-top: 22px; min-height: 24px; font-size: 15px; }
 .np-activate input { accent-color: var(--em-green); width: 16px; height: 16px; margin: 0; }
@@ -2644,7 +2632,7 @@ body.ai-full #aiWorkingGlow { display: none; }
 .np-sub { font-size: 15px; line-height: 1.45; color: var(--np-muted); margin: 7px 0 0; }
 .np-section { border-top: 1px solid var(--np-line); margin-top: 22px; padding-top: 22px; }
 .np-section .np-field { margin-top: 23px; }
-.np-ic { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; vertical-align: middle; flex: none; }
+.np-ic { width: 20px; height: 20px; fill: currentColor; stroke: none; vertical-align: middle; flex: none; }   /* DS glyphs are filled and carry their own padding in a 24px box */
 .np-btn { display: inline-flex; align-items: center; min-height: 35px; background: var(--white); border: 1px solid var(--np-stroke); border-radius: 4px; padding: 6px 14px; gap: 7px; justify-content: center; line-height: 1.25; white-space: nowrap; font-family: inherit; font-size: 15px; font-weight: 450; color: var(--black-100); cursor: pointer; }
 .np-btn:hover:not(:disabled), .np-soft-btn:hover { background: var(--np-hover); }
 .np-btn:disabled { cursor: default; opacity: .38; }
@@ -2654,12 +2642,12 @@ body.ai-full #aiWorkingGlow { display: none; }
 .np-req { color: var(--np-req); margin-left: 2px; }
 .np-block { margin-top: 27px; }
 .np-block-t { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; color: var(--np-muted); margin-bottom: 8px; }
-.np-block-t .np-ic { width: 14px; height: 14px; }
+.np-block-t .np-ic { width: 16px; height: 16px; }
 .np-info { display: inline-flex; }
 .np-metrics { border: 1px solid var(--np-line); border-radius: 4px; min-height: 50px; display: flex; align-items: center; gap: 22px; padding: 7px 11px; flex-wrap: wrap; }
 .np-metric { display: inline-flex; align-items: center; gap: 7px; font-size: 15px; font-weight: 580; }
 .np-metric-ic { width: 23px; height: 23px; display: grid; place-items: center; border-radius: 4px; }
-.np-metric-ic .np-ic { width: 15px; height: 15px; }
+.np-metric-ic .np-ic { width: 18px; height: 18px; }
 .np-purple { background: var(--np-purple-bg); color: var(--np-purple); }
 .np-orange { background: var(--np-orange-bg); color: var(--np-orange); }
 .np-bar { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -2679,12 +2667,13 @@ body.ai-full #aiWorkingGlow { display: none; }
 .np-action-list { margin-top: 23px; border: 1px solid var(--np-line); border-radius: 4px; }
 .np-add-action { padding: 7px; }
 .np-add-action .np-label { margin: 0 0 4px; }
+.is-inert { pointer-events: none; }   /* shown as designed, not wired in this prototype */
 .np-soft-btn { display: inline-flex; align-items: center; gap: 7px; font-family: inherit; font-size: 14px; font-weight: 550; padding: 3px; background: transparent; border: 0; color: var(--black-100); cursor: pointer; }
 .np-add-action .np-soft-btn { padding: 0; }
 .np-add-icon { display: grid; place-items: center; color: var(--em-green); background: var(--np-add-bg); border: 1px solid var(--np-add-line); border-radius: 3px; width: 28px; height: 28px; }
 .np-action-row { display: flex; align-items: center; gap: 8px; min-height: 62px; padding: 8px 10px; border-top: 1px solid var(--np-line); }
 .np-mini { display: grid; place-items: center; background: var(--np-prop); border-radius: 4px; width: 23px; height: 23px; }
-.np-mini .np-ic { width: 14px; height: 14px; }
+.np-mini .np-ic { width: 18px; height: 18px; }
 .np-action-text { flex: 1; font-size: 14px; font-weight: 600; }
 .np-action-v { display: block; color: var(--np-muted); margin-top: 2px; font-weight: 400; font-size: 15px; }
 .np-action-buttons { display: inline-flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: flex-end; }
@@ -2697,15 +2686,17 @@ body.ai-full #aiWorkingGlow { display: none; }
 .np-square { padding: 0; width: 35px; }
 .np-entry-modes { display: inline-flex; gap: 6px; }
 .np-entry-modes .np-btn { font-size: 13px; padding: 5px 9px; min-height: 32px; }
-/* the toast sits top-right, over the policy page's Save and Cancel; it has nothing to click, so clicks pass through it (hidden or shown) */
-.toast, .toast.show { pointer-events: none; }
+/* the toast sits top-right, over the policy page's Save and Cancel: the card lets clicks through, only its link and close button are live */
+.toast, .toast.show { pointer-events: none; } .toast .toast-close, .toast .toast-link { pointer-events: auto; }
+.toast-act { margin-top: 4px; } .toast-link { display: inline-flex; align-items: center; gap: 4px; color: var(--em-green); font-weight: 500; text-decoration: none; cursor: pointer; } .toast-link:hover { text-decoration: underline; } .toast-link svg { width: 16px; height: 16px; }
+.toast-close svg { width: 20px; height: 20px; display: block; }
 /* ── Scope dialogs and the small dialogs: the prototype's own (px values, colors and structure as given) ── */
 dialog.np-dlg { --np-dlg-line: #b8bbbe; --np-line: #e4e5e7; --np-stroke: #cfd1d4; --np-muted: #5b5e66; --np-label: #555962; --np-pale: #f2faff; --np-cyan: #008ab8; --np-prop: #f7f7f8; --np-token-line: #e7e8ea; --np-hover: #f5f7f6; --np-field: #f5f6f7; --np-plus-bg: #f3faf5; --np-plus: #00854b; --np-plus-line: #8cd695; --np-hint: #fff7e6; color: inherit; background: var(--white); padding: 0; margin: auto; inset: 0; border: 1px solid var(--np-dlg-line); border-radius: 7px; max-height: 95dvh; max-width: 97vw; box-shadow: 0 11px 30px rgba(28, 37, 51, .31); overflow: auto; font-family: inherit; font-size: 15px; }
 dialog.np-dlg::backdrop { background: rgb(232 235 239 / 84%); }
 dialog.np-explorer::backdrop { background: rgb(27 31 37 / 64%); }
 dialog.np-simple { width: min(780px, 96vw); }
 dialog.np-explorer { width: min(1440px, 97vw); height: min(1020px, 96dvh); max-height: 96dvh; }
-dialog.np-aux { width: auto; }
+dialog.np-aux { width: fit-content; max-width: 96vw; }   /* auto would stretch a fixed, inset-0 dialog to the full window */
 dialog.np-dlg select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%23242932' d='m2.5 4.5 3.5 3.5 3.5-3.5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 11px center; padding-right: 30px !important; font: inherit; color: inherit; }
 dialog.np-dlg button, dialog.np-dlg input, dialog.np-dlg select { font-family: inherit; }
 dialog.np-dlg button:focus-visible, dialog.np-dlg input:focus-visible, dialog.np-dlg select:focus-visible { outline: 2px solid #008e60; outline-offset: 2px; }
@@ -2744,7 +2735,7 @@ dialog.np-dlg button:focus-visible, dialog.np-dlg input:focus-visible, dialog.np
 .np-gridtable input[type=checkbox], .np-filter-row input[type=checkbox] { accent-color: var(--em-green); width: 16px; height: 16px; }
 .np-check-pair { display: flex; align-items: center; gap: 0; }
 .np-check-pair button { padding: 0 2px; font-size: 12px; border: 0; background: none; cursor: pointer; display: inline-flex; }
-.np-check-pair .np-ic { width: 11px; }
+.np-check-pair .np-ic { width: 16px; height: 16px; }
 .np-empty { color: var(--np-muted); padding: 26px 12px; text-align: center; }
 .np-empty strong { display: block; color: #242830; margin-bottom: 4px; }
 .np-page-bar { display: flex; gap: 8px; justify-content: space-between; align-items: center; min-height: 44px; padding: 5px 11px; border-top: 1px solid var(--np-line); color: var(--np-muted); font-size: 13px; }
@@ -2752,7 +2743,7 @@ dialog.np-dlg button:focus-visible, dialog.np-dlg input:focus-visible, dialog.np
 .np-pg { padding: 3px 6px; min-width: 24px; height: 25px; color: inherit; border: 1px solid transparent; border-radius: 3px; background: none; cursor: pointer; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
 .np-pg:disabled { cursor: default; opacity: .38; }
 .np-pg.active { color: var(--em-green); border-color: #8acf9c; }
-.np-pg .np-ic { height: 13px; width: 13px; }
+.np-pg .np-ic { height: 16px; width: 16px; }
 .np-sel-status { text-align: right; font-size: 13px; color: var(--np-muted); padding-top: 6px; }
 .np-simple-footer { display: flex; gap: 8px; margin-top: 22px; }
 .np-simple-footer .primary { flex: 1; }
@@ -2786,7 +2777,7 @@ dialog.np-dlg button:focus-visible, dialog.np-dlg input:focus-visible, dialog.np
 .np-entities { border-right: 1px solid var(--np-line); overflow: auto; }
 .np-entities-title { padding: 10px 12px; border-bottom: 1px solid var(--np-line); }
 .np-entities-title small { display: block; color: var(--np-muted); font-size: 14px; margin-top: 4px; }
-.np-entities-title small .np-ic { width: 13px; height: 13px; }
+.np-entities-title small .np-ic { width: 16px; height: 16px; }
 .np-entity-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 9px 12px; min-height: 44px; text-align: left; border: 0; border-left: 2px solid transparent; background: none; font: inherit; font-size: 15px; cursor: pointer; }
 .np-entity-item.active { background: #f5fbf8; border-color: var(--em-green); color: var(--em-green); font-weight: 600; }
 .np-dot { width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--em-green); box-sizing: border-box; }
@@ -2813,6 +2804,28 @@ dialog.np-dlg button:focus-visible, dialog.np-dlg input:focus-visible, dialog.np
 .np-aux-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .np-pick-option { display: flex; gap: 7px; align-items: center; text-align: left; border: 1px solid var(--np-line); border-radius: 3px; padding: 9px; background: none; font: inherit; font-size: 15px; cursor: pointer; }
 .np-pick-option:hover { background: #f4f9f6; }
+</style>
+<style id="inv-bulk-select-css">
+/* active filters: the scope rule's token box (property / operator / values) with a kebab, as in prod */
+.fb-active { --fb-line: #e7e8ea; --fb-prop: #f7f7f8; --fb-pale: #f2faff; --fb-cyan: #008ab8; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; min-width: 0; }
+.fb-expr { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 3px; min-width: 0; padding: 3px; min-height: 36px; border: 1px solid var(--fb-line); border-radius: 4px; background: var(--white); font-family: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); text-align: left; cursor: pointer; }
+.fb-expr:hover { border-color: var(--black-30); }
+.fb-prop, .fb-word, .fb-val { display: inline-block; padding: 3px 8px; overflow-wrap: anywhere; }
+.fb-prop { background: var(--fb-prop); font-weight: 700; } .fb-word { padding-left: 4px; padding-right: 4px; font-weight: 450; }
+.fb-val { background: var(--fb-pale); color: var(--fb-cyan); font-weight: 700; }
+.fb-kebab { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--black-100); cursor: pointer; }
+.fb-kebab:hover { background: var(--black-5); } .fb-kebab svg { width: 20px; height: 20px; }
+/* no native blue controls anywhere on this page: every checkbox and radio is DS Green/S80 (the picker's value rows and any other unstyled input had fallen back to the browser's blue) */
+input[type="checkbox"], input[type="radio"] { accent-color: var(--em-green); }
+#invFilterPicker .fp-checkbox-row input[type="checkbox"] { width: 16px; height: 16px; margin: 0; flex: none; cursor: pointer; }
+/* the caret beside the header checkbox and its menu: Protected Data's .dx-bulk-caret / .dx-bm / .dx-mi, same values */
+#inv-table.inv-bulk th.cb-col { width: 76px; white-space: nowrap; } #inv-table.inv-bulk th.cb-col > *, .pol-floating-thead th.cb-col > * { vertical-align: middle; }
+.inv-bulk-caret { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: var(--black-5); color: var(--black-100); cursor: pointer; }
+.inv-bulk-caret:hover { background: var(--black-8); } .inv-bulk-caret svg { width: 20px; height: 20px; }
+.inv-bm { position: fixed; z-index: 3200; min-width: 260px; max-width: 360px; padding: 4px 0; background: var(--white); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 8px 24px rgba(31,34,41,.16); }
+.inv-mi { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 10px 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); cursor: pointer; }
+.inv-mi:hover:not(:disabled) { background: var(--black-5); } .inv-mi:disabled { color: var(--black-30); cursor: default; }
+.inv-md { height: 1px; margin: 4px 0; background: var(--border-light); }
 </style>
 </head>
 <body>
@@ -3079,9 +3092,9 @@ dialog.np-dlg button:focus-visible, dialog.np-dlg input:focus-visible, dialog.np
 <dialog id="npScopeDlg" class="np-dlg" aria-labelledby="npScopeT"><div id="npScopeBody"></div></dialog>
 <dialog id="npAux" class="np-dlg np-aux" aria-label="Policy"></dialog>
 
-<div class="toast" id="toast" role="status"><div class="toast-content"><div class="toast-title" id="toastTitle"></div><div class="toast-body" id="toastBody"></div></div></div>
+<div class="toast-stack" id="toast-stack" role="status" aria-live="polite"></div>
 
-<script src="securiti-icons-data.js?v=20261112b"></script>
+<script src="securiti-icons-data.js?v=20261202a"></script>
 <script>
 /* ═══ VIRO LEFT NAV controller (2026-07-13) — rail stack, hover flyout
    cards, App Launcher panel. Icons = real Figma assets (VIRO file). ═══ */
@@ -3568,6 +3581,7 @@ var VN_ITEMS = [
       }
       cloneTable.innerHTML = '<thead>' + origThead.innerHTML + '</thead>';
       if (typeof _prioSyncSelAll === 'function') _prioSyncSelAll(cloneTable);
+      if (typeof invSyncHeadClone === 'function') invSyncHeadClone(cloneTable);
       var card = document.querySelector('.pol-card');
       if (card) cloneTable.className = 'data-table' + (card.classList.contains('prio-mode') ? ' prio-mode' : '');
       cloneTable.style.borderCollapse = getComputedStyle(table).borderCollapse;
@@ -3777,13 +3791,13 @@ function renderInvTable() {
   var ent = _entity(), rows = _filtered(), total = rows.length, pages = Math.max(1, Math.ceil(total / inv.size)), sel = invSelectable(ent);
   if (inv.page > pages) inv.page = pages;
   var start = (inv.page - 1) * inv.size, slice = rows.slice(start, start + inv.size);
-  document.getElementById('invStatVal').textContent = String(ent.rows.length);
+  document.getElementById('invStatVal').textContent = String(total);   // the KPI counts what the filters and search leave, the nav badge keeps the entity's total
   ['invEntityTitle', 'invEntityDesc'].forEach(function (i) { document.getElementById(i).textContent = ent.title; });
   document.getElementById('invStatLbl').textContent = ent.title + ' Count';
   document.querySelector('#invSearchBox input').placeholder = ent.search;
-  document.getElementById('inv-table').classList.toggle('has-3act', ent.kind !== 'gws');
+  document.getElementById('inv-table').classList.toggle('has-3act', ent.kind !== 'gws'); document.getElementById('inv-table').classList.toggle('inv-bulk', sel);
   var onPage = slice.filter(function (r) { return inv.sel[invKey(r)]; }).length;
-  document.getElementById('inv-thead-row').innerHTML = (sel ? '<th class="cb-col"><input type="checkbox" class="inv-cb" id="invSelAll" aria-label="Select all on this page" ' + (slice.length && onPage === slice.length ? 'checked' : '') + ' onchange="invToggleAll(this.checked)"></th>' : '') + ent.cols.map(function (c) {
+  document.getElementById('inv-thead-row').innerHTML = (sel ? '<th class="cb-col"><input type="checkbox" class="inv-cb" id="invSelAll" aria-label="Select all on this page" ' + (slice.length && onPage === slice.length ? 'checked' : '') + ' onchange="invToggleAll(this.checked)"><button type="button" class="inv-bulk-caret" aria-label="Selection options" aria-haspopup="menu" data-plv-tip="More" onclick="event.stopPropagation();invBulkMenu(this)">' + (_dsStoreIconSvg('keyboard-arrow-down-outlined', 20) || '') + '</button></th>' : '') + ent.cols.map(function (c) {
     var active = inv.sort.key === c.k;
     return '<th class="sort-th' + (active ? ' sort-active' : '') + '" data-sortkey="' + c.k + '" onclick="invSetSort(\'' + c.k + '\')">' + esc(c.l) + (c.tip ? '<span class="atp-info th-info" tabindex="0" aria-label="About ' + esc(c.l) + '" data-plv-tip="' + esc(c.tip) + '" onclick="event.stopPropagation()">' + (_dsStoreIconSvg('info-outlined', 16) || '') + '</span>' : '') + sortArrowSvg(active ? inv.sort.dir : 'asc') + '</th>';
   }).join('') + '<th class="col-toggle-th plv-col-actions"><button type="button" class="col-toggle-btn is-disabled" disabled aria-disabled="true" data-plv-tip="Not part of this prototype" aria-label="Column visibility">' + COL_ICON + '</button></th>';
@@ -4197,10 +4211,17 @@ function openLadder(id) {
 }
 function ladAdd(id) { closeLadder(); openAtp(id); }
 function closeLadder() { document.getElementById('ladBackdrop').classList.remove('open'); document.getElementById('ladDrawer').classList.remove('open'); }
-function showToast(title, body) {
-  var t = document.getElementById('toast'); document.getElementById('toastTitle').textContent = title; document.getElementById('toastBody').textContent = body || '';
-  t.className = 'toast toast-success show'; clearTimeout(showToast._t); showToast._t = setTimeout(function () { t.classList.remove('show'); }, 5000);
+function showToast(title, body, opts) {
+  opts = opts || {};
+  var stack = document.getElementById('toast-stack'); if (!stack) return;
+  var t = document.createElement('div'); t.className = 'toast toast-success';
+  var act = opts.action ? '<div class="toast-act"><a class="toast-link" href="' + opts.action.href + '" target="_blank" rel="noopener">' + esc(opts.action.label) + (_dsStoreIconSvg('open-in-new-outlined', 16) || '') + '</a></div>' : '';
+  t.innerHTML = '<div class="toast-content"><div class="toast-title">' + esc(title) + '</div>' + (body ? '<div class="toast-body">' + esc(body) + '</div>' : '') + act + '</div>'
+    + '<button type="button" class="toast-close" aria-label="Dismiss" onclick="dismissToast(this.parentElement)">' + (_dsStoreIconSvg('close-outlined', 20) || '') + '</button>';
+  stack.appendChild(t); requestAnimationFrame(function () { t.classList.add('show'); });
+  setTimeout(function () { dismissToast(t); }, opts.action ? 9000 : 5000);   // a toast with a link stays long enough to reach it
 }
+function dismissToast(t) { if (!t || !t.parentElement) return; t.classList.remove('show'); setTimeout(function () { if (t.parentElement) t.parentElement.removeChild(t); }, 250); }
 
 /* ══ CREATE POLICY FROM INVENTORY (PM 2026-12-02) ═══════════════════════════════════════════════════════════════════════
    Policies are no longer built by adding one object at a time to an existing policy. The user selects restorable objects, the bar offers "Create policy", and the new policy's scope is taken from
@@ -4248,22 +4269,33 @@ function invFilterText(f) {
 }
 var ifp = null;
 function invFilterHost() { return { get: function () { return inv.filters; }, set: function (f) { inv.filters = f; }, attrs: function () { return invAttrs(); }, rows: function () { return _entity().rows; }, done: function () { inv.page = 1; renderInvFilterBar(); renderInvTable(); } }; }
+var _fbCtx = null;   // the bar the open kebab menu belongs to
 function invRenderBarChips(bar, host, opts) {
   opts = opts || {};
   var filters = host.get();
-  bar.querySelectorAll('.filter-chip, .filter-clear').forEach(function (e) { e.remove(); });
+  bar.querySelectorAll('.filter-chip, .filter-clear, .fb-active').forEach(function (e) { e.remove(); });
   var ph = bar.querySelector('.filter-placeholder'); if (ph) ph.style.display = filters.length ? 'none' : '';
+  /* an active filter reads like the scope rule and like prod: property, operator, value(s) in one box, with a kebab for Edit / Remove */
   filters.forEach(function (f, idx) {
-    var label = invAttrLabel(f.attr), chip = document.createElement('span'); chip.className = 'filter-chip';
-    chip.innerHTML = '<button class="fchip-main" type="button" aria-label="Edit ' + esc(label) + ' filter"><span class="fchip-attr">' + esc(label) + ':</span><span class="fchip-attr" style="font-weight:400">' + esc(invFilterText(f)) + '</span></button><button class="fchip-x" type="button" aria-label="Remove ' + esc(label) + ' filter">&#10005;</button>';
-    chip.querySelector('.fchip-main').onclick = function () { ifpOpen(host, chip, f.attr, opts); };
-    chip.querySelector('.fchip-x').onclick = function () { var a = host.get().slice(); a.splice(idx, 1); host.set(a); host.done(); };
-    bar.appendChild(chip);
+    var label = invAttrLabel(f.attr), vals = f.values || [], el = document.createElement('span'); el.className = 'fb-active';
+    el.innerHTML = '<button type="button" class="fb-expr" aria-label="Edit ' + esc(label) + ' filter"><span class="fb-prop">' + esc(label) + '</span><span class="fb-word">' + esc(ifpCond(f.cond).label) + '</span>' + '<span class="fb-val">' + esc(ifpCond(f.cond).type === 'text' ? (vals[0] || '') : vals.join(', ')) + '</span>'   /* two or more values share one token, comma separated, as in prod */ + '</button>'
+      + '<button type="button" class="fb-kebab" aria-label="Filter options for ' + esc(label) + '" aria-haspopup="menu">' + (_dsStoreIconSvg('more-vert-outlined', 20) || '') + '</button>';
+    el.querySelector('.fb-expr').onclick = function () { ifpOpen(host, el, f.attr, opts); };
+    el.querySelector('.fb-kebab').onclick = function (e) {
+      e.stopPropagation(); _fbCtx = { host: host, idx: idx, el: el, attr: f.attr, opts: opts };
+      npPopup(el.querySelector('.fb-kebab'), '<button type="button" onclick="invFbMenu(\'edit\')">' + npIc('edit') + 'Edit filter</button><button type="button" onclick="invFbMenu(\'remove\')">' + npIc('bin') + 'Remove filter</button>');
+    };
+    bar.appendChild(el);
   });
   if (filters.length) {
     var clr = document.createElement('button'); clr.className = 'plv-btn plv-btn-secondary filter-clear'; clr.type = 'button'; clr.style.cssText = 'margin-left:auto;height:28px;padding:0 12px;font-size:14px';
     clr.textContent = 'Clear all'; clr.onclick = function () { host.set([]); host.done(); }; bar.appendChild(clr);
   }
+}
+function invFbMenu(what) {
+  var c = _fbCtx; npClosePopup(); if (!c) return;
+  if (what === 'edit') ifpOpen(c.host, c.el, c.attr, c.opts);
+  else { var a = c.host.get().slice(); a.splice(c.idx, 1); c.host.set(a); c.host.done(); }
 }
 function renderInvFilterBar() {
   var bar = document.getElementById('filterBar-inv'), add = bar.querySelector('.filter-add');
@@ -4338,9 +4370,47 @@ function ifpApply() {
 inv.sel = {}; inv.filters = [];
 function invSelectable(ent) { return ent.kind === 'gh' || ent.kind === 'sla'; }
 function invSelIds() { return Object.keys(inv.sel).filter(function (k) { return inv.sel[k]; }); }
-function invToggleRow(id, on) { if (on) inv.sel[id] = true; else delete inv.sel[id]; renderInvTable(); }
-function invToggleAll(on) { var rows = _filtered(), start = (inv.page - 1) * inv.size; rows.slice(start, start + inv.size).forEach(function (r) { var k = invKey(r); if (on) inv.sel[k] = true; else delete inv.sel[k]; }); renderInvTable(); }
-function invClearSel() { inv.sel = {}; renderInvTable(); }
+function invToggleRow(id, on) { if (on) inv.sel[id] = true; else delete inv.sel[id]; inv.allUntil = 0; renderInvTable(); }
+/* header checkbox: this page only (rows on other pages keep their state), as on Protected Data */
+function invToggleAll(on) { var rows = _filtered(), start = (inv.page - 1) * inv.size; rows.slice(start, start + inv.size).forEach(function (r) { var k = invKey(r); if (on) inv.sel[k] = true; else delete inv.sel[k]; }); inv.allUntil = 0; renderInvTable(); }
+function invClearSel() { inv.sel = {}; inv.allUntil = 0; renderInvTable(); }
+/* the caret beside the header checkbox: Select all across all pages / on this page / Select none (Protected Data's menu, same wording and states) */
+function invBulk(what) {
+  invCloseBulk();
+  if (what === 'page') { invToggleAll(true); return; }
+  if (what === 'none') { invClearSel(); return; }
+  var rows = _filtered(); rows.forEach(function (r) { inv.sel[invKey(r)] = true; });
+  var beyond = rows.length > inv.size;   // a single page has nothing to announce
+  inv.allUntil = beyond ? Date.now() + 4000 : 0;
+  if (inv._allTimer) clearTimeout(inv._allTimer);
+  if (beyond) inv._allTimer = setTimeout(function () { inv._allTimer = null; inv.allUntil = 0; renderInvBar(); }, 4100);
+  renderInvTable();
+}
+var _invBulkAnchor = null;
+function invLiveCaret() { var fl = document.querySelector('.pol-floating-thead'), pinned = fl && fl.style.display === 'block'; return (pinned ? fl : document.getElementById('inv-table')).querySelector('.inv-bulk-caret') || _invBulkAnchor; }
+function invPlaceBulk() {
+  var m = document.getElementById('invBulkMenu'); if (!m) return;
+  var a = invLiveCaret(); if (!a || !document.body.contains(a)) { invCloseBulk(); return; }
+  var r = a.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) { invCloseBulk(); return; }
+  var left = Math.min(Math.max(8, r.left), window.innerWidth - m.offsetWidth - 8), below = r.bottom + 4;
+  var top = (below + m.offsetHeight > window.innerHeight - 8 && r.top - 4 - m.offsetHeight > 8) ? r.top - 4 - m.offsetHeight : below;
+  m.style.left = left + 'px'; m.style.top = top + 'px';
+}
+function invCloseBulk() { var m = document.getElementById('invBulkMenu'); if (m) m.remove(); _invBulkAnchor = null; document.removeEventListener('click', invBulkOutside, true); document.removeEventListener('keydown', invBulkEsc, true); window.removeEventListener('scroll', invPlaceBulk, true); window.removeEventListener('resize', invPlaceBulk); }
+function invBulkOutside(e) { if (!e.target.closest('#invBulkMenu') && !e.target.closest('.inv-bulk-caret')) invCloseBulk(); }
+function invBulkEsc(e) { if (e.key === 'Escape') invCloseBulk(); }
+function invBulkMenu(btn) {
+  var open = !!document.getElementById('invBulkMenu'); invCloseBulk(); if (open) return;
+  var nSel = invSelIds().length;
+  var item = function (w, label, dis) { return '<button type="button" class="inv-mi"' + (dis ? ' disabled' : '') + ' onclick="invBulk(\'' + w + '\')"><span>' + label + '</span></button>'; };
+  var m = document.createElement('div'); m.id = 'invBulkMenu'; m.className = 'inv-bm'; m.setAttribute('role', 'menu');
+  m.innerHTML = item('all', 'Select all across all pages') + item('page', 'Select all on this page') + '<div class="inv-md"></div>' + item('none', 'Select none', !nSel);
+  document.body.appendChild(m); _invBulkAnchor = btn; invPlaceBulk();
+  window.addEventListener('scroll', invPlaceBulk, true); window.addEventListener('resize', invPlaceBulk);
+  setTimeout(function () { document.addEventListener('click', invBulkOutside, true); document.addEventListener('keydown', invBulkEsc, true); }, 0);
+}
+/* the pinned header is a clone of the real one: copy the master checkbox state (checked / partly selected) onto it */
+function invSyncHeadClone(t) { var o = document.getElementById('invSelAll'), c = t.querySelector('.inv-cb'); if (o && c) { c.checked = o.checked; c.indeterminate = o.indeterminate; } }
 /* the reason creation is unavailable, or '' */
 function invCreateBlock(ent) {
   if (!ent.restorable) return ent.title + ' can’t be restored, so a policy can’t be created for them.';
@@ -4358,24 +4428,24 @@ function renderInvBar() {
   var ids = invSelIds(), n = ids.length, block = invCreateBlock(ent), ok = n > 0 && !block;
   bar.className = 'top-action-bar' + (n ? ' visible' : '');
   var center = block ? '<span class="' + (n ? 'tab-left-text ' : 'tab-resting ') + 'inv-bar-block">' + (_dsStoreIconSvg('info-outlined', 16) || '') + esc(block) + '</span>'   // the reason shows even before anything is selected, so the disabled button is never a mystery
-    : !n ? '<span class="tab-resting">Select one or more objects to create a policy</span>' : '<span class="tab-left-text">' + invScopeLine(ent, n) + '</span>';
+    : !n ? '<span class="tab-resting">Select one or more objects to create a policy</span>' : (inv.allUntil && Date.now() < inv.allUntil && n === _filtered().length ? '<span class="tab-left-text"><strong>All ' + n + ' items</strong> across every page are selected.</span>' : '<span class="tab-left-text">' + invScopeLine(ent, n) + '</span>');
   var btn = '<button type="button" class="tab-right-primary" ' + (ok ? 'onclick="openNewPolicy()"' : 'disabled aria-disabled="true"') + '>' + (_dsStoreIconSvg('shield-plain-outlined', 16) || '') + 'Create policy</button>';
-  bar.innerHTML = '<div class="tab-center">' + center + '</div><div class="tab-right">' + (n ? '<span class="tab-sel-chip">' + n + ' selected<button class="tsc-x" type="button" aria-label="Clear selection" onclick="invClearSel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>' : '') + (block ? '<span data-plv-tip="' + esc(block) + '">' + btn + '</span>' : btn) + '</div>';
+  bar.innerHTML = '<div class="tab-center">' + center + '</div><div class="tab-right">' + (!n ? '<span class="tab-none-chip">None Selected</span>' : '') + (n ? '<span class="tab-sel-chip">' + n + ' selected<button class="tsc-x" type="button" aria-label="Clear selection" onclick="invClearSel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>' : '') + (block ? '<span data-plv-tip="' + esc(block) + '">' + btn + '</span>' : btn) + '</div>';
 }
 
 /* ── single object: the row's shield creates a new policy for that object (adding to an existing policy is no longer offered from Inventory; openAtp and its page are kept, unreferenced) ── */
 
 /* ══ THE NEW POLICY PAGE (full-page overlay): the policy detail page of the Policy Scope prototype, in the house design ══ */
-var NP_PEOPLE = ['Hussain Ali Z.', 'Rehan Jalil', 'Awais Azhar', 'Jonathan Cash', 'Maria Chen', 'Oliver Hart', 'Priya Shah', 'Sam Rivera'];
+var NP_PEOPLE = ['Darren Lasso', 'Rehan Jalil', 'Awais Azhar', 'Jonathan Cash', 'Maria Chen', 'Oliver Hart', 'Priya Shah', 'Sam Rivera'];
 var NP_ACTIONS = {
   sla: { label: 'SLA Domain', icon: 'policy', req: true, choices: function () { return SLA_ROWS.slice(0, 5).map(function (r) { return r.name; }); } },
   storage: { label: 'Storage Profile', icon: 'store', req: true, choices: function () { return ['Gold - SaaS', 'Silver - SaaS', 'Archive - SaaS']; } },
-  email: { label: 'Send Email Notifications', icon: 'bell', req: false, choices: function () { return ['Hussain Ali Z. and Jonathan Cash', 'Policy owner', 'All co-owners']; } }
+  email: { label: 'Send Email Notifications', icon: 'bell', req: false, choices: function () { return ['Darren Lasso and Jonathan Cash', 'Policy owner', 'All co-owners']; } }
 };
 var NP = null, NP_N = 0;
 function npClone(v) { return JSON.parse(JSON.stringify(v)); }
 var NP_COLORS = ['#3976fe', '#77af42', '#8bb72b', '#ff7924', '#6f76c3', '#468ba3', '#8b6c95', '#7f8669'];   // the prototype's avatar palette, in the order of NP_PEOPLE
-function npInitials(n) { return n === 'Hussain Ali Z.' ? 'HZ' : n.split(' ').map(function (s) { return s[0]; }).slice(0, 2).join(''); }
+function npInitials(n) { return n.split(' ').map(function (s) { return s[0]; }).slice(0, 2).join(''); }
 function npAvatar(n) { var i = NP_PEOPLE.indexOf(n); return '<span class="np-avatar" style="background:' + (NP_COLORS[i] || '#627e92') + '" aria-hidden="true">' + esc(npInitials(n)) + '</span>'; }
 /* the objects a rule matches (repositories only in this inventory) */
 function npBaseRows() { return GH_OBJECTS.map(function (o, i) { return Object.assign({}, ghProps(o, i), { o: o }); }); }
@@ -4387,14 +4457,16 @@ function openNewPolicy(ids) {
   var rule;
   if (single || !inv.filters.length) rule = { id: 'r1', kind: 'simple', ids: single || invSelIds() };
   else rule = { id: 'r1', kind: 'advanced', conditions: npClone(inv.filters) };
-  NP = { expandedOwners: false, errors: {}, draft: { title: '', description: '', owner: 'Hussain Ali Z.', owners: [], active: true, actions: { sla: 'Gold - SaaS', storage: 'Gold - SaaS', email: 'Hussain Ali Z. and Jonathan Cash' }, retry: 3, rules: [rule] }, from: single ? 'single' : (inv.filters.length ? 'filters' : 'ids') };
+  NP = { expandedOwners: false, errors: {}, draft: { title: '', description: '', owner: 'Darren Lasso', owners: [], active: true, actions: { sla: 'Gold - SaaS', storage: 'Gold - SaaS', email: 'Darren Lasso and Jonathan Cash' }, retry: 3, rules: [rule] }, from: single ? 'single' : (inv.filters.length ? 'filters' : 'ids') };
   npRender(); document.getElementById('npPage').classList.add('open');
 }
 function closeNewPolicy() { document.getElementById('npPage').classList.remove('open'); document.getElementById('npBody').innerHTML = ''; NP = null; ifpClose(); }
 function npCancel() { if (!NP) return; npAux('Discard this policy?', '<p>The policy hasn’t been saved. Close the page and discard it?</p>', 'Discard policy', function () { closeNewPolicy(); }); }
 /* Scope and Actions icons: copied from the attached policy-scope-prototype (its `shapes`); the DS icon store has no eye, trash, bell, server or branch glyph */
-var NP_SHAPES = {"plus":"<path d=\"M12 5v14M5 12h14\"/>","eye":"<path d=\"M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","settings":"<path d=\"m9 3-1 3-3 1 .4 3-2 2 2 2-.4 3 3 1 1 3h5l1-3 3-1-.4-3 2-2-2-2 .4-3-3-1-1-3z\"/><circle cx=\"11.5\" cy=\"12\" r=\"3\"/>","bin":"<path d=\"M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7\"/>","info":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 11v5m0-9v.5\"/>","list":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"m6 9 1 1 2-3m3 2h5m-11 6 1 1 2-3m3 2h5\"/>","branch":"<circle cx=\"6\" cy=\"6\" r=\"2.5\"/><circle cx=\"18\" cy=\"6\" r=\"2.5\"/><circle cx=\"6\" cy=\"18\" r=\"2.5\"/><path d=\"M6 8.5v7M8 16c6-1 10-3 10-7.5\"/>","corner":"<path d=\"M5 4v11h13m-4-4 4 4-4 4\"/>","close":"<path d=\"m6 6 12 12M18 6 6 18\"/>","policy":"<path d=\"M12 2.8 20 6v6.2c0 4.3-4.3 7.6-8 9-3.7-1.4-8-4.7-8-9V6z\"/><path d=\"m8.5 11.7 2.3 2.2 4.8-5\"/>","store":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"7\" rx=\"2\"/><rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M6 7.5h.1M6 16.5h.1\"/>","bell":"<path d=\"M5 16h14l-2-3V9a5 5 0 0 0-10 0v4zM10 19a2 2 0 0 0 4 0\"/>","code":"<path d=\"m8 8-4 4 4 4m8-8 4 4-4 4\"/>","org":"<path d=\"M3 21h18M5 21V5l10-2v18m0-13h4v13M8 8h1m2-1h1m-4 4h1m2-1h1m-4 4h1m2-1h1m-3 8v-4h3v4\"/>","group":"<rect x=\"8\" y=\"2\" width=\"8\" height=\"5\" rx=\"1\"/><path d=\"M12 7v5M5 16v-4h14v4\"/><rect x=\"2\" y=\"16\" width=\"6\" height=\"5\" rx=\"1\"/><rect x=\"16\" y=\"16\" width=\"6\" height=\"5\" rx=\"1\"/>","folder":"<path d=\"M3 6h6l2 2h10v11H3z\"/>","users":"<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2 20v-2a6.5 6.5 0 0 1 13 0v2M16 5a3.5 3.5 0 0 1 0 7m2 2a5 5 0 0 1 4 5\"/>","site":"<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9h18M6 6.5h.5m2 0H9M7 13h3v3H7zm6 0h5m-5 3h4\"/>","file":"<path d=\"M5 3h9l5 5v13H5zM14 3v6h5\"/>","search":"<circle cx=\"10.5\" cy=\"10.5\" r=\"6.5\"/><path d=\"m16 16 5 5\"/>","mail":"<rect x=\"2.5\" y=\"5\" width=\"19\" height=\"14\" rx=\"2\"/><path d=\"m3 6 9 7 9-7\"/>","policyForm":"<rect x=\"3\" y=\"2.5\" width=\"17\" height=\"7\" rx=\"1.5\"/><path d=\"M6 5.8h.1m3 0h.1m3 0h4M8 13H4a1 1 0 0 0-1 1v6c0 1 .5 1.5 1.5 1.5H9m-3-6v3m7-6a5 5 0 1 1-.5 7m-.5-8v4h4\"/>","left":"<path d=\"m15 5-7 7 7 7\"/>","right":"<path d=\"m9 5 7 7-7 7\"/>","down":"<path d=\"m6 9 6 6 6-6\"/>","filter":"<path d=\"M3 6h18M6 12h12m-8 6h4\"/>","play":"<path d=\"m7 4 13 8-13 8z\"/>","table":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><path d=\"M3 9h18M3 15h18M10 9v12\"/>","chart":"<path d=\"M4 19h16M6 15v-4m5 4V6m5 9V9\"/>","dots":"<circle cx=\"12\" cy=\"5\" r=\"1.4\"/><circle cx=\"12\" cy=\"12\" r=\"1.4\"/><circle cx=\"12\" cy=\"19\" r=\"1.4\"/>","help":"<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M9 9a3.1 3.1 0 0 1 6 .5c0 2-3 2.4-3 4.5m0 3v.1\"/>"};
-function npIc(n) { return '<svg class="np-ic" viewBox="0 0 24 24" aria-hidden="true">' + (NP_SHAPES[n] || '') + '</svg>'; }
+/* every glyph on the policy page is a DS icon from securiti-icons-data.js (Unified Icons); chevrons are the DS down chevron turned */
+var NP_DS = { plus: 'add-outlined', eye: 'sd-visibility', settings: 'settings-outlined', bin: 'delete-outlined', info: 'info-outlined', list: 'checklist-outlined', branch: 'workflow-outlined', close: 'close-outlined', policy: 'policy-outlined', policyForm: 'policy-outlined', store: 'storage-outlined', bell: 'notifications-outlined', code: 'repositories-outlined', org: 'organization-outlined', group: 'projects-outlined', search: 'search-outlined', down: 'keyboard-arrow-down-outlined', left: 'keyboard-arrow-down-outlined', right: 'keyboard-arrow-down-outlined', filter: 'filter-outlined', play: 'play-arrow-outlined', table: 'table-chart-outlined', chart: 'bar-chart-outlined', dots: 'more-vert-outlined', spark: 'ai-sparkle', edit: 'edit-outlined' };
+var NP_TURN = { left: 90, right: -90 };
+function npIc(n) { var svg = _dsStoreIconSvg(NP_DS[n], 24) || ''; return svg.replace('<svg ', '<svg class="np-ic"' + (NP_TURN[n] ? ' style="transform:rotate(' + NP_TURN[n] + 'deg)"' : '') + ' '); }
 function npTok(t) { return '<span class="np-token">' + esc(t) + '</span>'; }
 function npProp(t) { return '<span class="np-prop">' + esc(t) + '</span>'; }
 function npWord(t) { return '<span class="np-word">' + esc(t) + '</span>'; }
@@ -4402,7 +4474,7 @@ function npWord(t) { return '<span class="np-word">' + esc(t) + '</span>'; }
 function npTypeTokens(r) {
   var tk = [npTok('Repositories')];
   if (r.kind === 'simple') {
-    if (r.ids.length !== GH_OBJECTS.length) { tk.push(npWord('with properties'), npProp('Object ID'), npWord(r.ids.length > 1 ? 'is one of' : 'is')); r.ids.forEach(function (x) { tk.push(npTok(x)); }); }   // every value is listed, none is collapsed into "+N more"
+    tk.push(npWord('with properties'), npProp('Object ID'), npWord(r.ids.length > 1 ? 'is one of' : 'is')); r.ids.forEach(function (x) { tk.push(npTok(x)); });   // a selection is a fixed list of IDs, so every ID is listed, even when it is every repository (a bare "Repositories" would read as "all, including future ones"), and none is collapsed into "+N more"
   } else {
     r.conditions.forEach(function (c, i) {
       var vs = c.values || [];
@@ -4419,7 +4491,11 @@ function npMetrics() {
 function npOverlapAlert() {
   var cov = npCovered(), covered = cov.filter(function (x) { var e = effective(x.o, POLS); return e && !e.isDefault; }).length;
   if (!covered) return '';
-  return alertHtml('info', '<strong>' + covered + ' of these ' + cov.length + ' ' + (cov.length === 1 ? 'object' : 'objects') + (covered === 1 ? ' is' : ' are') + ' already covered by an existing policy.</strong> ' + (NP.draft.active ? 'This policy is added at priority 1, so it becomes the effective policy for ' + (covered === 1 ? 'it' : 'them') + '.' : 'This policy is added at priority 1, but it is inactive, so it doesn’t take effect until you activate it.') + ' If you have permission, you can change the priority order of policies later on the Policy page.');
+  var who = covered === 1 ? 'it' : 'them';
+  return alertHtml('info', '<strong>' + covered + ' of these ' + cov.length + ' ' + (cov.length === 1 ? 'object' : 'objects') + (covered === 1 ? ' is' : ' are') + ' already covered by an existing policy.</strong> '
+    + (NP.draft.active ? 'Nothing changes until you create this policy. It will be added at priority 1, so once it is created it becomes the effective policy for ' + who + '.'
+      : 'Nothing changes until you create and activate this policy. It will be added at priority 1, but it stays inactive, so the existing policy remains effective for ' + who + ' until you activate it.')
+    + ' If you have permission, you can change the priority order of policies later on the Policy page.');
 }
 function npRender() {
   var d = NP.draft, p = d, err = NP.errors, body = document.getElementById('npBody');
@@ -4431,9 +4507,9 @@ function npRender() {
     + '<div class="np-field"><label class="np-label" for="npOwner">Owner<span class="np-req">*</span></label><span class="np-ownerbox">' + npAvatar(p.owner) + sel('npOwner', NP_PEOPLE, p.owner, 'onchange="npDraft(\'owner\',this.value);npRender()"') + '</span></div>'
     + '<div class="np-field"><label class="np-label" for="npOwnerSearch">Co-owners</label><div class="np-search"><span class="np-search-ic">' + (_dsStoreIconSvg('search-outlined', 20) || '') + '</span><input class="form-input" id="npOwnerSearch" autocomplete="off" placeholder="Search and add" oninput="npLookupOwners()" onclick="npLookupOwners()"></div><div class="np-chips" id="npOwnerChips">' + npOwnerChips() + '</div></div>'
     + '<label class="np-activate"><input type="checkbox" ' + (p.active ? 'checked' : '') + ' onchange="npDraft(\'active\',this.checked)">Activate Policy</label>'
-    + '<section class="np-section"><h2 class="np-h2">Workload Type</h2><p class="np-sub">Select the resource for operations</p><div class="np-field"><label class="np-label" for="npWl">Workload<span class="np-req">*</span></label><span class="np-ownerbox"><span class="np-wl-ic">' + (_dsStoreIconSvg('wl-logo-github', 20) || '') + '</span><select class="form-input np-select" id="npWl" disabled><option>GitHub</option></select></span></div></section>';
+    + '<section class="np-section"><h2 class="np-h2">Workload Type</h2><p class="np-sub">Set by your selection in Inventory. The scope is made of GitHub repositories, so the workload can’t change here.</p><div class="np-field"><label class="np-label" for="npWl">Workload<span class="np-req">*</span></label><span class="np-ownerbox is-locked"><span class="np-wl-ic">' + (_dsStoreIconSvg('wl-logo-github', 20) || '') + '</span><select class="form-input np-select" id="npWl" disabled aria-describedby="npWlWhy"><option>GitHub</option></select><span class="np-lock-ic" data-plv-tip="Locked to the workload you selected in Inventory">' + (_dsStoreIconSvg('lock-outlined', 20) || '') + '</span></span><p class="np-sub np-sub-after" id="npWlWhy">To create a policy for another workload, start from that workload in Inventory or from the <a class="inv-link" href="backup-policies.html" target="_blank" rel="noopener">Policy page</a>.</p></div></section>';
   var m = npMetrics(), ruleLbl = 'Repositories';
-  var rules = d.rules.map(function (r) { return '<div class="np-rule"><div class="np-rule-expr" title="' + (r.kind === 'simple' ? 'Selected objects' : 'Dynamic query') + ' · ' + npRuleRows(r).length + ' matches">' + npTypeTokens(r) + '</div><div class="np-rule-acts"><button class="np-btn" type="button" aria-label="Edit ' + ruleLbl + ' rule" onclick="npEditRule(\'' + r.id + '\')">Edit</button><button class="np-btn np-square" type="button" aria-label="Remove ' + ruleLbl + ' rule" onclick="npRemoveRule(\'' + r.id + '\')">' + npIc('close') + '</button></div></div>'; }).join('') || '<p class="np-scope-empty">Add a scope rule to include objects in this policy.</p>';
+  var rules = d.rules.map(function (r) { return '<div class="np-rule"><div class="np-rule-expr" title="' + (r.kind === 'simple' ? 'Selected objects' : 'Dynamic query') + ' · ' + npRuleRows(r).length + ' matches">' + npTypeTokens(r) + '</div><div class="np-rule-acts"><button class="np-btn" type="button" aria-label="Edit ' + ruleLbl + ' rule" onclick="npEditRule(\'' + r.id + '\', this)">Edit</button><button class="np-btn np-square" type="button" aria-label="Remove ' + ruleLbl + ' rule" onclick="npRemoveRule(\'' + r.id + '\')">' + npIc('close') + '</button></div></div>'; }).join('') || '<p class="np-scope-empty">Add a scope rule to include objects in this policy.</p>';
   var has = d.rules.length > 0, modes = '<button class="np-btn" type="button" onclick="npStartScope(\'simple\')">' + npIc('list') + 'Simple Scope</button><button class="np-btn" type="button" onclick="npStartScope(\'advanced\')">' + npIc('branch') + 'Advanced Scope</button>';
   var scope = '<section class="np-section" id="npScope"><h2 class="np-h2">Data Scope</h2><p class="np-sub">Define which data this applies to by setting scope conditions below.</p>'
     + '<div class="np-block"><div class="np-block-t">Current Scope</div><div class="np-metrics" aria-live="polite">' + m.map(function (x) { return '<span class="np-metric"><span class="np-metric-ic np-' + x[3] + '">' + npIc(x[2]) + '</span>' + x[0].toLocaleString('en-US') + ' ' + x[1] + '</span>'; }).join('') + '</div></div>'
@@ -4442,13 +4518,13 @@ function npRender() {
     + '<div class="np-scope-toolbar"><div class="np-bar"><button class="np-btn" type="button" ' + (has ? 'disabled' : '') + ' aria-label="Add Repository rule" onclick="npStartScope(\'simple\')">' + npIc('plus') + 'Repository</button></div><div class="np-entry-modes">' + modes + '</div></div>'
     + '<div id="npRules">' + rules + '</div></div></section>';
   var a = d.actions, rows = Object.keys(NP_ACTIONS).filter(function (k) { return a[k]; }).map(function (k) {
-    var def = NP_ACTIONS[k], soft = function (label, icon, fn) { return '<button class="np-soft-btn" type="button" onclick="' + fn + '(\'' + k + '\')">' + npIc(icon) + label + '</button>'; };
-    return '<div class="np-action-row"><span class="np-mini">' + npIc(def.icon) + '</span><div class="np-action-text">' + def.label + (k === 'email' ? '' : '<span class="np-req">*</span>') + '<span class="np-action-v">' + (k === 'email' && a[k] === def.choices()[0] ? 'Notify Users · Hussain Ali Z. <u>+1 more</u>' : esc(a[k])) + '</span></div><div class="np-action-buttons">'
+    var def = NP_ACTIONS[k], soft = function (label, icon, fn) { return '<button class="np-soft-btn is-inert" type="button" tabindex="-1" aria-disabled="true">' + npIc(icon) + label + '</button>'; };
+    return '<div class="np-action-row"><span class="np-mini">' + npIc(def.icon) + '</span><div class="np-action-text">' + def.label + (k === 'email' ? '' : '<span class="np-req">*</span>') + '<span class="np-action-v">' + (k === 'email' && a[k] === def.choices()[0] ? 'Notify Users · Darren Lasso <u>+1 more</u>' : esc(a[k])) + '</span></div><div class="np-action-buttons">'
       + (k !== 'email' ? soft('Preview', 'eye', 'npPreviewAction') : '') + soft('Edit', 'settings', 'npEditAction') + soft('Delete', 'bin', 'npDeleteAction') + '</div></div>';
   }).join('');
   var actions = '<section class="np-section"><h2 class="np-h2">Actions</h2><p class="np-sub">Defines the automated actions to be executed</p>' + (err.actions ? '<div class="np-err">' + esc(err.actions) + '</div>' : '')
-    + '<div class="np-action-list"><div class="np-add-action"><span class="np-label">Actions <span class="np-req">*</span></span><button class="np-soft-btn" type="button" onclick="npAddAction()"><span class="np-add-icon">' + npIc('plus') + '</span>Add Actions</button></div>' + rows + '</div></section>'
-    + '<div class="np-bottom"><h2 class="np-h2">Advanced Job Settings</h2><p class="np-sub">Customize advanced job settings if required</p><button class="np-btn" type="button" onclick="npJobSettings()">' + npIc('settings') + 'Advanced Job Settings</button></div>'
+    + '<div class="np-action-list"><div class="np-add-action"><span class="np-label">Actions <span class="np-req">*</span></span><button class="np-soft-btn is-inert" type="button" tabindex="-1" aria-disabled="true"><span class="np-add-icon">' + npIc('plus') + '</span>Add Actions</button></div>' + rows + '</div></section>'
+    + '<div class="np-bottom"><h2 class="np-h2">Advanced Job Settings</h2><p class="np-sub">Customize advanced job settings if required</p><button class="np-btn is-inert" type="button" tabindex="-1" aria-disabled="true">' + npIc('settings') + 'Advanced Job Settings</button></div>'
     + '<div class="np-save"><button class="np-btn" type="button" onclick="npCancel()">Cancel</button><button class="np-btn primary" type="button" onclick="npSave()">Save Policy</button></div>';
   var keepScroll = body.scrollTop;
   body.innerHTML = '<div class="np-frame"><div class="np-form">' + meta + scope + actions + '</div></div>';
@@ -4488,7 +4564,9 @@ function npAddAction() { var missing = Object.keys(NP_ACTIONS).filter(function (
 function npPickAction(k) { document.getElementById('npAux').close(); NP.draft.actions[k] = NP_ACTIONS[k].choices()[0]; npRender(); npEditAction(k); }
 function npJobSettings() { npAux('Advanced Job Settings', '<label>Retry attempts<select id="npRetry">' + npOpt(['0', '1', '2', '3', '4', '5'], String(NP.draft.retry)) + '</select></label>', 'Apply', function () { NP.draft.retry = Number(document.getElementById('npRetry').value); showToast('Job settings updated.', ''); }); }
 function npRemoveRule(id) { NP.draft.rules = NP.draft.rules.filter(function (r) { return r.id !== id; }); npRender(); showToast('Scope rule removed.', ''); }
-function npEditRule(id) { var r = NP.draft.rules.filter(function (x) { return x.id === id; })[0]; npOpenScope(r.kind, r); }
+/* Edit opens the same two-way choice as the entry buttons (Simple Scope / Advanced Scope), so a rule can be reopened in either track; the dialog says when applying replaces the other kind */
+function npEditRule(id, trigger) { npPopup(trigger, ['simple', 'advanced'].map(function (k) { return '<button type="button" onclick="npEditFromMenu(\'' + k + '\',\'' + id + '\')">' + npIc(k === 'simple' ? 'list' : 'branch') + (k === 'simple' ? 'Simple Scope' : 'Advanced Scope') + '</button>'; }).join('')); }
+function npEditFromMenu(mode, id) { npClosePopup(); var r = NP.draft.rules.filter(function (x) { return x.id === id; })[0]; npOpenScope(mode, r); }
 function npStartScope(mode) { npOpenScope(mode, NP.draft.rules[0] || null); }
 function npSave() {
   var d = NP.draft, err = {};
@@ -4507,7 +4585,7 @@ function npSave() {
   changed.forEach(function (o) { S.pending[o.id] = true; });
   var name = pol.name, n = cov.length; inv.sel = {};
   closeNewPolicy(); renderInvTable(); hydrateInvIcons();
-  showToast('Policy ' + name + ' created.', n + ' ' + (n === 1 ? 'repository is' : 'repositories are') + ' in its scope' + (pol.enabled ? '' : '. The policy is inactive, so it doesn’t take effect until it is activated') + '. It can take up to 15 minutes for this to appear in Inventory.');
+  showToast('Policy ' + name + ' created.', n + ' ' + (n === 1 ? 'repository is' : 'repositories are') + ' in its scope' + (pol.enabled ? '' : '. The policy is inactive, so it doesn’t take effect until it is activated') + '. It can take up to 15 minutes for this to appear in Inventory.', { action: { label: 'Open Policy page', href: 'backup-policies.html#wl/github' } });
   setTimeout(function () { changed.forEach(function (o) { delete S.pending[o.id]; }); if (inv.cat === GH_KEY) { renderInvTable(); hydrateInvIcons(); } }, 3500);
 }
 
@@ -4577,7 +4655,7 @@ function npDrawExplorer() {
   var views = [['table', 'table', 'Table'], ['graph', 'chart', 'Graph'], ['rel', 'branch', 'Relationship']];
   document.getElementById('npScopeBody').innerHTML = '<div class="np-exp-shell"><div class="np-exp-head"><h2 class="np-dialog-title" id="npScopeT" tabindex="-1">Graph Explorer</h2><div class="np-views" role="group" aria-label="Query result view">' + views.map(function (v) { return '<button type="button" id="npView-' + v[0] + '" aria-pressed="' + (NS.view === v[0]) + '" class="' + (NS.view === v[0] ? 'active' : '') + '" onclick="npSetView(\'' + v[0] + '\')">' + npIc(v[1]) + v[2] + '</button>'; }).join('') + '</div>'
     + '<div class="np-exp-controls"><button class="np-btn primary" type="button" id="npApply" onclick="npApplyScope()">Use Query</button><button class="np-btn" type="button" onclick="npLoadQuery(this)">Load Query</button><button class="np-btn" type="button" onclick="npCloseScope()">Cancel</button><button class="np-btn np-square" type="button" aria-label="Query options" onclick="npQueryMenu(this)">' + npIc('dots') + '</button><button class="np-btn np-square" type="button" aria-label="Graph Explorer help" onclick="npQueryHelp()">' + npIc('info') + '</button></div></div>' + npReplaceHint()
-    + '<div class="np-exp-main"><div class="np-query-bar"><div class="np-query-editor"><button class="np-btn np-square np-spark" type="button" title="Query templates" aria-label="Query templates" onclick="npLoadQuery(this)">&#10022;</button><button class="np-btn np-square np-query-plus" type="button" title="Add property filter" aria-label="Add property filter" onclick="npAddFilter()">' + npIc('plus') + '</button><div id="npConditions"></div></div><div class="np-exp-controls"><button class="np-btn primary" type="button" id="npRun" onclick="npRun()">' + npIc('play') + 'Run Query</button><button class="np-btn np-square" type="button" title="View query definition" aria-label="View query definition" onclick="npShowDefinition()">' + npIc('code') + '</button></div></div>'
+    + '<div class="np-exp-main"><div class="np-query-bar"><div class="np-query-editor"><button class="np-btn np-square np-spark" type="button" title="Query templates" aria-label="Query templates" onclick="npLoadQuery(this)">' + npIc('spark') + '</button><button class="np-btn np-square np-query-plus" type="button" title="Add property filter" aria-label="Add property filter" onclick="npAddFilter()">' + npIc('plus') + '</button><div id="npConditions"></div></div><div class="np-exp-controls"><button class="np-btn primary" type="button" id="npRun" onclick="npRun()">' + npIc('play') + 'Run Query</button><button class="np-btn np-square" type="button" title="View query definition" aria-label="View query definition" onclick="npShowDefinition()">' + npIc('code') + '</button></div></div>'
     + '<div class="np-result-note" aria-live="polite" id="npResultNote"></div><div class="np-exp-layout"><aside class="np-entities" id="npEntities"></aside><div class="np-exp-grid"><div class="np-exp-search"><label class="np-search"><span class="np-search-ic np-search-r">' + npIc('search') + '</span><input class="np-input" id="npQSearch" type="search" aria-label="Search results" placeholder="Search" value="' + esc(NS.qsearch) + '" oninput="NS.qsearch=this.value;NS.qpage=1;npDrawResults()"></label></div><div class="np-result-scroll" id="npResultRows"></div><div id="npResultPager"></div></div></div></div></div>';
   npDrawConditions(); npDrawResults();
 }
@@ -4654,6 +4732,36 @@ document.addEventListener('keydown', function (e) {
   hydrateInvIcons(); renderInvSidebar(); renderInvFilterBar(); renderInvTable();
   var act = document.querySelector('#wl-list .wl-item.active'); if (act) act.scrollIntoView({ block: 'center' });   // the long entity tree opens on the active entity
   var tw = document.querySelector('.table-scroll'); if (tw) { tw.addEventListener('scroll', function () { updateTableScrollShadows(tw); }, { passive: true }); window.addEventListener('resize', function () { updateTableScrollShadows(tw); }); updateTableScrollShadows(tw); }
+})();
+</script>
+<style id="inv-tip-css">
+/* every [data-plv-tip] bubble is drawn by the script below (fixed, clamped to the window, flips under when there is no room above), never by ::after, which any overflow container clipped.  */
+[data-plv-tip]:hover::after, [data-plv-tip]:focus-visible::after { visibility: hidden !important; }
+.plv-tipbubble { position: fixed; z-index: 100000; max-width: 280px; width: max-content; background: var(--white); color: var(--black-100); border: 1px solid var(--border-light); font-size: 14px; font-weight: 450; line-height: 1.35; padding: 6px 9px; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.22); white-space: normal; text-align: left; text-transform: none; letter-spacing: 0; pointer-events: none; opacity: 0; transition: opacity .08s; }
+.plv-tipbubble.show { opacity: 1; }
+</style>
+<script>
+(function plvTips() {
+  var tip = null, cur = null;
+  function el() { if (!tip) { tip = document.createElement('div'); tip.className = 'plv-tipbubble'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); } return tip; }
+  function hide() { if (tip) tip.classList.remove('show'); cur = null; }
+  function show(t) {
+    if (t.matches('.prio-tokwrap:not(.is-trunc)')) { hide(); return; }   // a scope chip only gets its tip when its text is cut off
+    var txt = t.getAttribute('data-plv-tip'); if (!txt) { hide(); return; }
+    var b = el(), host = t.closest('dialog[open]') || document.body; if (b.parentNode !== host) host.appendChild(b);   // a modal dialog sits in the top layer, above anything in the body
+    b.textContent = txt; b.classList.add('show'); cur = t; b.style.left = '0px'; b.style.top = '-9999px';
+    var r = t.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, pad = 8, gap = 8, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var left = Math.max(pad, Math.min(r.left + r.width / 2 - w / 2, vw - w - pad)), top = r.top - h - gap;
+    if (top < pad) top = r.bottom + gap;                 // no room above: open below
+    top = Math.max(pad, Math.min(top, vh - h - pad));
+    b.style.left = Math.round(left) + 'px'; b.style.top = Math.round(top) + 'px';
+  }
+  document.addEventListener('mouseover', function (e) { var t = e.target.closest && e.target.closest('[data-plv-tip]'); if (t && t !== cur) show(t); });
+  document.addEventListener('mouseout', function (e) { var t = e.target.closest && e.target.closest('[data-plv-tip]'); if (!t) return; var to = e.relatedTarget; if (!to || !to.closest || to.closest('[data-plv-tip]') !== t) hide(); });
+  document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('[data-plv-tip]'); if (t) show(t); });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('click', hide, true);
+  window.addEventListener('scroll', hide, true);
 })();
 </script>
 </body>
