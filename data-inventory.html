@@ -3688,7 +3688,7 @@ var INV_TREE = [
   'Enterprise Data Catalog|Assertion:0,Chart:0,Checkpoint:0,Checkpoint Execution:0,Dashboard:0,Data Domain:0,Data Flow:0,Data Job:0,Data Process:0,Data Product:0,Data Quality Finding:0,Expectation:0,Expectation Execution:0,Expectation Template:0,Glossary Node:0,Glossary Term:0,Responsibility:0,Tags:0',
   'Data Classification|Content Profile:58,Data Element:214,Document Type:94,Exact Data Profile:0,File Cluster:0,File Format:22',
   'Policy|Backup Copy Job:0,Backup Job:0,Backup Job (Agent):0,Backup Job (Unstructured Data):0,Backup Job (VM):0,Classification Labels:0,Policy Classification Labels:0,Scanned Classification Labels:0',
-  'Identity Applications|Google Identity Audit Log:228,Google Identity Object:3.5k,Google Identity Tenant:228,Okta Organization:490,Okta Organization Log:490',
+  'Identity Applications|Google Identity Audit Log:228,Google Identity Object:3.5k,Google Identity Tenant:228,Okta Organization:8,Okta Organization Log:490',
   'SaaS Applications|Confluence Global Templates:6,Confluence Site:6,Confluence Spaces:425,Databricks Account:0,Databricks Metastores:0,Databricks Workspaces:0,Google Workspace Objects:189,Google Workspace Organization:4,Jira Boards:5,Jira Site:5,Jira Spaces:46,Power BI Workspaces:22',
   'Developer Tools|Azure DevOps Audit Logs:0,Azure DevOps Organization Settings:0,Azure DevOps Projects:0,Azure DevOps Repositories:0,GitHub Audit Log Events:0,GitHub Organization Settings:0,GitHub Repositories:8,GitLab Group Audit Events:0,GitLab Group Settings:0,GitLab Project Audit Events:0,GitLab Projects:0',
   'Protected Microsoft 365|Protected Mailbox:31,Protected Microsoft 365:605,Protected OneDrive:13,Protected Sharepoint Online:561,Protected Team:0,VDC Backup:2,VDC Data System:2',
@@ -3704,7 +3704,8 @@ var INV_TREE = [
 ];
 var GWS_KEY = 'SaaS Applications|Google Workspace Objects', GH_KEY = 'Developer Tools|GitHub Repositories';
 var SLA_KEY = 'Backup Policy|Backup SLA Domains';   // a NON-restorable entity: it lists what policies use, not data that can be restored, so policy creation is unavailable on it
-var INV_LIVE = [GWS_KEY, GH_KEY, SLA_KEY];   // the entities with data in this prototype
+var OKTA_KEY = 'Identity Applications|Okta Organization';   // a NON-restorable entity too: an organization is the container, not restorable data, so policy creation is unavailable on it
+var INV_LIVE = [GWS_KEY, GH_KEY, SLA_KEY, OKTA_KEY];   // the entities with data in this prototype
 
 // ── SEED: Google Workspace Objects (189), same columns and shapes as prod ──────────────────────────────────────
 function _h(seed, n) { var x = seed >>> 0, s = ''; for (var i = 0; i < n; i++) { x = (Math.imul(x, 1664525) + 1013904223) >>> 0; s += ((x >>> 16) & 15).toString(16); } return s; }
@@ -3765,8 +3766,9 @@ function toggleInvSidebar() {
 function _ghRows() { return GH_OBJECTS.map(function (o, i) { var ep = effective(o, POLS), gp = ghProps(o, i); return Object.assign({}, gp, { ep: ep ? ep.name : '', lb: ep ? 'Nov 18, 2026' : '', o: o }); }); }
 /* restorable = the entity holds data that can be restored, so a policy can protect it; fattrs = which filter properties the bar offers; selectable = row checkboxes */
 function _entity() {
-  if (inv.cat === GH_KEY) return { kind: 'gh', title: 'GitHub Repositories', cols: GH_COLS, rows: _ghRows(), gh: true, restorable: true, fattrs: 'gh', search: 'Search by object name' };
-  if (inv.cat === SLA_KEY) return { kind: 'sla', title: 'Backup SLA Domains', cols: SLA_COLS, rows: SLA_ROWS, restorable: false, fattrs: 'sla', search: 'Search by SLA domain name' };
+  if (inv.cat === GH_KEY) return { kind: 'gh', title: 'GitHub Repositories', cols: GH_COLS, rows: _ghRows(), gh: true, restorable: true, bulk: ['createPolicy'], fattrs: 'gh', search: 'Search by object name' };
+  if (inv.cat === SLA_KEY) return { kind: 'sla', title: 'Backup SLA Domains', cols: SLA_COLS, rows: SLA_ROWS, restorable: false, bulk: [], fattrs: 'sla', search: 'Search by SLA domain name' };
+  if (inv.cat === OKTA_KEY) return { kind: 'okta', title: 'Okta Organizations', cols: OKTA_COLS, rows: OKTA_ROWS, restorable: false, bulk: [], fattrs: 'okta', search: 'Search by organization name' };
   return { kind: 'gws', title: 'Google Workspace Objects', cols: INV_COLS, rows: INV_ROWS, restorable: true, fattrs: 'gws', search: 'Search by display name' };
 }
 function invKey(r) { return r.o ? r.o.id : r.id; }   // a repository is selected (and scoped) by its object ID
@@ -3810,8 +3812,7 @@ function renderInvTable() {
     }).join('') + '<td class="plv-col-actions" style="text-align:right;"><div style="display:inline-flex;gap:4px;align-items:center;">'
       + '<span data-plv-tip="Lineage"><button class="plv-iconbtn" type="button" aria-label="Lineage">' + (_dsStoreIconSvg('workflow-outlined', 20) || '') + '</button></span>'
       + '<span data-plv-tip="Metadata Explorer"><button class="plv-iconbtn" type="button" aria-label="Metadata Explorer">' + (_dsStoreIconSvg('metadata-explorer-outlined', 20) || '') + '</button></span>'
-      + (ent.gh ? '<span data-plv-tip="Create policy"><button class="plv-iconbtn" type="button" aria-label="Create policy for ' + esc(r.name) + '" onclick="openNewPolicy([\'' + r.o.id + '\'])">' + (_dsStoreIconSvg('shield-plain-outlined', 20) || '') + '</button></span>'
-        : ent.kind === 'sla' ? '<span data-plv-tip="' + esc(invCreateBlock(ent)) + '"><button class="plv-iconbtn is-disabled" type="button" disabled aria-disabled="true" aria-label="Create policy unavailable">' + (_dsStoreIconSvg('shield-plain-outlined', 20) || '') + '</button></span>' : '')
+      + (ent.gh ? '<span data-plv-tip="Create policy"><button class="plv-iconbtn" type="button" aria-label="Create policy for ' + esc(r.name) + '" onclick="openNewPolicy([\'' + r.o.id + '\'])">' + (_dsStoreIconSvg('shield-plain-outlined', 20) || '') + '</button></span>' : '')
       + '</div></td></tr>';
   }).join('') || '<tr><td colspan="' + (ent.cols.length + 2) + '" style="text-align:center;color:var(--black-60)">No objects match.</td></tr>';
   document.getElementById('invPgLabel').textContent = 'Page ' + inv.page + ' of ' + pages;
@@ -3876,6 +3877,12 @@ var SLA_ROWS = [
   ['Standard - Daily', 'Every 1 day', 30, 6], ['Weekly full', 'Every 1 week', 90, 1], ['Dev and test', 'Every 1 week', 14, 2], ['Legal hold', 'Every 1 day', 3650, 1], ['Archive - monthly', 'Every 1 month', 730, 4]
 ].map(function (a, i) { var d = INV_DATES_SLA[i % INV_DATES_SLA.length]; return { id: 'sla-' + (i < 9 ? '0' : '') + (i + 1), name: a[0], freq: a[1], ret: a[2] + ' days', retN: a[2], used: String(a[3]), created: d, modified: d }; });
 var SLA_COLS = [{ k: 'id', l: 'ID' }, { k: 'name', l: 'Object Name' }, { k: 'freq', l: 'Backup frequency' }, { k: 'ret', l: 'Retention' }, { k: 'used', l: 'Used by policies' }, { k: 'created', l: 'Created At' }, { k: 'modified', l: 'Modified At' }];
+// ── SEED: Okta Organizations (8): the container of an Okta backup, not restorable data ─────────────────────────────
+var OKTA_ROWS = [
+  ['acme.okta.com', 'US', 'Production', 4820], ['acme-sandbox.okta.com', 'US', 'Sandbox', 112], ['acme-preview.oktapreview.com', 'US', 'Preview', 65], ['contoso.okta.com', 'EU', 'Production', 9310],
+  ['contoso-dev.okta.com', 'EU', 'Sandbox', 240], ['fabrikam.okta.com', 'US', 'Production', 2764], ['northwind.okta-emea.com', 'EMEA', 'Production', 1385], ['tailspin.okta.com', 'APJ', 'Production', 3902]
+].map(function (a, i) { var d = INV_DATES[i % INV_DATES.length]; return { id: 'okta-org-0' + (i + 1), name: a[0], region: a[1], env: a[2], users: String(a[3]), lb: 'Nov 18, 2026', created: d, modified: d }; });
+var OKTA_COLS = [{ k: 'id', l: 'ID' }, { k: 'name', l: 'Object Name' }, { k: 'region', l: 'Region' }, { k: 'env', l: 'Environment' }, { k: 'users', l: 'Users' }, { k: 'lb', l: 'Last Backup' }, { k: 'created', l: 'Created At' }, { k: 'modified', l: 'Modified At' }];
 var POLS = seedPolicies(); DEFAULT_POLICY.prio = POLS.length + 1;   // Default Backup is always last
 var S = { obj: null, pick: null, pending: {}, q: '', filters: [] };
 
@@ -4232,6 +4239,7 @@ function dismissToast(t) { if (!t || !t.parentElement) return; t.classList.remov
 var INV_FATTRS = {
   gh: [{ id: 'name', label: 'Object Name', kind: 'text' }, { id: 'ep', label: 'Effective policy', kind: 'list' }, { id: 'project', label: 'Project', kind: 'list' }, { id: 'integ', label: 'Integration', kind: 'list' }, { id: 'vis', label: 'Visibility', kind: 'list' }, { id: 'archived', label: 'Archived', kind: 'list' }, { id: 'fork', label: 'Fork', kind: 'list' }, { id: 'org', label: 'GitHub Organization', kind: 'list' }, { id: 'ds', label: 'Datasource ID', kind: 'list' }],
   gws: [{ id: 'name', label: 'Object Name', kind: 'text' }, { id: 'type', label: 'Object Type', kind: 'list' }, { id: 'ctr', label: 'Container ID', kind: 'list' }, { id: 'ds', label: 'Datasource ID', kind: 'list' }],
+  okta: [{ id: 'name', label: 'Object Name', kind: 'text' }, { id: 'region', label: 'Region', kind: 'list' }, { id: 'env', label: 'Environment', kind: 'list' }, { id: 'users', label: 'Users', kind: 'list' }],
   sla: [{ id: 'name', label: 'Object Name', kind: 'text' }, { id: 'freq', label: 'Backup frequency', kind: 'list' }, { id: 'ret', label: 'Retention', kind: 'list' }, { id: 'used', label: 'Used by policies', kind: 'list' }]
 };
 var IFP_CONDS = [
@@ -4368,7 +4376,7 @@ function ifpApply() {
 
 /* ── selection and the action bar (Protected Data's top action bar: sentence slot on the left, selection chip and the one primary on the right) ── */
 inv.sel = {}; inv.filters = [];
-function invSelectable(ent) { return ent.kind === 'gh' || ent.kind === 'sla'; }
+function invSelectable(ent) { return (ent.bulk || []).length > 0; }   // the action bar, the checkbox column and the row shortcuts all exist only for an entity that offers a bulk action
 function invSelIds() { return Object.keys(inv.sel).filter(function (k) { return inv.sel[k]; }); }
 function invToggleRow(id, on) { if (on) inv.sel[id] = true; else delete inv.sel[id]; inv.allUntil = 0; renderInvTable(); }
 /* header checkbox: this page only (rows on other pages keep their state), as on Protected Data */
@@ -4412,25 +4420,32 @@ function invBulkMenu(btn) {
 /* the pinned header is a clone of the real one: copy the master checkbox state (checked / partly selected) onto it */
 function invSyncHeadClone(t) { var o = document.getElementById('invSelAll'), c = t.querySelector('.inv-cb'); if (o && c) { c.checked = o.checked; c.indeterminate = o.indeterminate; } }
 /* the reason creation is unavailable, or '' */
-function invCreateBlock(ent) {
-  if (!ent.restorable) return ent.title + ' can’t be restored, so a policy can’t be created for them.';
-  if (inv.filters.some(function (f) { return f.attr === 'ep'; })) return 'Remove the Effective policy filter to create a policy. These objects already have one.';
-  return '';
-}
+/* the bulk actions an entity can offer. The action bar renders from the entity's list, so adding another action later is one entry here; an entity that lists none (Okta organizations, SLA domains) has no bar, no checkbox column and no row shortcut for it. */
+var INV_ACTIONS = {
+  createPolicy: { label: 'Create policy', verb: 'create a policy', icon: 'shield-plain-outlined', run: 'openNewPolicy()',
+    block: function (ent) { return inv.filters.some(function (f) { return f.attr === 'ep'; }) ? 'Remove the Effective policy filter to create a policy. These objects already have one.' : ''; },
+    scope: function (ent, n) { return invScopeLine(ent, n); } }
+};
+function invActions(ent) { return (ent.bulk || []).map(function (k) { return INV_ACTIONS[k]; }); }
+function invCreateBlock(ent) { return INV_ACTIONS.createPolicy.block(ent); }
 function invScopeLine(ent, n) {
   if (inv.filters.length) { var m = _filtered().length; return 'Policy scope: <strong>your current filters</strong>, matching ' + m + ' ' + (m === 1 ? 'object' : 'objects') + (n !== m ? ' (not only the ' + n + ' selected)' : ''); }
   return 'Policy scope: <strong>' + n + ' selected ' + (n === 1 ? 'object' : 'objects') + '</strong>, by ID';
 }
 function renderInvBar() {
-  var bar = document.getElementById('invActionBar'), ent = _entity();
-  if (!invSelectable(ent)) { bar.style.display = 'none'; return; }
+  var bar = document.getElementById('invActionBar'), ent = _entity(), acts = invActions(ent);
+  if (!acts.length) { bar.style.display = 'none'; return; }
   bar.style.display = '';
-  var ids = invSelIds(), n = ids.length, block = invCreateBlock(ent), ok = n > 0 && !block;
+  var n = invSelIds().length, blocks = acts.map(function (a) { return a.block ? a.block(ent) : ''; }), block = blocks.filter(Boolean)[0] || '';
   bar.className = 'top-action-bar' + (n ? ' visible' : '');
-  var center = block ? '<span class="' + (n ? 'tab-left-text ' : 'tab-resting ') + 'inv-bar-block">' + (_dsStoreIconSvg('info-outlined', 16) || '') + esc(block) + '</span>'   // the reason shows even before anything is selected, so the disabled button is never a mystery
-    : !n ? '<span class="tab-resting">Select one or more objects to create a policy</span>' : (inv.allUntil && Date.now() < inv.allUntil && n === _filtered().length ? '<span class="tab-left-text"><strong>All ' + n + ' items</strong> across every page are selected.</span>' : '<span class="tab-left-text">' + invScopeLine(ent, n) + '</span>');
-  var btn = '<button type="button" class="tab-right-primary" ' + (ok ? 'onclick="openNewPolicy()"' : 'disabled aria-disabled="true"') + '>' + (_dsStoreIconSvg('shield-plain-outlined', 16) || '') + 'Create policy</button>';
-  bar.innerHTML = '<div class="tab-center">' + center + '</div><div class="tab-right">' + (!n ? '<span class="tab-none-chip">None Selected</span>' : '') + (n ? '<span class="tab-sel-chip">' + n + ' selected<button class="tsc-x" type="button" aria-label="Clear selection" onclick="invClearSel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>' : '') + (block ? '<span data-plv-tip="' + esc(block) + '">' + btn + '</span>' : btn) + '</div>';
+  var center = block ? '<span class="' + (n ? 'tab-left-text ' : 'tab-resting ') + 'inv-bar-block">' + (_dsStoreIconSvg('info-outlined', 16) || '') + esc(block) + '</span>'   // the reason shows even before anything is selected, so a disabled button is never a mystery
+    : !n ? '<span class="tab-resting">Select one or more objects to ' + acts.map(function (a) { return a.verb; }).join(' or ') + '</span>'
+    : (inv.allUntil && Date.now() < inv.allUntil && n === _filtered().length ? '<span class="tab-left-text"><strong>All ' + n + ' items</strong> across every page are selected.</span>' : (acts.length === 1 && acts[0].scope ? '<span class="tab-left-text">' + acts[0].scope(ent, n) + '</span>' : ''));
+  var btns = acts.map(function (a, i) {
+    var why = blocks[i], b = '<button type="button" class="tab-right-primary" ' + (n > 0 && !why ? 'onclick="' + a.run + '"' : 'disabled aria-disabled="true"') + '>' + (_dsStoreIconSvg(a.icon, 16) || '') + esc(a.label) + '</button>';
+    return why ? '<span data-plv-tip="' + esc(why) + '">' + b + '</span>' : b;
+  }).join('');
+  bar.innerHTML = '<div class="tab-center">' + center + '</div><div class="tab-right">' + (!n ? '<span class="tab-none-chip">None Selected</span>' : '') + (n ? '<span class="tab-sel-chip">' + n + ' selected<button class="tsc-x" type="button" aria-label="Clear selection" onclick="invClearSel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>' : '') + btns + '</div>';
 }
 
 /* ── single object: the row's shield creates a new policy for that object (adding to an existing policy is no longer offered from Inventory; openAtp and its page are kept, unreferenced) ── */
