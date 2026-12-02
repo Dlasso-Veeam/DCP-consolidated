@@ -24176,17 +24176,19 @@ function _activeRecordsColumns() {
   // is always pinned visible — it's the row's orientation anchor and
   // hosts the drill-into-record click target; hiding it would break
   // the table's selectability and identity.
+  // COLUMNS CHOSEN FOR RESTORE (PM 2026-12-01, supersedes the 2026-11-30 "table follows the scope" rule): the table is not filtered by the scope. A chosen column is always shown and sits
+  // right after the record name; the user's other visible columns stay visible and keep their order; a column taken out of the scope stays in the table, moving to the first open
+  // slot after the chosen ones; a column only leaves the table through the column selector. keepOrder() does the bookkeeping when the chosen set changes.
+  if (window.D365X && D365X.keepOrder) D365X.keepOrder(schemaKey, cols, extCols);
+  var _pinChosen = function(list){
+    if (!(window.D365X && D365X.follows && D365X.follows())) return list;
+    var fc = D365X.followCols().filter(function(c){ return allKnown.indexOf(c) >= 0 && c !== cols[0]; });
+    return [cols[0]].concat(fc, list.filter(function(c){ return c !== cols[0] && fc.indexOf(c) < 0; }));
+  };
   var visible = cols.slice();
   if (Array.isArray(state.recVisibleCols)) {
     visible = state.recVisibleCols.filter(function(c){ return allKnown.indexOf(c) >= 0; });
     if (visible.indexOf(cols[0]) < 0) visible.unshift(cols[0]);
-  }
-  // 2026-11-30 (user + PM): the table FOLLOWS the Specific columns scope once at least one column is chosen: the record name plus the chosen columns, in table order, including ones
-  // the user's own view hides. The column-visibility button is disabled meanwhile (colToggleHeaderCell, one owner of the columns at a time: the Specific columns picker).
-  // With none chosen yet nothing is hidden, so there is no empty state; Whole records, or no chosen column, hands the view back. (The cart keeps its own empty state: its table is the restore preview.)
-  if (window.D365X && D365X.follows && D365X.follows()) {
-    var _fc = D365X.followCols();
-    visible = allKnown.filter(function(c, i){ return i === 0 || _fc.indexOf(c) >= 0; });
   }
   // Search mode: order the visible columns by how many records match the
   // active query in each field (most-matched first), Name pinned — the same
@@ -24200,7 +24202,7 @@ function _activeRecordsColumns() {
     var _sname = cols[0];
     var _srest = visible.filter(function(c){ return c !== _sname; });
     _srest.sort(function(a, b){ return (_sc[b] || 0) - (_sc[a] || 0); });
-    return [_sname].concat(_srest).map(function(c){ return { key: c, label: c }; });
+    return _pinChosen([_sname].concat(_srest)).map(function(c){ return { key: c, label: c }; });
   }
   // V1 compare mode: order the visible columns by how many records changed
   // each field (most-changed first), keeping the Name column pinned. Outside
@@ -24215,7 +24217,7 @@ function _activeRecordsColumns() {
       visible = [_name].concat(_rest);
     }
   }
-  return visible.map(function(c){ return { key: c, label: c }; });
+  return _pinChosen(visible).map(function(c){ return { key: c, label: c }; });
 }
 // Per-field literal match counts for the active record search — the search
 // analogue of genRecDiff().fieldCounts. Drives the search column ordering
@@ -24578,7 +24580,7 @@ function renderChildThead() {
     // control. The auto-reshape that used to fire in compare mode is
     // gone — the user opens this menu to add columns (including ones
     // with diff badges that signal "this hidden col has changes").
-    html += colToggleHeaderCell('child', false, (window.D365X && D365X.follows && D365X.follows()) ? 'Columns follow what you are restoring. Choose Whole records to pick which columns to show.' : '') + '</tr>';
+    html += colToggleHeaderCell('child', false) + '</tr>';   // the column selector is the only place a column leaves the table, so it stays available while columns are chosen for restore (was: switched off with a tooltip while the table followed the scope)
     head.innerHTML = html;
     _pinTableColWidths(document.getElementById('childTable'));
     return;
@@ -32644,8 +32646,9 @@ var COL_PICKER_SCOPES = {
       var defaultCols = (schema && schema.cols) || ['Name'];
       var extCols = (schema && schema.extendedCols) || [];
       var all = defaultCols.concat(extCols);
+      var _lock = (window.D365X && D365X.follows && D365X.follows()) ? D365X.followCols() : [];   // a column chosen for restore cannot be hidden: unchoose it first, then it can be hidden here
       return all.map(function(c, i){
-        return { key: c, label: c, required: i === 0 };
+        return { key: c, label: c, required: i === 0 || _lock.indexOf(c) >= 0 };
       });
     },
     getVisible: function() {
@@ -77800,6 +77803,20 @@ window.D365X.recChip = function (key, item) {
   /* 2026-11-30: the records table follows the Specific columns scope once a column is chosen (see _activeChildColumns); the column button is off meanwhile. With none chosen nothing follows. */
   X.follows = function () { return S.mode === 'chosen' && nChosen() > 0 && X.bulkLevel() === 'records'; };
   X.followCols = function () { return chosenList(); };
+  /* Bookkeeping for the records table when the chosen set changes (called from _activeRecordsColumns, so it runs however the scope changed). Chosen columns are made part of the table's
+     own visible list; a column that leaves the scope is parked just after the chosen block (the first open slot) instead of leaving the table. Nothing happens when the set did not change,
+     so a manual re-order of the other columns is left alone. */
+  X.keepOrder = function (schemaKey, cols, extCols) {
+    var all = cols.concat(extCols || []), name = cols[0];
+    var cur = X.follows() ? X.followCols().filter(function (c) { return all.indexOf(c) >= 0 && c !== name; }) : [];
+    if (!X._ord || X._ord.key !== schemaKey) { X._ord = { key: schemaKey, chosen: cur.slice() }; if (!cur.length) return; }
+    var prev = X._ord.chosen, removed = prev.filter(function (c) { return cur.indexOf(c) < 0; }), added = cur.filter(function (c) { return prev.indexOf(c) < 0; });
+    X._ord.chosen = cur.slice();
+    if (!added.length && !removed.length) return;
+    var arr = Array.isArray(state.recVisibleCols) ? state.recVisibleCols.slice() : cols.slice();
+    var rest = arr.filter(function (c) { return c !== name && cur.indexOf(c) < 0 && removed.indexOf(c) < 0 && all.indexOf(c) >= 0; });
+    state.recVisibleCols = [name].concat(cur, removed.filter(function (c) { return all.indexOf(c) >= 0; }), rest);
+  };
   X.scopeNoun = function () {
     if (S.mode === 'changed') return 'the changed columns';
     if (S.mode === 'chosen') { var l = chosenList(); return l.length ? 'the ' + joinList(l) + (l.length === 1 ? ' column' : ' columns') : 'the specific columns'; }
@@ -78048,10 +78065,7 @@ window.D365X.recChip = function (key, item) {
   }
   /* repaint everything that shows the scope: the bar, the table's header buttons, the picker, the cart if it is open */
   function sync(keepMenu) {
-    var _f = X.follows();
-    if (_f && typeof ColPicker !== 'undefined' && ColPicker.close) { try { ColPicker.close(); } catch (e) {} }   /* the table now follows the scope: its column popover must not stay open over it */
-    if (X._wasFollowing && !_f && (S.mode === 'chosen' || X._msgFollowEnd) && typeof showToast === 'function') showToast('No restore columns left, so the table shows your own columns again.');
-    X._msgFollowEnd = false; X._wasFollowing = _f;
+    /* 2026-12-01: the table is no longer switched over to the scope (see _activeRecordsColumns), so there is nothing to close or announce here any more */
     if (typeof renderTopActionBar === 'function') renderTopActionBar();
     if (typeof childRender === 'function' && document.getElementById('childTable')) childRender();
     if (popEl) paintPop();
