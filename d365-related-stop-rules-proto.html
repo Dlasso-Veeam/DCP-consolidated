@@ -43,14 +43,15 @@ h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 500; }
 .rl-how { color: var(--em-green); font-weight: 500; text-decoration: underline; cursor: help; }
 .rc-body { border-top: 1px solid var(--black-10); padding: 0 12px 12px; background: var(--white); border-radius: 0 0 3px 3px; }
 /* ---- Related tables / Levels / Follow links from: the live Configure step's own row, popover and list CSS (protected-data.html .rl-*, .tnwl-search, .wlp-*) ---- */
-.rl-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 12px 0 0; position: relative; }
+.rl-scope { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; padding: 12px 0 0; position: relative; }   /* three triggers need ~750px as a hugging row at their widest values and the card gives 658-706, so they are three equal fields: label above, value inside, one row at any value (layout E of d365-related-scope-controls-options.html) */
+.sfield { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .sfl { font-size: 14px; font-weight: 500; line-height: 19px; }
+.rl-r .rl-pop { left: auto; right: 0; }
+.rl-fill { display: block; width: 100%; } .rl-fill .rl-trig { width: 100%; justify-content: space-between; min-width: 0; } .rl-fill .rl-trig-val { margin-right: auto; overflow: hidden; text-overflow: ellipsis; }
 .rl-trig { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--white); font-family: inherit; font-size: 16px; color: var(--black-100); cursor: pointer; white-space: nowrap; }
 .rl-trig:hover, .rl-trig[aria-expanded="true"] { border-color: var(--black-40); }
-.rl-popwrap:nth-child(1) .rl-trig { min-width: 220px; } .rl-popwrap:nth-child(2) .rl-trig { min-width: 160px; }   /* the first two keep one width whatever the value, so the row never shifts */
 .rl-trig-pre { color: var(--black-60); } .rl-trig-val { font-weight: 500; }
 .rl-trig-chev { display: inline-flex; color: var(--black-60); transition: transform .18s ease; } .rl-trig[aria-expanded="true"] .rl-trig-chev { transform: rotate(180deg); }
 .rl-pop { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; width: 420px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,.16); padding: 8px; }
-.rl-right .rl-pop { left: auto; right: 0; }
 .rl-lvpop { width: 340px; padding: 8px 8px 0; }
 .rl-pop .rl-search { margin: -8px -8px 0; border-bottom: 1px solid var(--border-light); }
 .tnwl-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; color: var(--black-60); border-bottom: 1px solid var(--layout-bg); }
@@ -187,18 +188,18 @@ function walk(list, depth, limit, out, reachable, via) {
 }
 function renderEx() {
   if (!S.on) { document.getElementById('ex').innerHTML = '<div class="ex"><h3>What this does to an example</h3><div class="sub">Include related records is off, so only the selected account <b style="font-weight:500">Cara Ltd</b> is restored. Turn the switch on to see its related records.</div></div>'; return; }
-  var cs = []; walk(TREE.c, 1, S.lvC, cs, true, ''); var ps = []; walk(TREE.p, 1, S.lvP, ps, true, '');
+  var cs = []; walk(TREE.c, 1, S.lvC, cs, true, ''); var ps = []; if (S.lvP) walk(TREE.p, 1, S.lvP, ps, true, '');
   var line = function (r) {
     var nd = r.nd, ind = (r.depth - 1) * 16, dim = r.state !== 'ok', st = STL[nd.st], oc = r.state === 'ok' ? outcome(nd) : null;
     var right = r.state === 'ok' ? '<span class="chip ' + oc[1] + '">' + oc[0] + '</span>' : (r.state === 'levels' ? '<span class="chip c-none">Beyond the levels</span>' : '<span class="chip c-none">Not reached</span>');
     var title = r.state === 'stopped' ? ' title="Links not followed from the record above, because ' + r.why + '"' : '';
     return '<div class="exrow' + (dim ? ' dim' : '') + '"' + title + '><span class="nm" style="padding-left:' + ind + 'px"><b style="font-weight:500">' + nd.n + '</b> <span class="ty">' + nd.t + '</span></span><span><span class="chip ' + st[1] + '" style="background:transparent;padding:0;font-weight:450">' + st[0] + '</span></span>' + right + '</div>';
   };
-  document.getElementById('ex').innerHTML = '<div class="ex"><h3>What this does to an example</h3><div class="sub">Restoring the account <b style="font-weight:500">Cara Ltd</b>. Levels: child ' + S.lvC + ', parent ' + S.lvP + '. The middle column is what is found in the environment at restore time; the last is what the job does.</div>' +
+  document.getElementById('ex').innerHTML = '<div class="ex"><h3>What this does to an example</h3><div class="sub">Restoring the account <b style="font-weight:500">Cara Ltd</b>. Levels: child ' + S.lvC + ', parent ' + (S.lvP || 'off') + '. The middle column is what is found in the environment at restore time; the last is what the job does.</div>' +
     '<div class="rd"><span class="k">PM question: a record where the walk stops is&hellip;</span><button class="fchip' + (S.stopActs === 'acted' ? ' is-on' : '') + '" data-a="acts" data-c="acted">still handled by Conflict handling, links not followed</button><button class="fchip' + (S.stopActs === 'left' ? ' is-on' : '') + '" data-a="acts" data-c="left">left alone, links not followed</button></div>' +
     '<div class="exrow hd"><span>Related record</span><span>Found</span><span>Outcome</span></div>' +
     '<div class="exrow hd" style="padding-top:8px"><span><b style="font-weight:500;color:var(--black-100)">Children</b></span><span></span><span></span></div>' + cs.map(line).join('') +
-    '<div class="exrow hd" style="padding-top:12px"><span><b style="font-weight:500;color:var(--black-100)">Parents</b></span><span></span><span></span></div>' + ps.map(line).join('') +
+    '<div class="exrow hd" style="padding-top:12px"><span><b style="font-weight:500;color:var(--black-100)">Parents</b></span><span></span><span></span></div>' + (S.lvP ? ps.map(line).join('') : '<div class="exrow dim"><span class="nm">Parent levels is Off, so no parent records are included.</span><span></span><span></span></div>') +
     '<div class="legend">Dimmed rows are never visited: beyond the levels, or past a record where the walk stopped (hover for why).</div></div>';
 }
 // ---- pieces cloned from the live Configure step ----
@@ -209,15 +210,15 @@ function existCards() {
   var sel = S.wrong === 'move' ? 'move' : S.wrong === 'overwrite' ? 'overwrite' : 'leave';
   return card3('exist', sel, [['move', 'Move to original parent', 'Moved records go back under their original parent. Edits made since the backup are kept.'], ['leave', 'Leave as is', 'Existing related records are not touched, moved or edited.'], ['overwrite', 'Overwrite', 'Existing related records are replaced with the backup.']]) + (sel === 'overwrite' ? '<div class="vis-alert vis-alert-warn" role="note">' + WARN + '<div class="vis-alert-txt">Moved records go back and edited values revert.</div></div>' : '');
 }
-function levelsPop() { var seg = function (k, v) { return '<span class="ws-seg">' + [1, 2, 3].map(function (n) { return '<button type="button" class="ws-seg-btn' + (v === n ? ' is-active' : '') + '" data-a="lv" data-k="' + k + '" data-n="' + n + '">' + n + '</button>'; }).join('') + '</span>'; };
-  return '<div class="rl-pop rl-lvpop" data-keep="1"><div class="rl-lvrow"><span>Child levels</span>' + seg('lvC', S.lvC) + '</div><div class="rl-lvrow"><span>Parent levels</span>' + seg('lvP', S.lvP) + '</div><div class="rl-lvhelp">Each level follows the links one step further. Tables at a deeper level join the Related tables list, labelled with how they are reached.</div></div>'; }
+function levelsPop() { var seg = function (k, v) { return '<span class="ws-seg">' + (k === 'lvP' ? [0, 1, 2, 3] : [1, 2, 3]).map(function (n) { return '<button type="button" class="ws-seg-btn' + (v === n ? ' is-active' : '') + '" data-a="lv" data-k="' + k + '" data-n="' + n + '">' + (n || 'Off') + '</button>'; }).join('') + '</span>'; };
+  return '<div class="rl-pop rl-lvpop" data-keep="1"><div class="rl-lvrow"><span>Child levels</span>' + seg('lvC', S.lvC) + '</div><div class="rl-lvrow"><span>Parent levels</span>' + seg('lvP', S.lvP) + '</div><div class="rl-lvhelp">Each level follows the links one step further, and Off leaves parents out. Tables at a deeper level join the Related tables list, labelled with how they are reached.</div></div>'; }
 function stopPop() { return '<div class="rl-pop rl-lpop" data-keep="1" role="listbox">' + STOPS.map(function (x) { return '<button type="button" class="li-item' + (S.stop === x[0] ? ' is-active' : '') + '" role="option" aria-selected="' + (S.stop === x[0]) + '" data-a="stopsel" data-c="' + x[0] + '"><span class="li-l1">' + x[1] + '</span><span class="li-l2">' + x[2] + '</span></button>'; }).join('') + '</div>'; }
 function tablesPop() {
   var tabs = tblTabs(), q = (S.tq || '').trim().toLowerCase(), cat = S.cat, nOn = tabs.filter(function (t) { return tblOn(t.k); }).length;
   var nChild = tabs.filter(function (t) { return !t.par; }).length, nPar = tabs.filter(function (t) { return t.par; }).length;
   var rows = tabs.slice().sort(function (a, b) { return (a.lv || 1) - (b.lv || 1) || (a.par ? 1 : 0) - (b.par ? 1 : 0); }).filter(function (t) { return (cat === 'all' || (cat === 'par' ? !!t.par : !t.par)) && (!q || t.n.toLowerCase().indexOf(q) >= 0); });
   var scopeLbl = cat === 'par' ? ' parents' : cat === 'child' ? ' children' : '';
-  var cats = '<div class="rl-cats" role="tablist" aria-label="Show related tables">' + [['all', 'All', tabs.length], ['child', 'Children', nChild], ['par', 'Parents', nPar]].map(function (x) { return '<button type="button" class="rl-cat' + (cat === x[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (cat === x[0]) + '" data-a="cat" data-c="' + x[0] + '">' + x[1] + ' <span class="rl-cc">' + x[2] + '</span></button>'; }).join('') + '</div>';
+  var cats = !(nChild && nPar) ? '' : '<div class="rl-cats" role="tablist" aria-label="Show related tables">' + [['all', 'All', tabs.length], ['child', 'Children', nChild], ['par', 'Parents', nPar]].map(function (x) { return '<button type="button" class="rl-cat' + (cat === x[0] ? ' is-on' : '') + '" role="tab" aria-selected="' + (cat === x[0]) + '" data-a="cat" data-c="' + x[0] + '">' + x[1] + ' <span class="rl-cc">' + x[2] + '</span></button>'; }).join('') + '</div>';
   var catNote = cat === 'par' ? '<div class="rl-cnote">Records your selection points to, such as a parent account. Needed when restoring to a different environment where they may not exist.</div>' : (cat === 'child' ? '<div class="rl-cnote">Records that belong to your selection, such as an account’s contacts and cases.</div>' : '');
   var deep = Math.max(S.lvC, S.lvP) > 1, lastLv = 0, list = '';
   rows.forEach(function (t) { var lv = t.lv || 1; if (deep && lv !== lastLv) { list += '<div class="rl-lvh">Level ' + lv + '</div>'; lastLv = lv; } var off = t.via && !tblOn(t.via), dis = off || tblLastOn(t.k), viaN = t.via ? tblT(t.via).n.replace(/ \(.*\)$/, '') : '';
@@ -226,8 +227,8 @@ function tablesPop() {
   return '<div class="rl-pop" data-keep="1"><div class="tnwl-search rl-search">' + dsIcon('search-outlined', 20) + '<input id="tblQ" type="text" autocomplete="off" placeholder="Search tables" value="' + (S.tq || '').replace(/"/g, '&quot;') + '"></div>' + cats + catNote + '<div class="rl-pl">' + list + '</div>'
     + '<div class="rl-pf"><span class="rl-sp">' + nOn + ' of ' + tabs.length + ' selected' + (nOn === 1 ? '. At least one stays included.' : '') + '</span><button type="button" class="rl-lnk" data-a="tblall">Select all' + scopeLbl + '</button></div></div>';
 }
-function trig(pre, val, key, popHtml, right) { return '<span class="rl-popwrap' + (right ? ' rl-right' : '') + '"><button type="button" class="rl-trig" aria-haspopup="listbox" aria-expanded="' + (S.pop === key) + '" data-a="pop" data-c="' + key + '"><span class="rl-trig-pre">' + pre + '</span><span class="rl-trig-val">' + val + '</span><span class="rl-trig-chev">' + SVG.chev + '</span></button>' + (S.pop === key ? popHtml : '') + '</span>'; }
-function lvShort() { return S.lvC === S.lvP ? S.lvC + (S.lvC === 1 ? ' level' : ' levels') : 'Custom'; }
+function trig(label, val, key, popHtml, right) { return '<div class="sfield"><div class="sfl">' + label + '</div><span class="rl-popwrap rl-fill' + (right ? ' rl-r' : '') + '"><button type="button" class="rl-trig" aria-haspopup="listbox" aria-expanded="' + (S.pop === key) + '" data-a="pop" data-c="' + key + '"><span class="rl-trig-val">' + val + '</span><span class="rl-trig-chev">' + SVG.chev + '</span></button>' + (S.pop === key ? popHtml : '') + '</span></div>'; }
+function lvShort() { return 'Child ' + S.lvC + ', Parent ' + (S.lvP || 'off'); }
 function scopeRow() { var tabs = tblTabs(), nOn = tabs.filter(function (t) { return tblOn(t.k); }).length; return '<div class="rl-scope">' + trig('Related tables', nOn + ' of ' + tabs.length, 'tb', tablesPop()) + trig('Levels', lvShort(), 'lv', levelsPop()) + trig('Follow links from', stopVal(), 'st', stopPop(), true) + '</div>'; }
 function delRow() {
   var on = S.deleted === 'restore';
@@ -273,7 +274,7 @@ document.addEventListener('click', function (e) {
   else if (a === 'stopsel') { S.stop = c; S.pop = ''; render(); }
   else if (a === 'cat') { S.cat = c; S.tq = ''; render(); }
   else if (a === 'tblall') { tblTabs().forEach(function (t) { if (S.cat === 'all' || (S.cat === 'par' ? t.par : !t.par)) S.tbl[t.k] = true; }); render(); }
-  else if (a === 'lv') { S[t.getAttribute('data-k')] = +t.getAttribute('data-n'); render(); }
+  else if (a === 'lv') { var _k = t.getAttribute('data-k'), _n = +t.getAttribute('data-n'); S[_k] = _n; if (_k === 'lvP' && !_n && S.cat === 'par') S.cat = 'all'; render(); }
   else if (a === 'acts') { S.stopActs = c; render(); }
 });
 document.addEventListener('change', function (e) { var t = e.target, a = t.getAttribute && t.getAttribute('data-a'); if (a === 'tbl') { var k = t.getAttribute('data-c'); if (!t.checked && tblLastOn(k)) { render(); return; } S.tbl[k] = t.checked; render(); } });

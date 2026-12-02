@@ -48258,9 +48258,13 @@ function _d365RelRoots() {
   _d365RelRootsMemo = { sig: sig, val: out };
   return out;
 }
-function _d365RelLvOk(t) { var c = _d365RelCfg(); return (t.lv || 1) <= (t.par ? (c.lvP || 1) : (c.lvC || 1)); }
-function _d365RelDepth() { var c = _d365RelCfg(); return Math.max(c.lvC || 1, c.lvP || 1); }
-function _d365RelLvLbl() { var c = _d365RelCfg(), a = c.lvC || 1, b = c.lvP || 1; return a === b ? (a === 1 ? '1 level' : a + ' levels') : a + ' child, ' + b + ' parent'; }
+// Levels: child is 1-3, parent is Off (0) or 1-3. Off is the default, so parent is read with an explicit undefined check (0 is a real value; `|| 1` would turn it into 1).
+function _d365RelLvP() { var c = _d365RelCfg(); return c.lvP === undefined ? 0 : c.lvP; }
+function _d365RelLvC() { var c = _d365RelCfg(); return c.lvC || 1; }
+function _d365RelLvOk(t) { return (t.lv || 1) <= (t.par ? _d365RelLvP() : _d365RelLvC()); }
+function _d365RelDepth() { return Math.max(_d365RelLvC(), _d365RelLvP()); }
+// Spoken form (aria label, tooltip). The trigger uses the short labelled form, _d365RelLvShort.
+function _d365RelLvLbl() { var a = _d365RelLvC(), b = _d365RelLvP(); return a + ' child level' + (a === 1 ? '' : 's') + ', ' + (b ? b + ' parent level' + (b === 1 ? '' : 's') : 'parents off'); }
 function _d365RelSub(r) { var t = _d365RelT(r.t); if (t.lv > 1) { var v = _d365RelT(t.via); return t.one + ', via ' + v.n.toLowerCase().replace(/ \(.*\)$/, ''); } return (t.rel || t.one) + ' of ' + r.root; }
 function _d365RelTables(roots) {
   var seen = {}, out = [];
@@ -48436,11 +48440,11 @@ function wsRelOpen() { var c = _d365RelCfg(); c.open = !c.open; c.pop = false; w
 function _d365RelOnIf(k, offK) { var c = _d365RelCfg(), t0 = _d365RelT(k); if (k === offK) return false; if (t0 && t0.via && !_d365RelOnIf(t0.via, offK)) return false; return !!c.on && !c.loading && (c.tbl[k] === undefined ? true : c.tbl[k]); }
 function _d365RelLastOn(k) { var tabs = _d365RelTables(_d365RelRoots()); return _d365RelOn(k) && !tabs.some(function(t){ return _d365RelOnIf(t.k, k); }); }
 function wsRelTbl(k, on) { var c = _d365RelCfg(); if (!on && _d365RelLastOn(k)) { wsRelRender(); return; } c.tbl[k] = on; c.page = 1; wsRelRender(); }
-function wsRelLv(dir, n) { var c = _d365RelCfg(); if (dir === 'c') c.lvC = n; else c.lvP = n; c.page = 1; wsRelRender(); }
+function wsRelLv(dir, n) { var c = _d365RelCfg(); if (dir === 'c') c.lvC = n; else { c.lvP = n; if (!n && c.cat === 'par') c.cat = 'all'; } c.page = 1; wsRelRender(); }
 function wsRelLvPop(e) { if (e) e.stopPropagation(); var c = _d365RelCfg(); c.lvpop = !c.lvpop; c.pop = false; wsRelRender(); }
-function wsRelLvReset() { var c = _d365RelCfg(); c.lvC = 1; c.lvP = 1; c.page = 1; wsRelRender(); }
-function _d365RelLvRow(dir, label) { var c = _d365RelCfg(), cur = dir === 'c' ? (c.lvC || 1) : (c.lvP || 1); return '<div class="rl-lvrow"><span>' + label + '</span><span class="ws-seg">' + [1, 2, 3].map(function(n){ return '<button type="button" class="ws-seg-btn' + (cur === n ? ' is-active' : '') + '" onclick="wsRelLv(\'' + dir + '\',' + n + ')">' + n + '</button>'; }).join('') + '</span></div>'; }
-var _D365REL_LVHELP = 'Each level follows the links one step further. Tables at a deeper level join the Related tables list, labelled with how they are reached.';
+function wsRelLvReset() { var c = _d365RelCfg(); c.lvC = 1; c.lvP = 0; if (c.cat === 'par') c.cat = 'all'; c.page = 1; wsRelRender(); }
+function _d365RelLvRow(dir, label) { var cur = dir === 'c' ? _d365RelLvC() : _d365RelLvP(); return '<div class="rl-lvrow"><span>' + label + '</span><span class="ws-seg">' + (dir === 'p' ? [0, 1, 2, 3] : [1, 2, 3]).map(function(n){ return '<button type="button" class="ws-seg-btn' + (cur === n ? ' is-active' : '') + '" onclick="wsRelLv(\'' + dir + '\',' + n + ')">' + (n || 'Off') + '</button>'; }).join('') + '</span></div>'; }
+var _D365REL_LVHELP = 'Each level follows the links one step further, and Off leaves parents out. Tables at a deeper level join the Related tables list, labelled with how they are reached.';
 // Both overlays (Related tables, Levels) close on a click anywhere outside them. Their triggers and panels stop propagation, so only an outside click reaches here.
 document.addEventListener('click', function(){ var c = (typeof ws !== 'undefined' && ws && ws.config && ws.config.d365Rel) || null; if (c && (c.pop || c.lvpop)) { c.pop = false; c.lvpop = false; wsRelRender(); } });
 document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; var c = (typeof ws !== 'undefined' && ws && ws.config && ws.config.d365Rel) || null; if (c && (c.pop || c.lvpop)) { c.pop = false; c.lvpop = false; wsRelRender(); } });
@@ -48518,8 +48522,8 @@ function _d365RelBlock(part) {
   var sw = '<button class="ws-adv-toggle" type="button" role="switch" aria-checked="' + c.on + '" onclick="event.stopPropagation();wsRelToggle(' + !c.on + ')" style="flex:none">' + (c.on ? _ADV_TOG_ON : _ADV_TOG_OFF) + '</button>';
   var loading = !!(c.on && c.loading);
   var sm = loading ? '<span class="rd-skel-bar" style="width:160px;display:inline-block;vertical-align:middle" role="status" aria-label="Loading related records"></span>' : (c.on ? '<b>' + _d365RelShow(total) + ' records</b> in ' + nOn + ' tables' + (_d365RelDepth() > 1 ? ', ' + _d365RelLvLbl() : '') : '');
-  var tip = 'Related records are the records that point to your selection (children, such as contacts and cases) and the records it points to (parents, such as a parent account). Only direct links are followed. Related records follow the conflict handling you choose on the next step, except parents: a parent record that already exists at the destination is left as it is.';
-  var cl = c.lvC || 1, pl = c.lvP || 1, lvChipLbl = cl === pl ? String(cl) : cl + ' child, ' + pl + ' parent';
+  var tip = 'Related records are the records that point to your selection (children, such as contacts and cases) and the records it points to (parents, such as a parent account). Only direct links are followed, and parents stay off until you set Parent levels. Related records follow the conflict handling you choose on the next step, except parents: a parent record that already exists at the destination is left as it is.';
+  var cl = _d365RelLvC(), pl = _d365RelLvP();
   var lvBoth = _d365RelLvRow('c', 'Child levels') + _d365RelLvRow('p', 'Parent levels') + '<div class="rl-lvhelp">' + _D365REL_LVHELP + '</div>';
   // The card is the app's selection card (.ws-cfg-choice.sc): icon and title, one checkbox at the right, a description below. Ticking it is what opens the card, so there is nothing else to click to show or hide the list.
   var _rcIcon = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('child-roles-outlined', 20)) || '';
@@ -48542,8 +48546,8 @@ function _d365RelBlock(part) {
       + (rows.length ? (function(){ var out = '', lastLv = 0, deep = _d365RelDepth() > 1; rows.forEach(function(t){ var lv = t.lv || 1; if (deep && lv !== lastLv) { out += '<div class="rl-lvh">Level ' + lv + '</div>'; lastLv = lv; } var off = t.via && !_d365RelOn(t.via), viaN = t.via ? _d365RelT(t.via).n.replace(/ \(.*\)$/, '') : ''; out += '<div class="rl-it' + (off ? ' is-dis' : '') + '"><label><input type="checkbox" class="row-cb" ' + (_d365RelOn(t.k) ? 'checked' : '') + (off ? ' disabled' : '') + ' onchange="wsRelTbl(\'' + t.k + '\',this.checked)"><span>' + t.n + (t.via ? ' <span class="rl-via">via ' + viaN + (off ? ', not included' : '') + '</span>' : '') + '</span></label><span class="rl-n">' + _d365RelCntLbl(t.k) + ' records</span></div>'; }); return out; })() : '<div class="rl-it" style="color:var(--black-60)">No tables match.</div>')
       + '</div><div class="rl-pf"><span class="rl-sp">' + nOn + ' of ' + tabs.length + ' selected</span><button type="button" class="rl-lnk" onclick="wsRelAll(true)">Select all' + scopeLbl + '</button><button type="button" class="rl-lnk" onclick="wsRelAll(false)">Clear' + scopeLbl + '</button></div></div>' : '';
     var chip = '<div class="rl-popwrap"><button type="button" class="filter-chip-pinned" onclick="wsRelPop(event)" aria-haspopup="listbox" aria-expanded="' + !!c.pop + '">Related tables: ' + nOn + ' of ' + tabs.length + ' ' + chev.replace('width="20" height="20"', 'width="16" height="16"') + '</button>' + pop + '</div>';
-    // Quiet by default: an icon-only gear. Once levels differ from 1 and 1 it becomes the labelled chip, so a job that reaches further than direct links is never hidden.
-    var lvDefault = (cl === 1 && pl === 1), lvIcon = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('child-roles-outlined', 20)) || '';   // DS Unified Icons › Child Roles: a parent with nested children, i.e. levels
+    // Quiet by default: an icon-only gear. Once levels differ from child 1 and parent off it becomes the labelled chip, so a job that reaches further than direct links is never hidden.
+    var lvDefault = (cl === 1 && pl === 0), lvIcon = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('child-roles-outlined', 20)) || '';   // DS Unified Icons › Child Roles: a parent with nested children, i.e. levels
     var lvLbl = 'Levels: ' + _d365RelLvLbl();   // the button keeps one shape at every setting; the Related tables list carries the levels (a "Level 2" header per level)
     var lvChip = '<div class="rl-popwrap"><button type="button" class="rl-lvbtn" onclick="wsRelLvPop(event)" aria-haspopup="dialog" aria-expanded="' + !!c.lvpop + '" aria-label="' + lvLbl + (lvDefault ? '' : ', changed from the default') + '" data-tooltip="' + lvLbl + '">' + lvIcon + '</button>'
       + (c.lvpop ? '<div class="rl-pop rl-lvpop" onclick="event.stopPropagation()">' + lvBoth + '</div>' : '') + '</div>';
@@ -48758,7 +48762,7 @@ var _D365REL_MODES = [
 function _d365RelMode() { return _d365RelCfg().mode || 'parent'; }
 function wsRelMode(k) { _d365RelCfg().mode = k; wsRenderAll(); }
 // The trigger shows one short value so the row never grows; the Levels panel holds the two numbers.
-function _d365RelLvShort() { var c = _d365RelCfg(), a = c.lvC || 1, b = c.lvP || 1; return a === b ? (a === 1 ? '1 level' : a + ' levels') : 'Custom'; }
+function _d365RelLvShort() { var b = _d365RelLvP(); return 'Child ' + _d365RelLvC() + ', Parent ' + (b || 'off'); }
 function _d365RelScopeRow() {
   var c = _d365RelCfg(), roots = _d365RelRoots(), tabs = _d365RelTables(roots);
   var nOn = tabs.filter(function(t){ return _d365RelOn(t.k); }).length;
@@ -48784,7 +48788,7 @@ function _d365RelCfgSection() {
   var roots = _d365RelRoots(); if (!roots.length) return '';
   var c = _d365RelCfg(), over = roots.length > D365REL_MAX_ROOTS, on = !!c.on && !over;
   var icon = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('child-roles-outlined', 20)) || '';
-  var tip = 'Related records are the records that point to your selection (children, such as contacts and cases) and the records it points to (parents, such as a parent account). Only direct links are followed unless you raise Levels. What happens to related records that already exist is chosen in this card, once it is on.';
+  var tip = 'Related records are the records that point to your selection (children, such as contacts and cases) and the records it points to (parents, such as a parent account). Only direct links are followed, and parents stay off until you set Parent levels. What happens to related records that already exist is chosen in this card, once it is on.';
   var key = "if (event.key === ' ' || event.key === 'Enter') { event.preventDefault(); wsRelCfgToggle(); }";
   var attrs = over ? ' aria-disabled="true" tabindex="-1"' : ' tabindex="0" onclick="wsRelCfgToggle()" onkeydown="' + key + '"';
   var head = '<div class="sc-header" role="switch" aria-checked="' + on + '"' + attrs + '><span class="rc-icon">' + icon + '</span><span class="ws-cfg-choice-title">Include related records</span><span class="rc-tg">' + (on ? _ADV_TOG_ON : _ADV_TOG_OFF) + '</span></div>'
