@@ -2033,6 +2033,7 @@ body.ai-full #aiWorkingGlow { display: none; }
 .prio-ai-ask svg { flex-shrink: 0; }
 
 </style>
+<link rel="stylesheet" href="policy-detail.css?v=20261203b">
 </head>
 <body>
 <script>/* A conversation-led handoff lands with the panel ALREADY OPEN (user 2026-11-12: the panel collapsed while navigating and only reopened after the page loaded). Same open state aiOpen sets, applied before first paint. */
@@ -3033,6 +3034,8 @@ try { var _eh = sessionStorage.getItem('vdc-ai-handoff'), _ep = (location.pathna
     <!-- ========== (old SCREEN 3 removed — merged into single form) ========== -->
     <!-- ========== (old SCREEN 4 removed — merged into single form) ========== -->
     <!-- ========== SCREEN 3 placeholder for navigation ========== -->
+    <!-- ========== POLICY DETAIL (GitHub): header and form are built in policy-detail.js ========== -->
+    <div class="screen" id="screen-pd"><div id="pd-host"></div></div>
     <div class="screen" id="screen-3"></div>
     <div class="screen" id="screen-4"></div>
     <div class="screen" id="screen-3-old" style="display:none!important">
@@ -3508,7 +3511,9 @@ try { var _eh = sessionStorage.getItem('vdc-ai-handoff'), _ep = (location.pathna
   </div>
 </aside>
 
-<script src="securiti-icons-data.js?v=20261112b"></script>
+<script src="securiti-icons-data.js?v=20261202a"></script>
+<script src="github-policy-core.js?v=20261203b"></script>
+<script src="policy-detail.js?v=20261203i"></script>
 <script src="vdc-notifications.js?v=20261129b"></script>
 <script src="workload-picker.js?v=20261130a"></script>
 <script>
@@ -6188,6 +6193,77 @@ let POLICIES = [
   if (def) def.rank = rank + 1;
 })();
 
+// ── GITHUB POLICIES FROM THE SHARED SEED (github-policy-core.js) ────────────────────────────────────────────────
+// The GitHub policies on this page are the same policies Inventory resolves effective policy from. They are rebuilt from POLS
+// at load and after every create or edit, so both pages always agree. The records the page used before (the hand-written GitHub
+// policies and their generated tail) are replaced.
+var _ghNumMap = {};
+function ghTier(p) { var n = String(p.sla || '').split(' ')[0].toLowerCase(); return n === 'gold' || n === 'silver' || n === 'bronze' ? n : 'bronze'; }
+function ghScopeDesc(p) {
+  if (p.isDefault) return 'All repositories in the ' + p.integration + ' integration';
+  var parts = [];
+  if (p.direct && p.direct.length) parts.push('object ID is one of ' + p.direct.length + (p.direct.length === 1 ? ' repository' : ' repositories'));   // the IDs are long, so the list tooltip counts them
+  if (p.conds && !p.conds.length) parts.push('all repositories');
+  else if (p.conds) parts.push(p.conds.map(function (c) { return pdAttrLabel(c.attr).toLowerCase() + ' ' + ifpCond(c.cond).label + ' ' + (c.values || []).join(', '); }).join(' and '));
+  else if (p.rule) parts.push([p.rule.project ? 'project is one of ' + p.rule.project.join(', ') : '', p.rule.archived ? 'archived is true' : ''].filter(Boolean).join(' and '));
+  return parts.join(' or ');
+}
+function ghSyncPolicies() {
+  var RET = { gold: '365d / 52w / 84m', silver: '365d / 52w / 36m', bronze: '365d / 52w / 12m', 'default': '365d / 52w / 12m' };
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var cur = {}; GH_OBJECTS.forEach(function (o) { var e = effective(o, POLS); cur[o.id] = e ? e.id : ''; });
+  var maxNum = POLICIES.filter(function (x) { return x.workload !== 'github'; }).reduce(function (m, x) { return Math.max(m, x.num || 0); }, 200);
+  var fresh = POLS.concat([DEFAULT_POLICY]).map(function (p) {
+    var cov = GH_OBJECTS.filter(function (o) { return covers(p, o); }), eff = cov.filter(function (o) { return cur[o.id] === p.id; }), orgs = {};
+    cov.forEach(function (o) { orgs[o.org || 'whiskerworks'] = 1; });
+    var tier = p.isDefault ? 'default' : ghTier(p), h = simpleHash('gh|' + p.id), id = 'gh_' + p.id;
+    var rec = { id: id, name: p.name, workload: 'github', rank: p.prio, isDefault: !!p.isDefault, tier: tier, tenantSummary: Object.keys(orgs).length ? Object.keys(orgs) : ['whiskerworks'], scopeDesc: ghScopeDesc(p), retention: RET[tier],
+      resourceCount: eff.length, shadowedCount: cov.length - eff.length, status: p.enabled ? 'active' : 'inactive', origin: p.isDefault ? 'system' : 'custom',
+      createdAt: p.isDefault ? '\u2014' : (p.createdAt || MONTHS[h % 12] + ' ' + (1 + (h % 27)) + ', ' + (h % 3 === 0 ? '2025' : '2026')) };
+    if (p.owner) { rec.owner = { name: p.owner, initial: p.owner.charAt(0), color: 'var(--orange)' }; }
+    rec.num = _ghNumMap[id] || (_ghNumMap[id] = ++maxNum);
+    return rec;
+  });
+  var keepOwner = {}; POLICIES.forEach(function (x) { if (x.workload === 'github' && x.owner) keepOwner[x.id] = x.owner; });
+  POLICIES = POLICIES.filter(function (x) { return x.workload !== 'github'; }).concat(fresh);
+  fresh.forEach(function (r) { if (!r.owner && keepOwner[r.id]) r.owner = keepOwner[r.id]; });
+  if (typeof reseqWorkload === 'function') reseqWorkload('github');
+  if (typeof plvAssignMeta === 'function') plvAssignMeta();
+}
+// a saved priority order on this page is the order Inventory resolves effective policy from
+function ghWriteBackRanks() {
+  POLICIES.filter(function (x) { return x.workload === 'github' && !x.isDefault; }).forEach(function (r) { var p = POLS.filter(function (q) { return 'gh_' + q.id === r.id; })[0]; if (p) p.prio = r.rank; });
+  POLS.sort(function (a, b) { return a.prio - b.prio; }); DEFAULT_POLICY.prio = POLS.length + 1; ghPersistPols();
+}
+// ── the policy detail page (policy-detail.js) as a screen of this page ──
+function pdShow(o) {
+  if (!window._pdMounted) { pdMount(document.getElementById('pd-host')); window._pdMounted = true; }
+  go('pd'); pdOpen(o); var m = document.querySelector('.main'); if (m) m.scrollTop = 0;
+}
+function pdStartCreate(payload) { pdShow(payload ? { rule: payload.rule, from: payload.from } : {}); }
+function pdStartEdit(p) { var pol = POLS.filter(function (x) { return 'gh_' + x.id === p.id; })[0]; if (!pol) return false; pdShow({ policy: pol }); return true; }
+window.PD_HOST = {
+  onSaved: function (pol, ctx) {
+    if (ctx.created) { pol.createdAt = 'Dec 3, 2026'; ghPersistPols(); }
+    ghSyncPolicies(); POLICIES_SNAPSHOT = deepClone(POLICIES); pdClose(); renderPolicyTable();
+    showToast({ tone: 'success', title: 'Policy ' + ctx.name + (ctx.created ? ' created.' : ' saved.'), body: ctx.count + ' ' + (ctx.count === 1 ? 'repository is' : 'repositories are') + ' in its scope' + (pol.enabled ? '' : '. The policy is inactive, so it doesn\u2019t take effect until it is activated') + '.' });
+  },
+  onClose: function () { go(0); },
+  toast: function (title, body) { showToast({ tone: 'success', title: title, body: body }); }
+};
+// Inventory's Create policy lands here with the scope already filled in (sessionStorage vdc-new-policy, one use)
+function pdConsumeHandoff() {
+  if (location.hash !== '#new-from-inventory') return;
+  var raw = null; try { raw = sessionStorage.getItem('vdc-new-policy'); sessionStorage.removeItem('vdc-new-policy'); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+  var pl = null; try { pl = raw && JSON.parse(raw); } catch (e) {}
+  if (!pl || !pl.rule) return;
+  if (activeWl !== 'github' && typeof filterWorkload === 'function') filterWorkload('github');
+  pdStartCreate(pl);
+}
+window.addEventListener('load', function () { setTimeout(pdConsumeHandoff, 60); });
+ghSyncPolicies();
+
 // Policies carrying a grouped / nested graph query get a summary label for the list tooltip.
 POLICIES.forEach(function(p){
   if (!(p.graphScope || []).some(_tqHasExpr)) return;
@@ -6304,6 +6380,7 @@ const DEFAULT_SEED_CONNECTIONS = {
   'pol_oktawic_default':       ['acme-corp.okta.com'],
   'pol_d365_default':          ['contoso-d365-sandbox'],
   'pol_github_default':        ['acme-corp', 'contoso-corp', 'fabrikam-dev'],
+  'gh_pd':                     ['acme-corp', 'contoso-corp', 'fabrikam-dev'],   // the GitHub default is now the shared seed's Default Backup policy
   'pol_jira_default':          ['acme.atlassian.net'],
 };
 POLICIES.forEach(function(p) {
@@ -6958,6 +7035,7 @@ function movePolicyToPosition(id, newRank) {
 }
 
 function commitReorder() {
+  if (typeof ghWriteBackRanks === 'function') ghWriteBackRanks();
   // No pre-commit dialog. Reorders are reversible — the table re-renders
   // immediately on save and the admin can see the live shadow counts
   // per row. The unsaved-changes footer already gates commit; a modal
@@ -7372,7 +7450,9 @@ function renderPolicyRow(p, ctx) {
   // Editing is disabled in this prototype (user 2026-08-14) — the name
   // renders as plain text in BOTH modes (was: browse name opened the
   // editor via __devJumpResolve(editHash)).
-  const nameCell = '<div class="prio-name">' + _plvHl(p.name, ctx.hl) + '</div>';
+  const nameCell = (p.workload === 'github' && !p.isDefault)
+    ? '<div class="prio-name"><a href="#" class="inv-link" onclick="editPolicyById(\'' + p.id + '\');return false">' + _plvHl(p.name, ctx.hl) + '</a></div>'   // GitHub policies open the policy detail page
+    : '<div class="prio-name">' + _plvHl(p.name, ctx.hl) + '</div>';
 
   // Data Scope \u2014 closed-enum chip mirroring the mock's vocabulary:
   // defaults protect the whole workload; customs target object-level
@@ -7421,7 +7501,7 @@ function renderPolicyRow(p, ctx) {
     + '<div class="row-kebab-wrap">'
     +   '<button class="plv-iconbtn" aria-label="More actions" onclick="toggleRowKebab(event, \'' + p.id + '\')">' + kebabSvg + '</button>'
     +   '<div class="row-kebab-menu" id="kebab-' + p.id + '">'
-    +     '<div class="row-kebab-item" aria-disabled="true" data-plv-tip="Not part of this prototype">Edit</div>'
+    +     ((p.workload === 'github' && !p.isDefault) ? '<div class="row-kebab-item" onclick="editPolicyById(\'' + p.id + '\');closeAllRowKebabs();">Edit</div>' : '<div class="row-kebab-item" aria-disabled="true" data-plv-tip="Not part of this prototype">Edit</div>')
     // was: "View shadowed resources (N)" kebab item — RETIRED 2026-08-18 (user).
     // NOTE: this was the LAST live entry point (the Resources-column count was
     // retired in the mock-9001-45783 rebuild), so the shadow drawer +
@@ -9787,6 +9867,7 @@ function hydrateCustomPolicyForm(policyId) {
 // that don't exist are simply skipped.
 // ── EDITOR ENTRY POINTS (2026-09-08, config view live) ──────────────────────
 function startCreatePolicy() {
+  if (activeWl === 'github') { pdStartCreate(); return; }   // GitHub policies use the policy detail page
   currentEditPolicy = null;
   go(1);   // go(1) resets scope + edit mode; renderPolicyDetailExtras titles it "New Backup Policy"
   var nameEl = document.getElementById('policy-name'); if (nameEl) nameEl.value = '';
@@ -9797,6 +9878,7 @@ function startCreatePolicy() {
 function editPolicyById(id) {
   var p = POLICIES.find(function(x){ return x.id === id; });
   if (!p) return;
+  if (p.workload === 'github' && !p.isDefault && pdStartEdit(p)) return;   // GitHub policies use the policy detail page
   if (p.isDefault) { hydrateAndGoDefault(p.workload); return; }
   go(1);
   var nameEl = document.getElementById('policy-name'); if (nameEl) nameEl.value = p.name;
