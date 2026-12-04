@@ -78571,5 +78571,158 @@ body.cmp-off #d365CmpBtn, body.cmp-off #d365CmpChip, body.cmp-off #d365CmpX, bod
   window.addEventListener('resize', function () { setTimeout(wire, 0); });
 })();
 </script>
+<!-- ═══ RESTORE POINT VERSIONS (promoted from protected-data-change-points-proto.html) — START ═══ -->
+<style id="rd-versions-css">
+/* A version is a restore point where the record changed since the previous one (PM definition). The restore point picker marks those points
+   with an orange dot, and its list has an All restore points | Versions control. */
+.rw-rp-menu-cal { max-width: none; }                      /* the 92vw cap let the wider body overflow the hero band in narrow windows */
+.rd-rpsel-listcol { flex: 0 0 280px; }                    /* was 250px: room for the All restore points | Versions control */
+.rd-rpsel-body.rd-rpsel-combo { width: 571px; }           /* was 541px = 290 calendar + 1 rule + 250 list; now 290 + 1 + 280 */
+.rw-rp-menu-cal .cal-grid { min-height: 0; height: auto; }/* no reserved sixth week: the legend sits directly under the last week, and the overlay heightens for 6-week months */
+.cal-day.cp-chg { position: relative; }
+.cal-day.cp-chg .cal-day-num { position: relative; }
+.cal-day.cp-chg .cal-day-num::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--orange); }
+.cp-dimday:not(.selected) { opacity: 0.35; }
+.rd-rpsel-row .cp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex-shrink: 0; margin-right: -2px; }
+.rd-rpsel-row.cp-chg > .cp-dot + span { margin-right: auto; }
+.cp-mode2 { margin: 0; }
+.cp-mode2 .ws-seg { display: flex; width: 100%; }
+.cp-mode2 .ws-seg-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.cp-mode2 .ws-seg-btn:first-child { flex-grow: 1.6; }
+.cal-body > .cp-legend { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 12px 0 0; padding: 8px 10px; border-radius: 4px; background: var(--black-5); font-size: 12px; line-height: 16px; color: var(--black-100); }
+.cal-body > .cp-legend > span:not(.cp-sample) { flex: 1 1 auto; min-width: 0; }
+.cal-body > .cp-legend > .cp-sample { position: relative; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: var(--white); display: inline-flex; align-items: center; justify-content: center; }
+.cp-sn { position: relative; font-size: 12px; font-weight: 450; color: var(--black-100); }
+.cp-sn::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--orange); }
+</style>
+<script id="rd-versions-js">
+(function () {
+  var cp = { mode: 'all', cache: {}, active: false };
+  function isFile(r) { return !!r && r.type === 'File' && r.wl === 'Microsoft 365'; }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { return function () { seed = (seed + 0x6D2B79F5) | 0; var t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function fDY(ts) { return new Date(ts).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+  /* same fallback renderRdBody uses, so D365 record-level drawers (rec-* ids, not in RESOURCES) are covered too */
+  function curRes() {
+    if (!rdState || !rdState.resourceId) return null;
+    return RESOURCES.find(function (x) { return x.id === rdState.resourceId; }) ||
+      { id: rdState.resourceId, name: rdState.title || 'Resource', type: 'Resource', wl: rdState.workload || '\u2014', tenant: '\u2014', cat: '', status: 'protected', policy: 'Default Policy \u2014 Bronze', lastBackup: '\u2014', meta: '' };
+  }
+  function dayKey(ts) { var d = new Date(ts); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  /* the overlay below applies only while the drawer is showing that record, so inventory counts and filters are untouched */
+  function inDrawer(res) { return cp.active && rdState && rdState.resourceId === res.id; }
+
+  /* Microsoft 365 files never change between backups in the mock, so the drawer gives each a deterministic edit history (3-6 versions).
+     Every other record keeps its real history, found by comparing consecutive restore points. */
+  function schedule(res) { var n = generateRps(res.id).length, r = rng(hash(res.id)), k = 3 + Math.floor(r() * 4), set = { 0: 1 }, g = 0; while (Object.keys(set).length < k + 1 && g++ < 400) set[1 + Math.floor(r() * (n - 2))] = 1; return Object.keys(set).map(Number).sort(function (a, b) { return a - b; }); }
+  var BY = ['John Voight', 'Maria Chen', 'Sam Rivera', 'Priya Shah'];
+  var _stateRaw = window.rdBuildStateForSel, baseSize = {};
+  function walkReal(res) {
+    var starts = [0], prev = null, fields; window._lmodComputing = true;
+    try {
+      fields = (String(res.id).indexOf('rec-') === 0 && typeof buildRecordLevelDrawerFields === 'function') ? buildRecordLevelDrawerFields(res.id, rdState.title) : null;   /* the drawer's own field list for D365 records */
+      if (!fields) fields = buildResourceSnapshotFields(res, true);
+    } finally { window._lmodComputing = false; }
+    var rps = generateRps(res.id), n = rps.length;
+    for (var i = n - 1; i >= 0; i--) {
+      var st; window._lmodComputing = true; try { st = _stateRaw(res, rps[i].id, fields).state || {}; } finally { window._lmodComputing = false; }
+      if (prev && Object.keys(st).some(function (k) { return !(typeof _isMetaTimestampField === 'function' && _isMetaTimestampField(k)) && st[k] !== prev[k]; })) starts.push(n - 1 - i);
+      prev = st;
+    }
+    return starts;
+  }
+  function model(res) {
+    if (cp.cache[res.id]) return cp.cache[res.id];
+    var rps = generateRps(res.id), n = rps.length, starts = isFile(res) ? schedule(res) : walkReal(res), vs = [], byId = {};
+    starts.forEach(function (s, vi) {
+      var end = (vi + 1 < starts.length ? starts[vi + 1] : n) - 1, ids = [];
+      for (var i = end; i >= s; i--) ids.push(rps[n - 1 - i].id);
+      var v = { n: vi + 1, startId: rps[n - 1 - s].id, startTs: rps[n - 1 - s].ts, ids: ids, by: BY[(hash(res.id) + vi) % BY.length] };
+      vs.push(v); ids.forEach(function (id) { byId[id] = v; });
+    });
+    var m = { rps: rps, vs: vs, byId: byId, startSet: {} };
+    vs.forEach(function (v) { m.startSet[v.startId] = v; });
+    return cp.cache[res.id] = m;
+  }
+  function selId(side) { var s = side === 'left' ? rdState.leftSel : rdState.rightSel; return (s && s !== 'none' && s !== 'prod') ? s : null; }
+
+  /* the drawer's table shows the values of the version each restore point holds (file rows: Size, Last modified, Modified by) */
+  var _fields = window.buildResourceSnapshotFields;
+  window.buildResourceSnapshotFields = function (resource) {
+    var rows = _fields.apply(this, arguments);
+    if (isFile(resource) && inDrawer(resource) && Array.isArray(rows)) {
+      for (var vi = rows.length - 1; vi >= 0; vi--) if (rows[vi].f === 'Versions') rows.splice(vi, 1);
+      rows.forEach(function (x) { if (x.f === 'Last modified') x._lmodHonest = true; });
+      if (!rows.some(function (x) { return x.f === 'Modified by'; })) { var at = rows.findIndex(function (x) { return x.f === 'Last modified'; }); if (at >= 0) rows.splice(at + 1, 0, { f: 'Modified by', snap: '—', prod: '—', _lmodHonest: true }); }
+    }
+    return rows;
+  };
+  window.rdBuildStateForSel = function (resource, sel, baseFields) {
+    var b = _stateRaw.apply(this, arguments);
+    try {
+      if (isFile(resource) && inDrawer(resource) && b && b.state && b.info && b.info.rp) {
+        var m = model(resource), v = m.byId[b.info.rp.id];
+        if (v) {
+          if (!baseSize[resource.id]) { var mm = /([\d.]+)\s*(KB|MB|GB)/i.exec(b.state['Size'] || '0.6 MB') || [0, '0.6', 'MB']; baseSize[resource.id] = { v: parseFloat(mm[1]), u: mm[2].toUpperCase() }; }
+          var bs = baseSize[resource.id], frac = 0.78 + 0.22 * (v.n - 1) / Math.max(1, m.vs.length - 1);
+          b.state['Size'] = (bs.v * frac).toFixed(bs.u === 'KB' ? 0 : 2) + ' ' + bs.u;
+          b.state['Last modified'] = fDY(v.startTs); b.state['Modified by'] = v.by; delete b.state['Versions'];
+        }
+      }
+    } catch (e) { if (window.console) console.warn('versions', e); }
+    return b;
+  };
+  var _open = window.openRecordDrawer, _close = window.closeRecordDrawer;
+  window.openRecordDrawer = function () { cp.active = true; return _open.apply(this, arguments); };
+  window.closeRecordDrawer = function () { cp.active = false; return _close.apply(this, arguments); };
+
+  function dayHeads(list) { Array.prototype.slice.call(list.querySelectorAll('.rd-rpsel-daygroup')).forEach(function (h) { var nx = h.nextElementSibling, any = false; while (nx && !nx.classList.contains('rd-rpsel-daygroup')) { if (nx.style.display !== 'none') any = true; nx = nx.nextElementSibling; } h.style.display = any ? '' : 'none'; }); }
+  function calKey(c) { var lb = (c.getAttribute('aria-label') || '').split(', '), d = new Date(lb[1] + ', ' + lb[2]); return isNaN(d) ? null : d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+
+  /* the restore point picker: dots on version starts, the legend, and the All restore points | Versions control */
+  function decorate() {
+    var res = curRes(); if (!res || !cp.active) return;
+    document.querySelectorAll('.rw-rp-menu-cal').forEach(function (menu) {
+      var list = menu.querySelector('.rd-rpsel-list'); if (!list) return;
+      var tag = 'v' + cp.mode; if (list.dataset.cp === tag) return;
+      if (list.dataset.cp) { renderRdBody(); return; }
+      list.dataset.cp = tag;
+      try {
+        var m = model(res), rows = Array.prototype.slice.call(list.querySelectorAll('.rd-rpsel-row')), chgDays = {};
+        rows.forEach(function (row, ri) {   /* the picker lists every restore point newest-first, so row order = restore point order */
+          var rp = m.rps[ri]; if (!rp || !m.startSet[rp.id]) return;
+          row.classList.add('cp-chg'); chgDays[dayKey(rp.ts)] = 1;
+          var d = document.createElement('span'); d.className = 'cp-dot'; row.insertBefore(d, row.firstChild);
+        });
+        menu.querySelectorAll('.cal-day.has-rp').forEach(function (c) { var k = calKey(c); if (k && chgDays[k]) c.classList.add('cp-chg'); else if (cp.mode === 'chg') c.classList.add('cp-dimday'); });
+        var cal = menu.querySelector('.cal-body');
+        if (cal && !menu.querySelector('.cp-legend')) cal.insertAdjacentHTML('beforeend', '<div class="cp-legend"><span class="cp-sample" aria-hidden="true"><span class="cp-sn">14</span></span><span>New version: the record changed since the previous restore point</span></div>');
+        var hdr = menu.querySelector('.rd-rpsel-hdr');
+        if (hdr) hdr.innerHTML = '<div class="cp-mode2"><span class="ws-seg" role="radiogroup" aria-label="Restore points to show"><button type="button" class="ws-seg-btn' + (cp.mode === 'all' ? ' is-active' : '') + '" data-cp="mode" data-m="all" role="radio" aria-checked="' + (cp.mode === 'all') + '">All restore points</button><button type="button" class="ws-seg-btn' + (cp.mode === 'chg' ? ' is-active' : '') + '" data-cp="mode" data-m="chg" role="radio" aria-checked="' + (cp.mode === 'chg') + '">Versions</button></span></div>';
+        if (cp.mode === 'chg') {   /* Versions lists version starts only, plus your own selection; the Latest backup card is an All-mode shortcut */
+          rows.forEach(function (r, i) { if (!r.classList.contains('cp-chg') && (i === 0 || !r.classList.contains('current'))) r.style.display = 'none'; });
+          dayHeads(list);
+        }
+      } catch (e) { if (window.console) console.warn('versions', e); }
+    });
+  }
+  var raf = null;
+  function sched() { if (raf) return; raf = requestAnimationFrame(function () { raf = null; decorate(); }); }
+  new MutationObserver(sched).observe(document.body, { childList: true, subtree: true });
+  var _body = window.renderRdBody;
+  window.renderRdBody = function () {
+    var r = _body.apply(this, arguments);
+    /* a re-render rebuilds the open popover without its inline position (the app only re-anchors it on open, month paging and day jumps), so anchor it again */
+    try { if (typeof _rdPositionOpenPicker === 'function' && (rdState.leftDropOpen || rdState.rightDropOpen)) _rdPositionOpenPicker(); } catch (e) {}
+    sched(); return r;
+  };
+  /* capture + deferred: the drawer closes on any click whose target left the DOM, and switching mode re-renders the picker */
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest && e.target.closest('[data-cp="mode"]'); if (!t) return;
+    var mode = t.dataset.m; setTimeout(function () { cp.mode = mode; renderRdBody(); }, 0);
+  }, true);
+})();
+</script>
+<!-- ═══ RESTORE POINT VERSIONS — END ═══ -->
 </body>
 </html>

@@ -4474,5 +4474,199 @@ document.addEventListener('keydown', function (e) {
   window.addEventListener('scroll', hide, true);
 })();
 </script>
+<!-- ═══ POLICY LIMIT + SCOPE MENU — START ═══ -->
+<style id="pl-limit-css">
+/* ── 100-object limit and the Scope menu (Create policy) ── */
+.top-action-bar .pl-scope { height: 36px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; background: var(--white); border: 1px solid var(--border); border-radius: 4px; color: var(--black-100); font: inherit; font-size: 16px; font-weight: 450; cursor: pointer; white-space: nowrap; }
+.top-action-bar .pl-scope strong { font-weight: 500; }
+.top-action-bar .pl-scope:hover { background: var(--black-3); }
+.top-action-bar .pl-scope svg { width: 20px; height: 20px; }
+.top-action-bar .pl-scope.is-locked { background: var(--black-3); color: var(--black-60); }
+.top-action-bar .pl-scope.is-locked strong { color: var(--black-100); }
+.pl-pop { position: fixed; z-index: 3200; width: 380px; max-width: calc(100vw - 16px); background: var(--white); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 8px 24px rgba(31,34,41,.16); padding: 4px 0; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-100); }
+.pl-li { display: flex; align-items: flex-start; gap: 8px; padding: 12px; background: var(--white); cursor: pointer; text-align: left; color: var(--black-100); }
+.pl-li:hover:not(.dis) { background: var(--em-green-tint); }
+.pl-li.on { background: var(--em-green-tint); box-shadow: inset 2px 0 0 var(--em-green); }
+.pl-li.on .l1 { font-weight: 500; color: var(--em-green); }
+.pl-li.dis { cursor: default; }
+.pl-li.dis .l1 { color: var(--black-40); }
+.pl-li-ic { flex: none; width: 28px; height: 28px; display: grid; place-items: center; }
+.pl-li-ic svg { width: 20px; height: 20px; }
+.pl-li-t { display: flex; flex-direction: column; min-width: 0; }
+.pl-li-t .l1 { font-size: 16px; line-height: 22px; font-weight: 450; margin-bottom: 4px; }
+.pl-li-t .l2 { font-size: 14px; line-height: 20px; color: var(--black-60); }
+.pl-link { color: var(--em-green); font: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; background: none; border: none; padding: 0; }
+</style>
+<script id="pl-limit-js">
+(function policyLimitAndScope() {
+  var CAP = 100;   /* a policy lists at most 100 objects by ID (Simple Scope). A filter-based rule (Advanced Scope) has no such limit. */
+  var pick = null; /* 'ids' | 'filters' | null: the scope the user chose from the bar's Scope menu; null = the one implied by how they selected */
+
+  /* ── model ── */
+  function hasFilt() { return inv.filters.length > 0 && !inv.q.trim(); }
+  function epOn() { return inv.filters.some(function (f) { return f.attr === 'ep'; }); }
+  function nSel() { return invSelIds().length; }
+  function avail() {
+    var n = nSel(), total = _filtered().length, f = hasFilt();
+    var rows = _filtered(), full = n === total && rows.every(function (r) { return inv.sel[invKey(r)]; });
+    return { n: n, total: total, partial: n > 0 && !full, ids: n === 0 ? 'none' : n > CAP ? 'over' : 'ok', flt: epOn() ? 'ep' : inv.q.trim() ? 'search' : inv.filters.length === 0 ? 'all' : total > 0 ? 'ok' : 'none' };   /* ok = filters drive it, all = no filters so every repository, the rest = Advanced Scope unavailable */
+  }
+  /* Advanced Scope covers a set (every repository, or everything the filters match), so it is offered only when the selection is exactly that set; otherwise the chip, the scope and the policy would describe different things */
+  function adv(a) { return (a.flt === 'ok' || a.flt === 'all') && !a.partial; }
+  window.plSelectAllAdvanced = function () { invBulk('all'); pick = 'filters'; renderInvBar(); plPopRefresh(); };
+  function curMode(a) {
+    if (pick === 'filters' && !adv(a)) pick = null;
+    if (a.ids === 'over' && adv(a)) { pick = null; return 'filters'; }   /* more than Simple Scope holds: the policy is Advanced, and Keep first 100 in the Scope menu is the way back */
+    return pick || (invBindsByFilters() && adv(a) ? 'filters' : 'ids');
+  }
+  function ordered() {   /* the selected IDs in the table's current order */
+    var out = [], seen = {};
+    _filtered().forEach(function (r) { var k = invKey(r); if (inv.sel[k] && !seen[k]) { seen[k] = 1; out.push(k); } });
+    invSelIds().forEach(function (k) { if (!seen[k]) out.push(k); });
+    return out;
+  }
+  window.plKeep = function () {
+    var keep = ordered().slice(0, CAP); inv.sel = {}; keep.forEach(function (k) { inv.sel[k] = true; });
+    inv.selMode = 'ids'; inv.allUntil = 0; renderInvTable(); plPopRefresh();
+  };
+  window.plUseAdvanced = function () { pick = 'filters'; plPopClose(); renderInvBar(); };
+
+  /* ── Scope menu ── */
+  var pop = null;
+  function plPopClose() { if (pop) { pop.el.remove(); pop = null; document.removeEventListener('pointerdown', popOut, true); document.removeEventListener('keydown', popEsc, true); } }
+  function popOut(e) { if (pop && !pop.el.contains(e.target) && !pop.anchor.contains(e.target)) plPopClose(); }
+  function popEsc(e) { if (e.key === 'Escape') plPopClose(); }
+  function plPopPlace() {
+    if (!pop) return; if (!document.body.contains(pop.anchor)) { plPopClose(); return; }
+    var r = pop.anchor.getBoundingClientRect(), w = pop.el.offsetWidth, h = pop.el.offsetHeight;
+    var left = Math.max(8, Math.min(r.right - w, innerWidth - w - 8)), top = r.bottom + 4;
+    if (top + h > innerHeight - 8) top = Math.max(8, r.top - 4 - h);
+    pop.el.style.left = left + 'px'; pop.el.style.top = top + 'px';
+  }
+  function plPopRefresh() {
+    if (!pop) return; var a = avail();
+    if (a.n === 0) { plPopClose(); return; }
+    var m = curMode(a); pop.el.innerHTML = optRow('ids', a, m === 'ids') + optRow('filters', a, m === 'filters'); plPopPlace();
+  }
+  window.plPopClose = plPopClose; window.plPopRefresh = plPopRefresh;
+  window.plScope = function (btn) {
+    if (pop) { plPopClose(); return; }
+    var el = document.createElement('div'); el.className = 'pl-pop'; el.setAttribute('role', 'menu'); document.body.appendChild(el);
+    pop = { el: el, anchor: btn }; plPopRefresh();
+    setTimeout(function () { document.addEventListener('pointerdown', popOut, true); document.addEventListener('keydown', popEsc, true); }, 0);
+  };
+  window.plPick = function (k) { var a = avail(); if (optInfo(k, a).dis) return; pick = k; plPopClose(); renderInvBar(); };
+  /* the two scopes use the Policy page's own names and descriptions */
+  function optInfo(k, a) {
+    if (k === 'ids') {
+      var over = a.ids === 'over';
+      return { title: 'Simple Scope', icon: 'checklist-outlined', sub: 'A fixed list of repositories', dis: a.ids === 'none' || over, fix: over ? { label: 'Keep first ' + CAP, run: 'plKeep()' } : null,
+        l3: over ? 'Simple Scope holds up to ' + CAP + ' repositories. You have ' + a.n + ' selected.' : a.n + ' selected' };
+    }
+    var nf = inv.filters.length, sub = 'Every repository that matches your current filters, including new ones', l3, fix = null;
+    if ((a.flt === 'ok' || a.flt === 'all') && a.partial) { if (a.flt === 'all') sub = 'Every repository, including new ones'; l3 = 'Select all ' + a.total + ' repositories to use Advanced Scope.'; fix = { label: 'Select all ' + a.total, run: 'plSelectAllAdvanced()' }; }
+    else if (a.flt === 'ok') l3 = 'Uses your ' + (nf === 1 ? 'applied filter' : nf + ' applied filters') + '. ' + a.total + ' repositories match now.';
+    else if (a.flt === 'all') { sub = 'Every repository, including new ones'; l3 = 'No filters applied. Covers all ' + a.total + ' repositories now.'; }
+    else if (a.flt === 'ep') { l3 = nf === 1 ? 'Advanced Scope can\'t use the Effective policy filter. Remove it to cover all repositories.' : 'Advanced Scope can\'t use the Effective policy filter. Remove it to use your other filters.'; fix = { label: 'Remove filter', run: 'invRemoveEpFilter();plPopRefresh()' }; }
+    else if (a.flt === 'search') l3 = 'A name search can\'t be part of a policy rule.';
+    else l3 = 'No repositories match your filters.';
+    return { title: 'Advanced Scope', icon: 'workflow-outlined', sub: sub, dis: !adv(a), fix: fix, l3: l3, tip: l3 };
+  }
+  /* Veeam Vision List Item: 28px pre icon, Line One 16/22, Lines Two and Three 14/20 Black/S70, Hover Green/S5, Selected = tint + inset 2px bar */
+  function optRow(k, a, on) {
+    var o = optInfo(k, a);
+    return '<div class="pl-li' + (on ? ' on' : '') + (o.dis ? ' dis' : '') + '" role="menuitemradio" aria-checked="' + on + '"' + (o.dis ? ' aria-disabled="true"' : '') + ' onclick="plPick(\'' + k + '\')">'
+      + '<span class="pl-li-ic">' + (_dsStoreIconSvg(o.icon, 20) || '') + '</span><span class="pl-li-t"><span class="l1">' + esc(o.title) + '</span><span class="l2">' + esc(o.sub) + '</span><span class="l2">' + esc(o.l3) + (o.fix ? ' <button type="button" class="pl-link" onclick="event.stopPropagation();' + o.fix.run + '">' + esc(o.fix.label) + '</button>' : '') + '</span></span></div>';
+  }
+
+  /* ── Create: hands the scope to the Policy page ── */
+  function handoff(rule, from) {
+    try { sessionStorage.setItem('vdc-new-policy', JSON.stringify({ v: 1, workload: 'github', from: from, rule: rule })); } catch (e) {}
+    location.href = 'backup-policies.html#new-from-inventory';
+  }
+  window.plCreate = function (mode) {
+    var a = avail(); if (mode === 'ids' ? a.ids !== 'ok' : !adv(a)) return;
+    if (mode === 'ids') handoff({ id: 'r1', kind: 'simple', ids: invSelIds() }, 'ids');
+    else handoff({ id: 'r1', kind: 'advanced', conditions: JSON.parse(JSON.stringify(inv.filters)) }, 'filters');
+  };
+  window.openNewPolicy = function (ids) {   /* the row shield: one object */
+    if (ids && ids.length) handoff({ id: 'r1', kind: 'simple', ids: ids }, 'single');
+    else plCreate(curMode(avail()));
+  };
+
+  /* ── the action bar ── */
+  window.renderInvBar = function () {
+    var bar = document.getElementById('invActionBar'), ent = _entity(), acts = invActions(ent);
+    if (!acts.length) { bar.style.display = 'none'; return; }
+    bar.style.display = '';
+    var a = avail(), n = a.n; if (!n) pick = null;
+    var mode = curMode(a), over = mode === 'ids' && a.ids === 'over';
+    var all = _filtered(), start = (inv.page - 1) * inv.size, pg = all.slice(start, start + inv.size);
+    var pageAll = inv.selMode === 'ids' && all.length > inv.size && pg.length > 0 && n === pg.length && pg.every(function (r) { return inv.sel[invKey(r)]; });
+    var link = function (l, run) { return '<a href="#" class="tab-left-link inv-link" onclick="' + run + ';return false">' + l + '</a>'; };
+        var center;
+    var infoIc = _dsStoreIconSvg('info-outlined', 16) || '';
+    if (!n) center = '<span class="tab-resting">Select one or more objects to create a policy</span>';
+    else if (over) center = '<span class="tab-left-text inv-bar-block">' + infoIc + 'A policy lists up to ' + CAP + ' objects by ID.</span>' + link('Keep first ' + CAP, 'plKeep()') + (a.partial && (a.flt === 'ok' || a.flt === 'all') ? link('Select all ' + a.total, 'plSelectAllAdvanced()') : '');   /* only when Advanced Scope is unavailable, so Simple is the only way and it is full */
+    else if (mode === 'filters') center = '<span class="tab-left-text">' + (a.flt === 'all' ? 'This policy will cover all <strong>' + a.total + '</strong> repositories, including new ones' : 'This policy will cover the <strong>' + a.total + '</strong> repositories that match your filters, including new ones') + '.</span>';
+    else if (n === all.length && n > inv.size) center = '<span class="tab-left-text"><strong>All ' + n + ' items</strong> across every page are selected.</span>';
+    else if (pageAll) center = '<span class="tab-left-text"><strong>All ' + n + ' items</strong> on this page are selected.</span>' + link('Select all ' + all.length + ' items', 'invBulk(\'all\')');
+    else center = '';
+    var chip = n ? '<span class="tab-sel-chip">' + n + ' selected<button class="tsc-x" type="button" aria-label="Clear selection" onclick="invClearSel()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>' : '<span class="tab-none-chip">None Selected</span>';
+    var trig = '';
+    if (n > 0) {   /* always offered with a selection; locked when Advanced Scope can't be used */
+      var locked = !adv(a) && !a.partial, t = '<button type="button" class="pl-scope' + (locked ? ' is-locked' : '') + '" aria-haspopup="menu" onclick="plScope(this)">Scope: <strong>' + (mode === 'ids' ? 'Simple' : 'Advanced') + '</strong>' + (_dsStoreIconSvg(locked ? 'lock-outlined' : 'keyboard-arrow-down-outlined', 20) || '') + '</button>';
+      trig = locked ? '<span data-plv-tip="' + esc(optInfo('filters', a).tip.replace(/ Remove it to .*$/, '') + ' This policy will list the selected repositories by ID, so it won\'t include new ones.') + '">' + t + '</span>' : t;
+    }
+    var tip = over ? 'A policy can list up to ' + CAP + ' objects by ID. You have ' + n + ' selected.' : '';
+    var btn = '<button type="button" class="tab-right-primary" ' + (n > 0 && !over ? 'onclick="plCreate(\'' + mode + '\')"' : 'disabled aria-disabled="true"') + '>' + (_dsStoreIconSvg('shield-plain-outlined', 16) || '') + 'Create policy</button>';
+    bar.className = 'top-action-bar' + (n ? ' visible' : '');
+    bar.innerHTML = '<div class="tab-center">' + center + '</div><div class="tab-right">' + chip + trig + (tip ? '<span data-plv-tip="' + esc(tip) + '">' + btn + '</span>' : btn) + '</div>';
+    if (pop) { var t2 = bar.querySelector('.pl-scope'); if (t2) pop.anchor = t2; else plPopClose(); }   /* the bar is rebuilt on every change (also by the all-pages timer), so the open menu follows its new trigger instead of finding the old one detached */
+    plPopRefresh();
+  };
+
+  /* with the Effective policy filter on, Advanced Scope is unavailable, so selecting everything is simply Simple Scope */
+  var _all = window.invToggleAll, _bulk = window.invBulk;
+  window.invToggleAll = function (on) { _all(on); if (epOn() && inv.selMode === 'filters') { inv.selMode = 'ids'; renderInvTable(); } };
+  window.invBulk = function (what) { _bulk(what); if (what === 'all' && epOn()) { inv.selMode = 'ids'; renderInvTable(); } };
+  /* ── selection follows the view: when filters or the search change, selected rows that no longer match are deselected, and a toast says how many (Undo restores the previous filters, search and selection) ── */
+  var prev = { filters: [], q: '' }, active = null;
+  function snapState() { return { filters: JSON.parse(JSON.stringify(inv.filters)), q: inv.q }; }
+  function plToast(n, undoable) {
+    if (active && active.el && active.el.parentElement) active.el.parentElement.removeChild(active.el);
+    var stack = document.getElementById('toast-stack'); if (!stack) return;
+    var t = document.createElement('div'); t.className = 'toast toast-success';
+    t.innerHTML = '<div class="toast-content"><div class="toast-title">' + n + ' selected ' + (n === 1 ? 'repository doesn\'t' : 'repositories don\'t') + ' match and ' + (n === 1 ? 'was' : 'were') + ' deselected</div><div class="toast-body">A policy can only include objects you can see with the current filters and search.</div><div class="toast-act"><a class="toast-link" href="#" onclick="plUndo();return false">Undo</a></div></div>'
+      + '<button type="button" class="toast-close" aria-label="Dismiss" onclick="plToastGone();dismissToast(this.parentElement)">' + (_dsStoreIconSvg('close-outlined', 20) || '') + '</button>';
+    stack.appendChild(t); requestAnimationFrame(function () { t.classList.add('show'); });
+    active.el = t; clearTimeout(active.timer); active.timer = setTimeout(function () { plToastGone(); dismissToast(t); }, 9000);
+  }
+  window.plToastGone = function () { if (active) { clearTimeout(active.timer); active = null; } };
+  window.plUndo = function () {
+    if (!active) return; var a0 = active; plToastGone(); dismissToast(a0.el);
+    inv.filters = a0.filters; inv.q = a0.q; inv.sel = a0.sel; inv.selMode = 'ids'; inv.allUntil = 0; inv.page = 1;
+    var si = document.querySelector('#invSearchBox input'); if (si) { si.value = inv.q; document.getElementById('invSearchBox').classList.toggle('has-text', !!inv.q); }
+    prev = snapState(); renderInvFilterBar(); renderInvTable();
+  };
+  window.invResultsChanged = function () {
+    var vis = {}; _filtered().forEach(function (r) { vis[invKey(r)] = true; });
+    var before = active ? active.sel : JSON.parse(JSON.stringify(inv.sel));   /* a run of changes (typing a search) undoes back to before the first one */
+    var lost = invSelIds().filter(function (k) { return !vis[k]; });
+    if (lost.length) {
+      if (!active) active = { filters: prev.filters, q: prev.q, sel: before, el: null, timer: null };
+      lost.forEach(function (k) { delete inv.sel[k]; });
+      var total = Object.keys(active.sel).filter(function (k) { return active.sel[k] && !vis[k]; }).length;
+      plToast(total);
+    }
+    inv.selMode = 'ids'; inv.allUntil = 0; prev = snapState(); plPopClose();
+  };
+  var _sel = window.selectInvEntity; window.selectInvEntity = function () { plToastGone(); _sel.apply(this, arguments); prev = snapState(); };
+  prev = snapState();
+  window.addEventListener('resize', plPopPlace); window.addEventListener('scroll', plPopPlace, true);
+  renderInvBar();
+})();
+</script>
+<!-- ═══ POLICY LIMIT + SCOPE MENU — END ═══ -->
 </body>
 </html>
