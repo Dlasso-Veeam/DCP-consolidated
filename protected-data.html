@@ -78585,10 +78585,6 @@ body.cmp-off #d365CmpBtn, body.cmp-off #d365CmpChip, body.cmp-off #d365CmpX, bod
 .cp-dimday:not(.selected) { opacity: 0.35; }
 .rd-rpsel-row .cp-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); flex-shrink: 0; margin-right: -2px; }
 .rd-rpsel-row.cp-chg > .cp-dot + span { margin-right: auto; }
-.cp-mode2 { margin: 0; }
-.cp-mode2 .ws-seg { display: flex; width: 100%; }
-.cp-mode2 .ws-seg-btn { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
-.cp-mode2 .ws-seg-btn:first-child { flex-grow: 1.6; }
 .cal-body > .cp-legend { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; margin: 12px 0 0; padding: 8px 10px; border-radius: 4px; background: var(--black-5); font-size: 12px; line-height: 16px; color: var(--black-100); }
 .cal-body > .cp-legend > span:not(.cp-sample) { flex: 1 1 auto; min-width: 0; }
 .cal-body > .cp-legend > .cp-sample { position: relative; flex: 0 0 24px; width: 24px; height: 24px; border-radius: 50%; background: var(--white); display: inline-flex; align-items: center; justify-content: center; }
@@ -78696,13 +78692,17 @@ body.cmp-off #d365CmpBtn, body.cmp-off #d365CmpChip, body.cmp-off #d365CmpX, bod
         });
         menu.querySelectorAll('.cal-day.has-rp').forEach(function (c) { var k = calKey(c); if (k && chgDays[k]) c.classList.add('cp-chg'); else if (cp.mode === 'chg') c.classList.add('cp-dimday'); });
         var cal = menu.querySelector('.cal-body');
-        if (cal && !menu.querySelector('.cp-legend')) cal.insertAdjacentHTML('beforeend', '<div class="cp-legend"><span class="cp-sample" aria-hidden="true"><span class="cp-sn">14</span></span><span>New version: the record changed since the previous restore point</span></div>');
+        if (cal && !menu.querySelector('.cp-legend')) cal.insertAdjacentHTML('beforeend', '<div class="cp-legend"><span class="cp-sample" aria-hidden="true"><span class="cp-sn">14</span></span><span><strong>New version:</strong> the record changed since the previous restore point</span></div>');
         var hdr = menu.querySelector('.rd-rpsel-hdr');
-        if (hdr) hdr.innerHTML = '<div class="cp-mode2"><span class="ws-seg" role="radiogroup" aria-label="Restore points to show"><button type="button" class="ws-seg-btn' + (cp.mode === 'all' ? ' is-active' : '') + '" data-cp="mode" data-m="all" role="radio" aria-checked="' + (cp.mode === 'all') + '">All restore points</button><button type="button" class="ws-seg-btn' + (cp.mode === 'chg' ? ' is-active' : '') + '" data-cp="mode" data-m="chg" role="radio" aria-checked="' + (cp.mode === 'chg') + '">Versions</button></span></div>';
+        if (hdr) {
+          var on = cp.mode === 'chg';
+          hdr.innerHTML = '<div class="cp-hdrrow"><span class="rd-rpsel-hdr-title">Restore points</span><label class="rd-cmp-switch cp-vsw"><input type="checkbox" role="switch" data-cp="tog"' + (on ? ' checked' : '') + '><span class="rd-cmp-switch-track"><span class="rd-cmp-switch-knob"></span></span><span class="rd-cmp-switch-label">Versions only</span></label></div>';
+        }
         if (cp.mode === 'chg') {   /* Versions lists version starts only, plus your own selection; the Latest backup card is an All-mode shortcut */
           rows.forEach(function (r, i) { if (!r.classList.contains('cp-chg') && (i === 0 || !r.classList.contains('current'))) r.style.display = 'none'; });
           dayHeads(list);
         }
+        if (window.cpRemeasure) window.cpRemeasure(list);
       } catch (e) { if (window.console) console.warn('versions', e); }
     });
   }
@@ -78714,15 +78714,35 @@ body.cmp-off #d365CmpBtn, body.cmp-off #d365CmpChip, body.cmp-off #d365CmpX, bod
     var r = _body.apply(this, arguments);
     /* a re-render rebuilds the open popover without its inline position (the app only re-anchors it on open, month paging and day jumps), so anchor it again */
     try { if (typeof _rdPositionOpenPicker === 'function' && (rdState.leftDropOpen || rdState.rightDropOpen)) _rdPositionOpenPicker(); } catch (e) {}
+    try { decorate(); } catch (e) {}
     sched(); return r;
   };
   /* capture + deferred: the drawer closes on any click whose target left the DOM, and switching mode re-renders the picker */
   document.addEventListener('click', function (e) {
-    var t = e.target.closest && e.target.closest('[data-cp="mode"]'); if (!t) return;
-    var mode = t.dataset.m; setTimeout(function () { cp.mode = mode; renderRdBody(); }, 0);
+    var t = e.target.closest && e.target.closest('[data-cp="tog"]'); if (!t) return;
+    setTimeout(function () { cp.mode = cp.mode === 'chg' ? 'all' : 'chg'; renderRdBody(); }, 0);
   }, true);
 })();
 </script>
 <!-- ═══ RESTORE POINT VERSIONS — END ═══ -->
+<style id="cp-toggle-css">
+/* header: one list, versions as a light switch beside the title */
+.cp-hdrrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; }
+.cp-vsw { margin-left: 0; }
+.cp-vsw .rd-cmp-switch-label { font-size: 14px; }
+.cp-legend strong { font-weight: 700; }
+.rd-rpsel-list.cp-measure .rd-rpsel-daygroup { position: static !important; }
+</style>
+<script id="cp-toggle-js">
+/* the app measures each day's position in the list once, when the list is first built, and scrolls to that number. Hiding the rows that are not versions moves every day, so measure again with the sticky headings taken out of the way. */
+window.cpRemeasure = function (list) {
+  if (!list || !list._goff) return;
+  list.classList.add('cp-measure');
+  var heads = [].slice.call(list.querySelectorAll('.rd-rpsel-daygroup')), ys = heads.map(function (g) { return g.style.display === 'none' ? null : g.offsetTop; });
+  list.classList.remove('cp-measure');
+  for (var i = ys.length - 1, next = list.scrollHeight; i >= 0; i--) { if (ys[i] == null) ys[i] = next; else next = ys[i]; }
+  list._goff = heads.map(function (g, i) { return { k: g.getAttribute('data-daykey'), y: ys[i] }; });
+};
+</script>
 </body>
 </html>
