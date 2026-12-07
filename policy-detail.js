@@ -11,7 +11,7 @@ function pdSvg(name, size) {
   return '<svg width="' + size + '" height="' + size + '" viewBox="' + entry.viewBox + '" fill="currentColor" data-securiti-icon="' + name + '" aria-hidden="true">' + entry.paths.map(function (p) { return '<path d="' + (p.d || p) + '"/>'; }).join('') + '</svg>';
 }
 function pdEsc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;'); }
-function pdAttrLabel(id) { var a = INV_FATTRS.gh.filter(function (x) { return x.id === id; })[0]; return a ? a.label : id; }
+function pdAttrLabel(id) { if (id === 'id') return 'Object ID'; var a = INV_FATTRS.gh.filter(function (x) { return x.id === id; })[0]; return a ? a.label : id; }
 function pdHydrate() {
   document.querySelectorAll('#npPage [data-plv-icon], dialog.np-dlg [data-plv-icon]').forEach(function (el) {
     var sz = parseInt(el.getAttribute('data-plv-icon-size'), 10) || 20;
@@ -62,7 +62,7 @@ function npTypeTokens(r) {
   } else {
     r.conditions.forEach(function (c, i) {
       var vs = c.values || [];
-      tk.push(npWord(i ? 'and' : 'with properties'), npProp(pdAttrLabel(c.attr)), npWord(npOp(c))); vs.forEach(function (x) { tk.push(npTok(x)); });
+      tk.push(npWord(i ? 'and' : 'with properties'), npProp(pdAttrLabel(c.attr)), npWord(npOp(c))); vs.forEach(function (x) { tk.push(c.attr === 'id' ? npIdTok(x) : npTok(x)); });
     });
   }
   return '<div class="np-tokenbox">' + tk.join('') + '</div>';
@@ -91,13 +91,13 @@ function npRender() {
     + '<label class="np-activate"><input type="checkbox" ' + (p.active ? 'checked' : '') + ' onchange="npDraft(\'active\',this.checked)">Activate Policy</label>'
     + '<section class="np-section"><h2 class="np-h2">Workload Type</h2><p class="np-sub" id="npWlWhy">The scope is made of GitHub repositories, so the workload can’t be changed.</p><div class="np-field"><label class="np-label" for="npWl">Workload<span class="np-req">*</span></label><span class="np-ownerbox is-locked"><span class="np-wl-ic">' + (pdSvg('wl-logo-github', 20) || '') + '</span><select class="form-input np-select" id="npWl" disabled aria-describedby="npWlWhy"><option>GitHub</option></select><span class="np-lock-ic" data-plv-tip="The workload can’t be changed for this policy">' + (pdSvg('lock-outlined', 20) || '') + '</span></span></div></section>';
   var m = npMetrics(), ruleLbl = 'Repositories';
-  var rules = d.rules.map(function (r) { return '<div class="np-rule"><div class="np-rule-expr" title="' + (r.kind === 'simple' ? 'Selected objects' : 'Dynamic query') + ' · ' + npRuleRows(r).length + ' matches">' + npTypeTokens(r) + npRuleNote(r) + '</div><div class="np-rule-acts"><button class="plv-btn plv-btn-secondary np-medium" type="button" aria-label="Edit ' + ruleLbl + ' rule" onclick="npEditRule(\'' + r.id + '\', this)">Edit</button><button class="plv-btn plv-btn-secondary plv-btn-square np-medium" type="button" aria-label="Remove ' + ruleLbl + ' rule" onclick="npRemoveRule(\'' + r.id + '\')">' + npIc('close') + '</button></div></div>'; }).join('') || '<p class="np-scope-empty">Add a scope rule to include objects in this policy.</p>';
-  var has = d.rules.length > 0, modes = '<button class="plv-btn plv-btn-secondary np-medium" type="button" onclick="npStartScope(\'simple\')">' + npIc('list') + 'Simple Scope</button><button class="plv-btn plv-btn-secondary np-medium" type="button" onclick="npStartScope(\'advanced\')">' + npIc('branch') + 'Advanced Scope</button>';
+  var rules = d.rules.map(function (r) { return '<div class="np-rule"><div class="np-rule-expr" title="' + (r.kind === 'simple' ? 'Selected objects' : 'Dynamic query') + ' · ' + npRuleRows(r).length + ' matches">' + npTypeTokens(r) + '</div><div class="np-rule-acts"><button class="plv-btn plv-btn-secondary np-medium" type="button" aria-label="Edit ' + ruleLbl + ' rule" onclick="npEditRule(\'' + r.id + '\', this)">Edit</button><button class="plv-btn plv-btn-secondary plv-btn-square np-medium" type="button" aria-label="Remove ' + ruleLbl + ' rule" onclick="npRemoveRule(\'' + r.id + '\')">' + npIc('close') + '</button></div></div>'; }).join('') || '<p class="np-scope-empty">Add a scope rule to include objects in this policy.</p>';
+  var has = d.rules.length > 0;
   var scope = '<section class="np-section" id="npScope"><h2 class="np-h2">Data Scope</h2><p class="np-sub">Define which data this applies to by setting scope conditions below.</p>'
     + '<div class="np-block"><div class="np-block-t">Current Scope</div><div class="np-metrics" aria-live="polite">' + m.map(function (x) { return '<span class="np-metric"><span class="np-metric-ic np-' + x[3] + '">' + npIc(x[2]) + '</span>' + x[0].toLocaleString('en-US') + ' ' + x[1] + '</span>'; }).join('') + '</div></div>'
     + '<div class="np-block" id="npOverlap"' + (npOverlapAlert() ? '' : ' hidden') + '>' + npOverlapAlert() + '</div>'
     + '<div class="np-block"><div class="np-block-t">Scope Rules <span class="np-info" tabindex="0" data-plv-tip="Explicit selections include the checked objects. Queries include matching objects as inventory changes.">' + npIc('info') + '</span></div>'
-    + '<div class="np-scope-toolbar"><div class="np-bar"><button class="plv-btn plv-btn-secondary np-medium" type="button" ' + (has ? 'disabled' : '') + ' aria-label="Add Repository rule" onclick="npStartScope(\'simple\')">' + npIc('plus') + 'Repository</button></div><div class="np-entry-modes">' + modes + '</div></div>'
+    + '<div class="np-scope-toolbar"><div class="np-bar"><button class="plv-btn plv-btn-secondary np-medium" type="button" ' + (has ? 'disabled' : '') + ' aria-label="Add Repository rule" onclick="npAddRule()">' + npIc('plus') + 'Repository</button></div></div>'
     + '<div id="npRules">' + rules + '</div></div></section>';
   var a = d.actions, rows = Object.keys(NP_ACTIONS).filter(function (k) { return a[k]; }).map(function (k) {
     var def = NP_ACTIONS[k], soft = function (label, icon, fn) { return '<button class="plv-btn plv-btn-flat np-medium is-inert" type="button" tabindex="-1" aria-disabled="true">' + npIc(icon) + label + '</button>'; };
@@ -146,33 +146,20 @@ function npAddAction() { var missing = Object.keys(NP_ACTIONS).filter(function (
 function npPickAction(k) { document.getElementById('npAux').close(); NP.draft.actions[k] = NP_ACTIONS[k].choices()[0]; npRender(); npEditAction(k); }
 function npJobSettings() { npAux('Advanced Job Settings', '<label>Retry attempts<select id="npRetry">' + npOpt(['0', '1', '2', '3', '4', '5'], String(NP.draft.retry)) + '</select></label>', 'Apply', function () { NP.draft.retry = Number(document.getElementById('npRetry').value); pdToast('Job settings updated.', ''); }); }
 function npRemoveRule(id) { NP.draft.rules = NP.draft.rules.filter(function (r) { return r.id !== id; }); npRender(); pdToast('Scope rule removed.', ''); }
-/* Edit opens the same two-way choice as the entry buttons (Simple Scope / Advanced Scope), so a rule can be reopened in either track; the dialog says when applying replaces the other kind */
-/* a fixed list of every repository is the one rule a user may take to include future repositories, so only its row carries a note. The link opens the same dialog Edit does (Advanced Scope, no conditions, every repository), so the change is reviewed before it applies. */
-function npRuleNote(r) {
-  if (r.kind !== 'simple' || r.ids.length !== GH_OBJECTS.length) return '';
-  return '<p class="np-rule-note">Won’t include new repositories. <a href="#" class="inv-link" onclick="npEditFromMenu(\'advanced\',\'' + r.id + '\');return false">Include them</a></p>';
-}
-/* a rule that reaches every repository (a fixed list of all of them, or a query with no conditions) is the one case where Simple and Advanced Scope mean different policies, so only then does each menu item say what it means */
-function npReachesAll(r) { return r.kind === 'simple' ? r.ids.length === GH_OBJECTS.length : !r.conditions.length; }
-function npEditRule(id, trigger) {
-  var r = NP.draft.rules.filter(function (x) { return x.id === id; })[0], explain = !!r && npReachesAll(r);
-  npPopup(trigger, ['simple', 'advanced'].map(function (k) {
-    var label = k === 'simple' ? 'Simple Scope' : 'Advanced Scope', sub = k === 'simple' ? 'A fixed list of repositories' : 'Every repository that matches, including new ones';
-    return '<button type="button"' + (explain ? ' class="np-mi"' : '') + ' onclick="npEditFromMenu(\'' + k + '\',\'' + id + '\')">' + npIc(k === 'simple' ? 'list' : 'branch') + (explain ? '<span class="np-mi-t"><span>' + label + '</span><small>' + sub + '</small></span>' : label) + '</button>';
-  }).join(''));
-}
-function npEditFromMenu(mode, id) { npClosePopup(); var r = NP.draft.rules.filter(function (x) { return x.id === id; })[0]; npOpenScope(mode, r); }
-function npStartScope(mode) { npOpenScope(mode, NP.draft.rules[0] || null); }
+/* Edit reopens the rule in its own editor: the object picker for a rule that lists objects, the query builder for a rule built from conditions */
+function npEditRule(id) { var r = NP.draft.rules.filter(function (x) { return x.id === id; })[0]; if (r) npOpenScope('advanced', r); }
+/* + Repository adds the row for every repository; Edit opens the Graph Explorer to narrow it */
+function npAddRule() { NP.draft.rules.push({ id: 'r' + Date.now().toString(36), kind: 'advanced', conditions: [] }); delete NP.errors.scope; npRender(); pdToast('Scope rule added. Current Scope updated.', ''); }
 
 /* ── scope dialogs ──────────────────────────────────────────────────────────────────────────────────────────────────────
-   Simple Scope and the Graph Explorer, built to the attached policy-scope-prototype: its dialog structure, its controls (the Explorer's conditions are the prototype's own property / value selects, not the Inventory filter picker) and its measurements. */
+   The object picker and the Graph Explorer, built to the attached policy-scope-prototype: its dialog structure, its controls (the Explorer's conditions are the prototype's own property / value selects, not the Inventory filter picker) and its measurements. */
 var NS = null;
 function npFirstCond(attr) {
-  var a = INV_FATTRS.gh.filter(function (x) { return x.id === attr; })[0];
+  var a = npAttrs().filter(function (x) { return x.id === attr; })[0];
   if (a.kind === 'text') return { attr: attr, cond: 'contains', values: [''] };
   return { attr: attr, cond: 'is-one-of', values: [Object.keys(invAttrValues(attr, npBaseRows())).sort()[0]] };
 }
-function npAttrs() { return INV_FATTRS.gh.filter(function (a) { return a.id !== 'ep'; }); }
+function npAttrs() { return INV_FATTRS.gh.filter(function (a) { return a.id !== 'ep'; }).concat([{ id: 'id', label: 'Object ID', kind: 'list' }]); }   // Object ID is a property of the Graph Explorer only; an Inventory selection by ID arrives as an Object ID condition
 function npOp(c) {   // the operator as a word, the way the prototype writes it
   var cd = ifpCond(c.cond), n = (c.values || []).length;
   if (cd.type === 'text') return c.cond === 'is-equal-to' ? 'equals' : cd.label;
@@ -180,7 +167,7 @@ function npOp(c) {   // the operator as a word, the way the prototype writes it
 }
 function npOpt(vals, cur) { return vals.map(function (v) { return '<option value="' + pdEsc(v) + '"' + (v === cur ? ' selected' : '') + '>' + pdEsc(v) + '</option>'; }).join(''); }
 function npOpenScope(mode, rule) {
-  var cond = rule && rule.kind === 'advanced' ? npClone(rule.conditions) : (!rule && mode === 'advanced' ? [npFirstCond('project')] : []);
+  var cond = rule ? (rule.kind === 'advanced' ? npClone(rule.conditions) : [{ attr: 'id', cond: 'is-one-of', values: rule.ids.map(pdObjId) }]) : (mode === 'advanced' ? [npFirstCond('project')] : []);
   NS = { mode: mode, ruleId: rule ? rule.id : null, original: rule ? rule.kind : null, ids: {}, search: '', facet: '', region: '', only: false, filters: false, page: 1, size: 20, cond: cond, results: invFiltersApply(npBaseRows(), cond), view: 'table', entity: 'root', qsearch: '', qpage: 1, qsize: 10 };
   if (rule) npRuleRows(rule).forEach(function (r) { NS.ids[r.o.id] = true; });
   if (mode === 'simple' && Object.keys(NS.ids).length) { NS.only = true; NS.filters = true; }   // opened from a rule: show what it carries over, with the Selected only filter visible and on
@@ -199,7 +186,7 @@ function npPager(P, size, which) {
 }
 function npPageTo(which, p) { if (which === 'pick') { NS.page = p; npDrawInventory(); } else { NS.qpage = p; npDrawResults(); } }
 function npPageSize(which, s) { if (which === 'pick') NS.size = Number(s); else NS.qsize = Number(s); npPageTo(which, 1); }
-/* Simple Scope */
+/* the object picker */
 function npDrawSimple() {
   var kind = '<label>Project<select onchange="npSetFilter(\'facet\',this.value)"><option value="">All</option>' + npOpt(['E-commerce', 'CasePilot', 'Regulated', 'Marketing'], NS.facet) + '</select></label><label>Visibility<select onchange="npSetFilter(\'region\',this.value)"><option value="">All</option>' + npOpt(['private', 'public'], NS.region) + '</select></label><label><input type="checkbox" ' + (NS.only ? 'checked' : '') + ' onchange="npSetFilter(\'only\',this.checked)">Selected only</label>';
   document.getElementById('npScopeBody').innerHTML = '<div class="np-simple-shell"><div class="np-simple-head"><h2 class="np-dialog-title" tabindex="-1" id="npScopeT">GitHub Repositories</h2><p class="np-sub-g">Search by name or repository URL to find matches.</p></div><button class="plv-btn plv-btn-secondary plv-btn-square np-simple-close" type="button" aria-label="Close scope dialog" onclick="npCloseScope()">' + npIc('close') + '</button>'
@@ -237,6 +224,7 @@ function npDrawExplorer() {
 function npCondValue(c, i) {
   var cd = ifpCond(c.cond), vs = c.values || [], lbl = 'aria-label="Filter ' + (i + 1) + ' value"';
   if (cd.type === 'text') return '<input class="value" ' + lbl + ' type="text" value="' + pdEsc(vs[0] || '') + '" placeholder="Name" oninput="npCondText(' + i + ',this.value)">';
+  if (vs.length > 1 && c.attr === 'id') return npTok(vs.length + ' object IDs');   // a selection can carry up to 100 long IDs; the query bar shows how many, the results table shows which
   if (vs.length > 1) return vs.map(function (x) { return npTok(x); }).join('');   // several values arrive from an Inventory filter; they read as one value here
   return '<select class="value" ' + lbl + ' onchange="npCondValueChange(' + i + ',this.value)">' + npOpt(Object.keys(invAttrValues(c.attr, npBaseRows())).sort(), vs[0]) + '</select>';
 }
@@ -346,7 +334,7 @@ function npSave() {
   var ctx = { created: created, count: cov.length, name: pol.name };
   if (window.PD_HOST && PD_HOST.onSaved) PD_HOST.onSaved(pol, ctx);
 }
-function npHelp() { npAux('Policy detail', '<p>' + (NP && NP.from === 'ids' ? 'The scope was filled in from your Inventory selection, by object ID. ' : NP && NP.from === 'filters' ? 'The scope was filled in from the filters you had applied in Inventory. ' : '') + 'Open <strong>Data Scope</strong> to change the scope with Simple Scope (pick objects) or Advanced Scope (a query on object properties).</p><p>Save Policy adds a new policy to the policy list at priority 1. If you have permission, you can change the priority order of policies later on the Policy page.</p>'); }
+function npHelp() { npAux('Policy detail', '<p>' + (NP && NP.from === 'ids' ? 'The scope was filled in from your Inventory selection, by object ID. ' : NP && NP.from === 'filters' ? 'The scope was filled in from the filters you had applied in Inventory. ' : '') + 'Open <strong>Data Scope</strong> to add or change the scope rule.</p><p>Save Policy adds a new policy to the policy list at priority 1. If you have permission, you can change the priority order of policies later on the Policy page.</p>'); }
 function npApplyScope() {
   if (NS.mode === 'simple' && !Object.keys(NS.ids).length) return; if (NS.mode === 'advanced' && NS.results === null) return;
   var rule = { id: NS.ruleId || 'r' + Date.now().toString(36), kind: NS.mode };
