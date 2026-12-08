@@ -918,6 +918,13 @@ tr.row-pending-rank { background: rgba(247, 144, 50, 0.04); }
   100% { background: transparent; }
 }
 .data-table tr.row-just-saved td { animation: rowJustSavedFade 2.4s ease-out forwards; }
+/* Locate flash for a row the user was sent to (Review priority from a health status): a stronger green that settles into the selected-row tint. */
+@keyframes rowLocateFade {
+  0%, 55% { background: var(--green-30); }
+  100%    { background: var(--em-green-tint); }
+}
+.data-table tr.row-locate td { animation: rowLocateFade 2.4s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .data-table tr.row-locate td { animation: none; background: var(--green-30); } }
 
 /* Filter bar — mirrors the inventory.html lister pattern. Sits at the
    top of the list card, above the KPI strip, so admins can scope the
@@ -1328,10 +1335,170 @@ body.ai-open .toast-stack { right: calc(var(--ai-w) + 24px); }   /* toasts sit a
 .plv-chip-state-inactive { background: var(--black-5); color: var(--black-60); }
 .plv-chip-default { background: var(--val-blue-bg); color: var(--val-blue); }
 /* Health column — Vision Chip, Mode=Light: Green (S5/S80) · Gold (Soft Gold/Gold S40) · Red (Ignis S10/S50) · Grey (Black S5/Grey S100). */
-.plv-chip-health-healthy  { background: var(--val-green-bg); color: var(--val-green); }
-.plv-chip-health-warning  { background: var(--gold-soft); color: var(--gold-40); }
-.plv-chip-health-error    { background: var(--red-10); color: var(--red); }
-.plv-chip-health-inactive { background: var(--black-5); color: var(--grey-100); }
+.plv-chip-health-healthy   { background: var(--val-green-bg); color: var(--val-green); }
+.plv-chip-health-attention { background: var(--gold-soft); color: var(--gold-40); }
+.plv-chip-health-failing   { background: var(--red-10); color: var(--red); }
+.plv-chip-health-noeffect,
+.plv-chip-health-setup,
+.plv-chip-health-inactive  { background: var(--black-5); color: var(--grey-100); }
+
+/* ── Policy health: chip → overlay → drawer (exploration copy, 2026-12-08, RW-4884) ──
+   Level 1  the chip: one overall status, nothing else.
+   Level 2  the overlay: a verdict sentence + the top concerns, no actions except "View details".
+   Level 3  the drawer: facts, every concern with its explanation, and the actions. */
+button.plv-chip.hp-trigger { border: 0; font-family: inherit; cursor: pointer; }
+.hp-trigger:hover, .hp-trigger[aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+.hp-trigger:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+/* Chip pre icon (the Vision Chip's pre slot): the status glyph, always shown, so each chip carries its meaning at a glance. */
+.hp-aff { display: inline-flex; align-items: center; flex: none; }
+.hp-aff svg { width: 16px; height: 16px; display: block; }
+.hp-aff-pre { margin-right: 4px; margin-left: -4px; }
+/* The overlay's way in: the same Vision Link as "About statuses". Mouse-only (out of the tab order) because the overlay is transient and the chip already opens the drawer on Enter. */
+.hp-link.hp-pop-hint { margin-left: -4px; }   /* pulls the link's 4px padding back so its text lines up with the overlay text */
+
+
+.hp-pop { position: fixed; z-index: 9000; width: 320px; max-width: calc(100vw - 16px); display: none; flex-direction: column; gap: 12px; padding: 16px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 4px 14px rgba(31,34,41,0.22); }
+.hp-pop.show { display: flex; }
+.hp-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 9px; }          /* hover bridge across the 8px gap */
+.hp-pop.hp-above::before { top: auto; bottom: -9px; }
+.hp-pop-verdict { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--black-100); }
+.hp-summary .prio-dtable-v.has-flag { display: flex; align-items: flex-start; gap: 8px; }   /* text stays neutral; only the glyph carries severity, the same glyphs the cause cards use */
+.hp-kv-flag { display: inline-flex; flex: none; margin-top: 1px; }
+.hp-kv-flag svg { width: 20px; height: 20px; }
+.hp-kv-flag.is-critical { color: var(--red); }
+.hp-kv-flag.is-warning { color: var(--gold-40); }
+.hp-status-sw { display: inline-flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-100); cursor: pointer; }
+.hp-pop-why { font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); margin-bottom: -8px; }
+.hp-pop-text { font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-100); }
+.hp-pop-sub { font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); margin-top: 4px; }
+.hp-concerns { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hp-concern { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-100); }
+.hp-concern svg { flex: 0 0 auto; width: 20px; height: 20px; }
+.hp-concern.is-critical svg, .hp-card.is-critical > .hp-card-head svg { color: var(--red); }
+.hp-concern.is-warning svg,  .hp-card.is-warning  > .hp-card-head svg { color: var(--gold-40); }
+.hp-concern.is-neutral svg,  .hp-card.is-neutral  > .hp-card-head svg { color: var(--black-60); }
+.hp-concern.is-ok svg,       .hp-card.is-ok       > .hp-card-head svg { color: var(--val-green); }
+.hp-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hp-pop-meta { font-size: 12px; line-height: 18px; font-weight: 450; color: var(--black-70); }
+.hp-link { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 4px; border: 0; border-radius: 2px; background: none; font: inherit; font-size: 16px; font-weight: 500; color: var(--em-green); cursor: pointer; white-space: nowrap; }   /* Vision Link: no underline */
+.hp-link:hover { color: var(--em-green-accent); }
+.hp-foot-link { margin-right: auto; }   /* anchored left in the drawer footer; Close stays right */
+.hp-link:focus-visible { outline: none; background: var(--white); box-shadow: var(--vv-focus-ring); }
+
+.hp-drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(31,34,41,0.3); z-index: 300; }
+.hp-drawer-overlay.show { display: block; }
+.hp-drawer { position: fixed; top: var(--devjump-h); right: 0; bottom: 0; width: 560px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; background: var(--white); z-index: 301; box-shadow: -8px 0 24px rgba(0,0,0,0.12); transform: translateX(100%); transition: transform 200ms ease; overflow: hidden; }   /* clips the body while it slides between the details and the review view; the shadow is the drawer's own, so it is not clipped */
+.hp-drawer.show { transform: translateX(0); }
+@media (prefers-reduced-motion: reduce) { .hp-drawer { transition: none; } }
+.hp-d-head { display: flex; align-items: flex-start; gap: 8px; padding: 16px 24px; }
+.hp-d-head-text { flex: 1; min-width: 0; }
+.hp-d-title { font-size: 20px; line-height: 24px; font-weight: 500; color: var(--black-100); }
+.hp-d-sub { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); }
+.hp-d-sub .wl-item-logo { display: inline-flex; }
+.hp-d-body { flex: 1; overflow-y: auto; padding: 8px 24px 24px; display: flex; flex-direction: column; gap: 24px; }
+.hp-d-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: 16px 24px; background: var(--white); box-shadow: 0 -1px 0 var(--border-light); }
+.hp-d-foot-note { margin-right: auto; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); }
+.hp-summary { display: flex; flex-direction: column; gap: 12px; }
+.hp-summary-top { display: flex; align-items: center; gap: 12px; }
+.hp-summary-text { margin: 0; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-100); }
+.hp-summary-verdict { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--black-100); }
+.hp-section { display: flex; flex-direction: column; gap: 12px; }
+.hp-section-title { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; color: var(--black-100); }
+.hp-card { display: flex; flex-direction: column; gap: 12px; padding: 16px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; }
+.hp-card-head { display: flex; align-items: flex-start; gap: 8px; }
+.hp-card-head svg { flex: 0 0 auto; width: 20px; height: 20px; margin-top: 1px; }
+.hp-card-title { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--black-100); }
+.hp-card-title.is-lead { font-weight: 450; }
+.hp-card-title.is-lead strong { font-weight: 500; }
+.hp-summary .prio-dtable-k { width: 104px; }    /* the ladder panel's 148px suits its longer keys; these four keys top out near 92px */
+.hp-card .prio-dtable-k { width: auto; flex: 1; }          /* inside a card the key takes the room, the value hugs the right */
+.hp-card .prio-dtable-v { flex: 0 0 auto; font-weight: 500; }
+.hp-card .prio-dtable-row { align-items: center; }
+.hp-row-act { margin: 0 -4px 0 4px; }
+.hp-row-act svg { width: 16px; height: 16px; }
+.hp-card .prio-dtable-k { min-width: 0; }
+.hp-card .prio-dtable-row.is-group { background: var(--black-3); }
+.hp-card .prio-dtable-row.is-group .prio-dtable-k { color: var(--black-100); font-weight: 500; }
+.hp-card .prio-dtable-row.is-sub .prio-dtable-k { padding-left: 12px; }   /* the link's own 4px padding hangs outside the row's edge padding so its text lines up with the box */
+.hp-card-body { margin: 0; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); }
+.hp-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.hp-card-actions .plv-btn[aria-disabled="true"] { color: var(--black-30); cursor: not-allowed; }
+.hp-card-actions a.plv-btn { text-decoration: none; }
+/* Review view: the search, results line, Button Tabs filter, checkbox table and pager all reuse the policy list's own language. */
+.hp-rv { display: flex; flex-direction: column; gap: 12px; }
+.hp-rv .plv-psearch { padding: 0; border: 0; }
+.hp-rv-find { min-height: 28px; }
+.hp-rv-find .plv-none-chip { margin-right: 0; }
+/* Search and the State filter share one row: the page's own filter button (.tnwl-btn, "prefix: value" with a chevron) beside the search field, opening the same overlay menu as the selection caret. */
+.hp-rv-bar { display: flex; align-items: center; gap: 8px; }
+.hp-rv-bar .plv-psearch { flex: 1; min-width: 0; }
+/* fixed width, sized for the longest value ("No access"), so the search field never resizes when the selection changes */
+.hp-fbtn { flex-shrink: 0; width: 160px; }
+.hp-fbtn .tnwl-cur-label { flex: 1; text-align: left; }
+.hp-fbtn-ico { display: inline-flex; color: var(--black-60); flex-shrink: 0; }
+.hp-fbtn[aria-expanded="true"] { border-color: var(--black-40); }
+.hp-fbtn:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+.hp-fbtn[aria-expanded="true"] .tnwl-chev { transform: rotate(180deg); }
+.hp-mi.is-on { font-weight: 500; box-shadow: inset 2px 0 0 var(--em-green); }
+.hp-mi-n { color: var(--black-60); font-weight: 400; }
+table.hp-tbl.is-list td { height: 40px; padding: 0 8px; vertical-align: middle; font-size: 16px; line-height: 22px; }
+table.hp-tbl.is-list tbody tr { cursor: pointer; }
+table.hp-tbl.is-list tbody tr.is-checked th, table.hp-tbl.is-list tbody tr.is-checked td { background: var(--em-green-tint); }
+table.hp-tbl.is-list td:first-child, table.hp-tbl.is-list th:first-child { padding-left: 16px; padding-right: 0; }
+table.hp-tbl.is-list .plv-chip { height: 24px; font-size: 14px; }
+.hp-pgbox { container-type: inline-size; }          /* the shared .pg-bar collapses by container width, as it does inside the list's card */
+/* Pagination, Sidebar mode (DCP node 25508:538955): 8px padding, 24px arrow buttons, 16/20 Book #626469 text, Go to Page select = form bg + 1px Black/S20 border + 4px radius + 4px 12px padding with the 20px unfold_more glyph */
+.pg-side { padding: 8px; }
+.pg-side .pgds-pages { gap: 0; }
+.pg-side .pgds-arrow { color: var(--black-100); }
+.pg-side .pgds-right { gap: 16px; font-size: 16px; line-height: 20px; color: var(--black-60); }
+.pgds-gotobox { position: relative; display: inline-flex; width: 132px; }
+.pg-side .pgds-select.pgds-goto { width: 100%; min-width: 0; height: auto; padding: 4px 36px 4px 12px; font-size: 16px; line-height: 20px; font-weight: 450; background-image: none; }
+.pgds-unfold { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); display: inline-flex; color: var(--black-100); pointer-events: none; }
+.hp-rv-name { overflow-wrap: anywhere; }
+.hp-rv-empty { text-align: center; color: var(--black-70); cursor: default; }
+.hp-cbcol { white-space: nowrap; }
+.hp-cbcol > * { vertical-align: middle; }
+.hp-caret { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: var(--black-5); color: var(--black-100); cursor: pointer; }
+.hp-caret:hover { background: var(--black-10); } .hp-caret svg { width: 20px; height: 20px; }
+.hp-caret:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+.hp-bm { position: fixed; z-index: 3200; min-width: 260px; max-width: 360px; padding: 4px 0; background: var(--white); border: 1px solid var(--border); border-radius: 4px; box-shadow: 0 8px 24px rgba(31,34,41,.16); }
+.hp-mi { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; padding: 10px 16px; border: 0; background: transparent; text-align: left; font-family: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); cursor: pointer; }
+.hp-mi:hover:not(:disabled), .hp-mi:focus-visible { background: var(--black-5); outline: none; } .hp-mi:disabled { color: var(--black-30); cursor: default; }
+.hp-md { height: 1px; margin: 4px 0; background: var(--border-light); }
+.hp-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hp-note { margin: 0; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); }
+.hp-d-back { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: -8px; border: 0; border-radius: 4px; background: none; color: var(--black-60); cursor: pointer; }
+.hp-d-back:hover { background: var(--black-5); color: var(--black-100); }
+.hp-d-back svg { transform: rotate(90deg); }
+.hp-guide-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; margin-left: 4px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--black-60); cursor: pointer; vertical-align: middle; }
+.hp-guide-btn:hover { color: var(--black-100); }
+.hp-guide-btn:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+
+/* "How health is determined": a centered modal, reached only from the Health column header (never from inside the drawer).
+   Same grammar as .confirm-dialog (scrim, 8px radius), below toasts (10000). */
+.hp-modal-scrim { display: none; position: fixed; inset: 0; z-index: 9600; background: rgba(31,34,41,0.4); align-items: center; justify-content: center; }
+.hp-modal-scrim.show { display: flex; }
+.hp-modal { display: flex; flex-direction: column; width: 680px; max-width: calc(100vw - 32px); max-height: calc(100vh - 48px); background: var(--white); border-radius: 8px; box-shadow: 0 8px 32px rgba(0,0,0,0.18); overflow: hidden; }
+.hp-modal-head { display: flex; align-items: flex-start; gap: 8px; padding: 16px 16px 0 24px; }
+.hp-modal-title { flex: 1; min-width: 0; padding-top: 4px; font-size: 20px; line-height: 24px; font-weight: 500; color: var(--black-100); }
+.hp-modal-body { overflow-y: auto; padding: 16px 24px 24px; display: flex; flex-direction: column; gap: 16px; }
+/* Reference table, copied from table.idd-tbl (identity-dashboard.html) and the Vision Table Cell: 8px cell padding, Green/S5 wash on hover,
+   no row hairlines; the header underline is the one line the reference keeps. The whole table sits in a bordered, rounded box. */
+.hp-tbl-box { border: 1px solid var(--border-light); border-radius: 8px; }   /* no overflow:hidden: a tooltip inside (the caret's "More") must be able to leave the box; the corner cells round themselves instead */
+.hp-tbl-box table.hp-tbl thead th:first-child { border-top-left-radius: 7px; }
+.hp-tbl-box table.hp-tbl thead th:last-child { border-top-right-radius: 7px; }
+.hp-tbl-box table.hp-tbl:last-child tbody tr:last-child td:first-child, .hp-tbl-box table.hp-tbl:last-child tbody tr:last-child th:first-child { border-bottom-left-radius: 7px; }
+.hp-tbl-box table.hp-tbl:last-child tbody tr:last-child td:last-child { border-bottom-right-radius: 7px; }
+table.hp-tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
+table.hp-tbl th { height: 40px; padding: 0 8px; text-align: left; font-size: 14px; font-weight: 450; color: var(--black-70); background: var(--white); border-bottom: 1px solid var(--border-light); white-space: nowrap; }
+table.hp-tbl tbody th, table.hp-tbl td { padding: 12px 8px; vertical-align: top; background: var(--white); border-bottom: 0; }
+table.hp-tbl tbody th .plv-chip { vertical-align: top; }
+table.hp-tbl td { padding-top: 16px; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-100); }   /* the 28px chip is 8px taller than a 20px line: this centers the first line on it */
+table.hp-tbl th:first-child, table.hp-tbl td:first-child { padding-left: 16px; }
+table.hp-tbl th:last-child, table.hp-tbl td:last-child { padding-right: 16px; }
+table.hp-tbl td ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 4px; }
+table.hp-tbl tbody tr:hover th, table.hp-tbl tbody tr:hover td { background: var(--em-green-tint); }
 
 /* Owner avatar — 24px initial circle; System policies get the grey S. */
 .plv-avatar { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; color: var(--white); font-size: 12px; font-weight: 500; }
@@ -1798,6 +1965,7 @@ body.ai-open .app { padding-right: var(--ai-w); }
    stick against the viewport while the DOCUMENT scrolls; once .app is the
    scroller they stick against .app, and the offset would double-count. */
 body.ai-open { overflow: hidden; }
+body.hp-lock { overflow: hidden; padding-right: var(--hp-sbw, 0px); }   /* drawer / guide modal open: the page behind stops scrolling, so only the drawer shows a scrollbar; the padding keeps the page from jumping when its own scrollbar goes */
 /* The devjump leaves the flow and overlays instead, so .app can be the FULL viewport height. That is the whole
    trick: the scrollport's top edge then coincides with the viewport's, which is what every sticky offset on this
    page was already written against. --devjump-h keeps its real value, .sidenav still pins at top:40 and measures
@@ -3409,6 +3577,21 @@ try { var _eh = sessionStorage.getItem('vdc-ai-handoff'), _ep = (location.pathna
   </div>
   <div class="shadow-drawer-body" id="shadow-drawer-body"></div>
 </aside>
+
+<!-- Policy health: overlay (level 2) + drawer (level 3). Exploration copy, RW-4884. Both are filled by hp* functions. -->
+<div class="hp-pop" id="hpPop" role="dialog" aria-label="Policy health summary" onmouseenter="hpPopEnter()" onmouseleave="hpPopLeave()"></div>
+<div class="hp-drawer-overlay" id="hpDrawerOverlay" onclick="hpCloseDrawer()"></div>
+<aside class="hp-drawer" id="hpDrawer" role="dialog" aria-modal="true" aria-labelledby="hpDrawerTitle" aria-hidden="true">
+  <div class="hp-d-head" id="hpDrawerHead"></div>
+  <div class="hp-d-body" id="hpDrawerBody"></div>
+  <div class="hp-d-foot" id="hpDrawerFoot" hidden></div>
+</aside>
+<div class="hp-modal-scrim" id="hpGuideScrim" onclick="if (event.target === this) hpCloseGuide()">
+  <div class="hp-modal" id="hpGuide" role="dialog" aria-modal="true" aria-labelledby="hpGuideTitle">
+    <div class="hp-modal-head"><div class="hp-modal-title" id="hpGuideTitle">How health is determined</div><button type="button" class="plv-iconbtn" id="hpGuideClose" onclick="hpCloseGuide()" aria-label="Close"></button></div>
+    <div class="hp-modal-body" id="hpGuideBody"></div>
+  </div>
+</div>
 
 <!-- Tenant overflow popover — body-level so it can render above any
      row-level z-index without DOM-tree constraints. Position is set
@@ -6094,7 +6277,7 @@ let POLICIES = [
       { op: 'or', items: [ { prop: 'Topic', op: 'is one of', values: ['data-pipeline','etl','airflow'] }, { prop: 'Language', op: 'is one of', values: ['Python','Scala'] } ] },
       { prop: 'Last Push', op: 'after', values: ['30 days ago'] } ] },
     traversals: [ { verb: 'Has', entity: 'Branches', expr: { op: 'and', items: [ { prop: 'Protected', op: 'equals', values: ['True'] }, { prop: 'Branch Name', op: 'begins with', values: ['main'] } ] }, traversals: [] } ] }] },
-  { id: 'pol_mobile_apps',       name: 'Mobile Apps',                    workload: 'github', rank: 5,  isDefault: false, tier: 'silver', tenantSummary: ['acme-corp', 'fabrikam-dev'],    scopeDesc: 'language = Swift | Kotlin',        retention: '365d / 52w / 36m', resourceCount: 4,  shadowedCount: 1, status: 'active',   origin: 'custom', createdAt: 'Mar 15, 2026' },
+  { id: 'pol_mobile_apps',       name: 'Mobile Apps',                    workload: 'github', rank: 5,  isDefault: false, tier: 'silver', tenantSummary: ['acme-corp', 'fabrikam-dev'],    scopeDesc: 'language = Swift | Kotlin',      retention: '365d / 52w / 36m', resourceCount: 4,  shadowedCount: 1, status: 'active',   origin: 'custom', createdAt: 'Mar 15, 2026' },
   { id: 'pol_engineering_exp',   name: 'Engineering — Experiments',      workload: 'github', rank: 6,  isDefault: false, tier: 'silver', tenantSummary: ['contoso-corp', 'fabrikam-dev'], scopeDesc: 'topic = experiment',               retention: '365d / 52w / 36m', resourceCount: 5, shadowedCount: 1, status: 'active',   origin: 'custom', createdAt: 'Feb 28, 2026' },
   { id: 'pol_open_source',       name: 'Open Source — Public Repos',     workload: 'github', rank: 7,  isDefault: false, tier: 'bronze', tenantSummary: ['acme-corp', 'contoso-corp', 'fabrikam-dev', 'kontoso-org', 'litware-labs', 'wingtip-toys'],    scopeDesc: 'visibility = public',              retention: '365d / 52w / 12m', resourceCount: 6, shadowedCount: 2, status: 'active',   origin: 'custom', createdAt: 'Dec 08, 2025' },
   { id: 'pol_docs_sites',        name: 'Documentation Sites',            workload: 'github', rank: 8,  isDefault: false, tier: 'bronze', tenantSummary: ['acme-corp'],                    scopeDesc: 'topic = docs',                     retention: '365d / 52w / 12m', resourceCount: 2,  shadowedCount: 0, status: 'active',   origin: 'custom', createdAt: 'Jan 05, 2026' },
@@ -7463,7 +7646,8 @@ function renderPolicyRow(p, ctx) {
   // Health column replaces State (user 2026-10-01). was: Active / Inactive chips
   // (.plv-chip-state-*, still used by the preview panel title).
   const _h = policyHealth(p);
-  const stateCell = '<span class="plv-chip plv-chip-health-' + _h + '">' + _h.charAt(0).toUpperCase() + _h.slice(1) + '</span>';
+  // Exploration copy (RW-4884): the chip is a button that opens the health overlay (hpOpen*), see hpChipHtml.
+  const stateCell = hpChipHtml(p, _h);
 
   const wlCell = '<span class="plv-wl-cell"><span class="wl-item-logo">' + plvWlGlyph(p.workload, 20) + '</span>' + _tnwlName(p.workload) + '</span>'; // picker display names (mock: "Okta", not "Okta WIC")
 
@@ -7626,6 +7810,7 @@ function renderStats() {
 function renderPolicyTable() {
   const tbody = document.getElementById('pol-tbody');
   if (!tbody) return;
+  if (typeof hpClosePop === 'function') hpClosePop();   // the chip the overlay is anchored to is about to be re-created
   // All Workloads view is comprehension-only: the Priority column now
   // stays visible (mock refactor) but renders a static rank with no
   // reorder affordances; group headers keep ranks scoped per-workload.
@@ -7899,27 +8084,604 @@ function syncSortHeaders() {
     // search/filter narrows the ladder — see body.prio-narrowed).
     var selAll = '';   // header checkbox retired (user 2026-10-02): "Select all" is a link in the results line (Figma DCP 17266:112517)
     //   was: th.classList.contains('order-col') ? '<input type="checkbox" class="prio-check prio-selall" ...>' : ''
-    th.innerHTML = selAll + th.getAttribute('data-label') + (active ? sortArrowSvg(polSort.dir) : '');
+    th.innerHTML = selAll + th.getAttribute('data-label') + (active ? sortArrowSvg(polSort.dir) : '') + (key === 'health' ? hpGuideBtnHtml() : '');
   });
   if (typeof _prioSyncSelAll === 'function') _prioSyncSelAll();   // the rewrite above recreates the checkbox
 }
 // Per-column sort values. Dates parse the "Feb 15, 2026" seeds; policies
 // without a date (system defaults) always sort last regardless of
 // direction.
-// Policy health (prototype data): a deactivated policy is always 'inactive'; an active one
-// carries a stable mock reading derived from its id (≈78% healthy / 14% warning / 8% error),
-// so toggling Status off and back on returns it to the same health.
-function policyHealth(p) {
-  if (p.status !== 'active') return 'inactive';
-  var h = 0, id = String(p.id);
-  for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  var m = h % 100;
-  return m < 8 ? 'error' : (m < 22 ? 'warning' : 'healthy');
+// ═══ POLICY HEALTH (RW-4884; built as an exploration copy, promoted to this page 2026-12-08; the pre-health page is backup-policies.html.bak) ═══════════════
+// Three levels of disclosure: the chip (one status) → the overlay (a verdict + the top concerns, no
+// actions but "View details") → the drawer (facts, every concern explained, the actions).
+// Statuses and every string below are PROPOSED copy, not approved. A policy that is on and has
+// resources reads Failing / Needs attention / Healthy (the most serious concern wins). When there is
+// nothing to read the chip says why instead: Not in effect / Setting up / Inactive.
+// Data is mock: a fixed seed per GitHub policy so every status shows on the first page, and a
+// stable id hash for the other workloads, so toggling Status off and on returns the same health.
+var HP_STATUS = {
+  failing:   { label: 'Failing',         rank: 0 },
+  attention: { label: 'Needs attention', rank: 1 },
+  healthy:   { label: 'Healthy',         rank: 2 },
+  noeffect:  { label: 'Not in effect',   rank: 3 },
+  setup:     { label: 'Setting up',      rank: 4 },
+  inactive:  { label: 'Inactive',        rank: 5 }
+};
+var HP_RPO = { gold: 8, silver: 12, bronze: 24, 'default': 24 };   // hours: PRESETS comment (Gold 8h, Silver 12h, Bronze 24h, default daily)
+// Seeds are keyed to the GitHub policies on page 1 (gh_* are generated at load), so each status appears once
+// without paging. gh_p4 is direct-scoped ("object ID is one of 2 repositories"), which is where named objects apply.
+var HP_SEED = {
+  gh_p1: [],                                                 // Healthy
+  gh_p2: [ { k: 'sla', hrs: 31 } ],                          // Failing: breaching SLA
+  gh_p3: [ { k: 'access', tenant: 'whiskerworks' } ],        // Failing: lost access
+  gh_p4: [ { k: 'named' } ],                                 // Needs attention: named objects gone
+  gh_p6: 'noeffect',                                         // Not in effect (res 2, shadowed 2)
+  gh_g0: [ { k: 'partial', failed: 3 } ],                    // Needs attention: partial run
+  gh_g1: [ { k: 'shrunk', days: 2, cats: [ { noun: { sg: 'repository', pl: 'repositories' }, from: 240, now: 9 }, { noun: { sg: 'org setting', pl: 'org settings' }, from: 14, now: 3 } ] } ],   // Needs attention: scope shrank, in two categories
+  gh_g2: [],
+  gh_g3: 'setup'                                             // Setting up
+};
+var HP_NAMED_SEED = { gh_p4: [ { name: 'whiskerworks-legacy-billing', state: 'Deleted' }, { name: 'whiskerworks-api', state: 'No access' } ] };
+(function(){   // a policy that names resources by ID can name hundreds: seed 120 so the review view is built for scale, not for two rows
+  var kinds = ['svc', 'lib', 'infra', 'web', 'data', 'mobile', 'docs', 'tools'], list = HP_NAMED_SEED.gh_p4;
+  for (var i = 1; i <= 118; i++) list.push({ name: 'whiskerworks-' + kinds[i % kinds.length] + '-' + (100 + i * 7 % 900), state: (i * 5) % 8 < 5 ? 'Deleted' : 'No access' });
+})();
+var HP_COUNT = { gh_p4: 240 };   // scope size for the seeded policy (it names 120 repositories that are gone, and still matches the rest)
+var HP_REMOVED = {};   // policy id → { name: true } the user removed from scope this session
+
+function _hpHash(id) { var h = 0; id = String(id); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; }
+function _hpIcon(name) { return _dsStoreIconSvg(name, 20) || ''; }
+function _hpCap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function _hpCount(n, nn) { return n.toLocaleString('en-US') + ' ' + (n === 1 ? nn.sg : nn.pl); }
+function hpAgo(h) { if (h < 1) return 'under an hour ago'; if (h < 48) return h + (h === 1 ? ' hour ago' : ' hours ago'); return Math.round(h / 24) + ' days ago'; }
+function hpNamedLeft(p) { var gone = HP_REMOVED[p.id] || {}; return (HP_NAMED_SEED[p.id] || []).filter(function(o){ return !gone[o.name]; }); }
+
+// Object count for the health copy: the real count when the seed has one, else a stable stand-in so a custom
+// policy never reads "0 repositories". A default policy with nothing opted in really does protect nothing.
+function hpCountFor(p) {
+  if (HP_COUNT.hasOwnProperty(p.id)) return HP_COUNT[p.id];
+  var r = p.resourceCount || 0;
+  if (r > 0) return r;
+  return p.isDefault ? 0 : 3 + _hpHash(p.id) % 8;
 }
+function hpSeedFor(p) {
+  if (HP_SEED.hasOwnProperty(p.id)) return HP_SEED[p.id];
+  var h = _hpHash(p.id), m = h % 100, n = hpCountFor(p);
+  if (n === 0) return 'noeffect';
+  if (m < 6)  return [ { k: 'access', tenant: (p.tenantSummary && p.tenantSummary[0]) || 'the connection' } ];
+  if (m < 11) return [ { k: 'sla', hrs: (HP_RPO[p.tier] || 24) + 3 + (h >> 3) % 30 } ];
+  if (m < 22) return [ { k: 'partial', failed: 1 + (h >> 5) % Math.min(3, n) } ];
+  return [];
+}
+
+function hpConcern(m, s) {
+  var p = m.p, nn = m.nn, n = m.n, c;
+  if (s.k === 'access') {
+    c = { sev: 'critical', line: 'Lost access to ' + s.tenant, title: 'Lost access to <strong>' + escapeHtmlBP(s.tenant) + '</strong>',
+          body: 'Backups are blocked until the integration is re-authenticated, and resume at the next scheduled run once access is restored. Existing restore points are kept.',
+          actions: ['reconnect'], run: 'Not run', hrs: 50 + _hpHash(p.id) % 20 };
+  } else if (s.k === 'sla') {
+    c = { sev: 'critical', line: 'Breaching SLA: last good backup ' + hpAgo(s.hrs), ov: 'Last good backup was ' + hpAgo(s.hrs) + '. ' + _hpCap(p.tier) + ' allows ' + m.rpo + ' hours.', title: 'Breaching the <strong>' + _hpCap(p.tier) + '</strong> SLA',
+          body: 'The ' + _hpCap(p.tier) + ' SLA expects a backup at least every ' + m.rpo + ' hours. The last good backup was ' + hpAgo(s.hrs) + '.',
+          actions: ['sessions'], run: 'Failed', hrs: s.hrs };
+  } else if (s.k === 'partial') {
+    var k = Math.min(s.failed, n);
+    c = { sev: 'warning', line: k + ' of ' + _hpCount(n, nn) + ' had errors in the latest run', title: '<strong>' + k + ' of ' + _hpCount(n, nn) + '</strong> had errors in the latest run',
+          body: k + ' of ' + _hpCount(n, nn) + ' did not back up completely. Their last good restore points are still available.',
+          actions: ['sessions'], run: 'Completed with errors' };
+  } else if (s.k === 'named') {
+    var left = hpNamedLeft(p), kk = left.length;
+    if (!kk) return null;
+    var del = left.filter(function(o){ return o.state === 'Deleted'; }).length;
+    c = { sev: 'warning', line: _hpCount(kk, nn) + ' named in this policy ' + (kk === 1 ? 'is' : 'are') + ' no longer at the source', title: '<strong>' + _hpCount(kk, nn) + '</strong> named in this policy ' + (kk === 1 ? 'is' : 'are') + ' no longer at the source',
+          body: 'Deleted ones are skipped. Ones with no access are still attempted and fail until access returns.',
+          actions: ['review'], reviewCount: kk };
+  } else if (s.k === 'shrunk') {
+    // A policy can bind several categories (repositories, org settings, audit logs on GitHub). s.cats lists the ones that shrank, each with what it matched
+    // then and now. The moved/gone split is invented, to answer "gone, or just bound elsewhere?".
+    var cats = (s.cats || [ { noun: nn, from: s.from, now: n } ]).map(function(ct){ var mv = Math.round((ct.from - ct.now) * 0.75); return { noun: ct.noun, from: ct.from, now: ct.now, moved: mv, gone: ct.from - ct.now - mv }; });
+    var one = cats.length === 1, c0 = cats[0];
+    c = { sev: 'warning',
+          // The title names the cause (the rules now match fewer); the numbers live in the body and the overlay line, so the title reads the same for any size.
+          line: one ? 'Fewer ' + c0.noun.pl + ' match this policy\u2019s rules' : 'Fewer resources match this policy\u2019s rules',
+          ov: one ? 'Matched ' + _hpCount(c0.from, c0.noun) + ' ' + s.days + ' days ago, ' + c0.now + ' now.' : 'Matched fewer in ' + cats.length + ' categories than ' + s.days + ' days ago.',
+          title: one ? 'Fewer <strong>' + c0.noun.pl + '</strong> match this policy\u2019s rules' : 'Fewer <strong>resources</strong> match this policy\u2019s rules',
+          body: one ? 'This policy matched ' + _hpCount(c0.from, c0.noun) + ' ' + s.days + ' days ago and matches ' + c0.now + ' now. Backups still ran, so nothing looked wrong.'
+                    : 'Each category matched more ' + s.days + ' days ago than it does now. Backups still ran, so nothing looked wrong.',
+          // each reason row carries its own way out; no card-level button. A category with a zero count for a reason gets no row for it.
+          groups: cats.map(function(ct){ return { head: _hpCap(ct.noun.pl), from: ct.from, now: ct.now, noun: ct.noun,
+                    rows: [ ['Now bound to another policy', ct.moved], ['No longer discovered', ct.gone] ].filter(function(r){ return r[1] > 0; }) }; }),
+          grouped: !one, actions: [] };
+  } else { return null; }
+  c.k = s.k;
+  c.icon = c.sev === 'critical' ? 'status-error-outlined' : 'alert-warning-outlined';
+  return c;
+}
+
+function hpModel(p) {
+  var nn = { pl: _prioNounPlural(p.workload), sg: _prioNoun(p.workload, 1) };
+  var n = Math.max(0, hpCountFor(p) - Object.keys(HP_REMOVED[p.id] || {}).length);   // removing named objects from scope shrinks the policy
+  var m = { p: p, nn: nn, n: n, key: 'healthy', concerns: [], rpo: HP_RPO[p.tier] || 24, run: 'Succeeded', lastHrs: 1 + _hpHash(p.id) % 7 };
+  if (p.status !== 'active') { m.key = 'inactive'; return m; }
+  var seed = hpSeedFor(p);
+  if (seed === 'setup') { m.key = 'setup'; return m; }
+  if (seed === 'noeffect' || n === 0) {
+    m.key = 'noeffect'; m.empty = n === 0;
+    m.over = POLICIES.filter(function(x){ return x.workload === p.workload && !x.isDefault && x.id !== p.id && x.rank < p.rank && x.status === 'active'; })
+                     .sort(function(a, b){ return a.rank - b.rank; }).map(function(x){ return x.name; });
+    return m;
+  }
+  seed.forEach(function(s){ var c = hpConcern(m, s); if (c) m.concerns.push(c); });
+  m.concerns.sort(function(a, b){ return a.sev === b.sev ? 0 : (a.sev === 'critical' ? -1 : 1); });
+  m.key = m.concerns.some(function(c){ return c.sev === 'critical'; }) ? 'failing' : (m.concerns.length ? 'attention' : 'healthy');
+  m.concerns.forEach(function(c){ if (c.run && (m.run === 'Succeeded' || c.run === 'Not run')) m.run = c.run; if (c.hrs) m.lastHrs = Math.max(m.lastHrs, c.hrs); });
+  if (m.concerns.some(function(c){ return c.k === 'partial'; }) && m.run !== 'Not run') m.run = 'Completed with errors';
+  return m;
+}
+function policyHealth(p) { return hpModel(p).key; }
+
+function hpVerdict(m) {
+  switch (m.key) {
+    case 'healthy':   return 'All ' + _hpCount(m.n, m.nn) + ' protected.';
+    case 'attention': return 'Protecting, with ' + m.concerns.length + (m.concerns.length === 1 ? ' cause' : ' causes') + ' to review.';
+    case 'failing':   return m.concerns[0].k === 'access' ? 'Backups are blocked.' : (m.concerns[0].k === 'sla' ? 'Not meeting the SLA.' : 'Backups are failing.');
+    case 'noeffect':  return 'Not protecting anything.';
+    case 'setup':     return 'Setting up.';
+    default:          return 'Turned off.';
+  }
+}
+function hpSub(m) {
+  if (m.key === 'noeffect') return m.empty ? 'No ' + m.nn.pl + ' match this policy yet.' : 'Higher-ranked policies protect all ' + _hpCount(m.n, m.nn) + ' it matches.';
+  if (m.key === 'setup')    return 'Matching ' + m.nn.pl + ' by priority. A status appears after the first evaluation.';
+  if (m.key === 'inactive') return 'Nothing is backed up by this policy until you turn it on.';
+  return '';
+}
+
+// ── level 1: the chip ──
+function hpChipHtml(p, key) {
+  var st = HP_STATUS[key] || HP_STATUS.healthy;
+  return '<button type="button" class="plv-chip plv-chip-health-' + key + ' hp-trigger" data-hp="' + p.id + '" aria-haspopup="dialog" aria-expanded="false"'
+    + ' onmouseenter="hpHover(this,true)" onmouseleave="hpHover(this,false)" onfocus="hpHover(this,true)" onblur="hpBlur()" onclick="hpClick(event,this)">'
+    + '<span class="hp-aff hp-aff-pre">' + (_affPre(key) || '') + '</span>' + st.label + '</button>';
+}
+var AFF_PRE = { failing: 'status-error-outlined', attention: 'alert-warning-outlined', healthy: 'status-complete-outlined', noeffect: 'sort-arrow-downward', setup: 'history-outlined', inactive: 'status-paused-outlined' };
+function _affPre(key) { return AFF_PRE[key] ? _dsStoreIconSvg(AFF_PRE[key], 16) : ''; }
+function hpGuideBtnHtml() {
+  return '<button type="button" class="hp-guide-btn" aria-label="How health is determined" aria-haspopup="dialog" onclick="event.stopPropagation();hpOpenGuide()">' + (_dsStoreIconSvg('help-circle-outlined', 16) || '?') + '</button>';
+}
+
+// ── level 2: the overlay ──
+var _hpTrig = null, _hpPinned = false, _hpOpenT = null, _hpCloseT = null, _hpSuppress = false;
+function hpPolicyOf(btn) { var id = btn && btn.getAttribute('data-hp'); return POLICIES.find(function(x){ return x.id === id; }); }
+// A status with no health reading (inactive / not in effect / setting up) has nothing a drawer could add: the overlay says the one
+// sentence and carries the action. Only live statuses (healthy / attention / failing) open the drawer.
+function hpNonLive(m) {
+  if (m.key === 'noeffect') {
+    var names = m.over.slice(0, 2).join(' and ') + (m.over.length > 2 ? ' and ' + (m.over.length - 2) + ' more' : '');
+    return m.empty ? { text: 'No ' + m.nn.pl + ' match this policy’s scope yet.', acts: [] }
+                   : { text: 'Every ' + m.nn.sg + ' this policy matches is claimed by a higher-ranked policy' + (m.over.length ? ' (' + names + ')' : '') + '.', acts: ['priority'] };
+  }
+  if (m.key === 'setup') return { text: 'Resources are being matched to policies by priority. A health status appears after the first evaluation.', acts: [] };
+  return { text: 'Nothing is backed up until you turn it on.', acts: [] };
+}
+function hpPopHtml(m) { return hpPopInner(m); }
+function hpPopInner(m) {
+  // the same Vision Link as "About statuses"; mouse-only (out of the tab order) because the overlay is transient and the chip already opens the drawer on Enter
+  var hint = '<button type="button" class="hp-link hp-pop-hint" tabindex="-1" onclick="hpPopGo(event)">View details</button>';
+  // Effect, then evidence: the headline says what the status means for the user, the line(s) under it give the specific cause. They are
+  // different facts, so neither repeats the other, and the chip's own glyph is not repeated either.
+  if (m.key === 'noeffect') return '<div class="hp-pop-verdict">' + escapeHtmlBP(hpVerdict(m)) + '</div><div class="hp-pop-text">' + escapeHtmlBP(hpNonLive(m).text) + '</div>' + hint;
+  if (m.key !== 'healthy' && m.key !== 'attention' && m.key !== 'failing') return '<div class="hp-pop-text">' + escapeHtmlBP(hpNonLive(m).text) + '</div>' + hint;   // the sentence IS the effect; the reason would just be the chip again
+  var h = '<div class="hp-pop-verdict">' + escapeHtmlBP(hpVerdict(m)) + '</div>';
+  if (m.concerns.length) h += '<ul class="hp-concerns">' + m.concerns.slice(0, 3).map(function(c){ return '<li class="hp-concern">' + escapeHtmlBP(c.ov || c.line) + '</li>'; }).join('') + '</ul>';
+  return h + hint;
+}
+function hpPlace(trig) {
+  var pop = document.getElementById('hpPop'), r = trig.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+  var left = Math.min(Math.max(8, r.left), vw - pw - 8), below = r.bottom + 8, above = r.top - ph - 8;
+  var useBelow = below + ph + 8 <= vh || above < 8;
+  pop.classList.toggle('hp-above', !useBelow);
+  pop.style.left = left + 'px'; pop.style.top = Math.max(8, useBelow ? below : above) + 'px';
+}
+function hpShow(btn) {
+  var p = hpPolicyOf(btn); if (!p || !document.body.contains(btn)) return;
+  if (_hpTrig && _hpTrig !== btn) _hpTrig.setAttribute('aria-expanded', 'false');
+  var pop = document.getElementById('hpPop'), m = hpModel(p);
+  pop.innerHTML = hpPopHtml(m); pop.setAttribute('aria-label', 'Health of ' + p.name + ': ' + HP_STATUS[m.key].label);
+  pop.classList.add('show'); _hpTrig = btn; btn.setAttribute('aria-expanded', 'true'); hpPlace(btn);
+}
+function hpClosePop() {
+  clearTimeout(_hpOpenT); clearTimeout(_hpCloseT);
+  var pop = document.getElementById('hpPop'); if (pop) pop.classList.remove('show');
+  if (_hpTrig) _hpTrig.setAttribute('aria-expanded', 'false');
+  _hpTrig = null; _hpPinned = false;
+}
+function hpHover(btn, on) {
+  if (_hpSuppress || (_hpPinned && _hpTrig !== btn)) return;
+  clearTimeout(_hpOpenT); clearTimeout(_hpCloseT);
+  if (on) _hpOpenT = setTimeout(function(){ hpShow(btn); }, _hpTrig === btn ? 0 : 120);
+  else if (!_hpPinned) _hpCloseT = setTimeout(hpClosePop, 160);
+}
+function hpBlur() { if (!_hpPinned) { clearTimeout(_hpOpenT); _hpCloseT = setTimeout(hpClosePop, 160); } }
+function hpPopEnter() { clearTimeout(_hpCloseT); }
+function hpPopLeave() { if (!_hpPinned) _hpCloseT = setTimeout(hpClosePop, 160); }
+function hpPopGo(ev) { ev.stopPropagation(); var t = _hpTrig, pid = t && t.getAttribute('data-hp'); hpClosePop(); if (pid) hpOpenDrawer(pid); }   // the overlay's link does what a click on the chip does
+function hpClick(ev, btn) {
+  ev.stopPropagation(); clearTimeout(_hpOpenT); clearTimeout(_hpCloseT);
+  var pid = btn.getAttribute('data-hp'); hpClosePop(); hpOpenDrawer(pid);   // proto: hover/focus = the overlay preview, click = the drawer
+}
+document.addEventListener('click', function(e){ if (_hpPinned && !e.target.closest('#hpPop') && !e.target.closest('.hp-trigger')) hpClosePop(); });
+window.addEventListener('scroll', function(){ if (_hpTrig) hpClosePop(); }, true);
+window.addEventListener('resize', function(){ if (_hpTrig) hpClosePop(); });
+
+// ── level 3: the drawer ──
+var _hpPid = null, _hpView = 'detail', _hpSel = {};
+function hpSyncLock() {
+  var drawer = document.getElementById('hpDrawer'), on = (drawer && drawer.classList.contains('show')) || hpGuideOpen(), b = document.body;
+  if (on === b.classList.contains('hp-lock')) return;
+  if (on) b.style.setProperty('--hp-sbw', Math.max(0, window.innerWidth - document.documentElement.clientWidth) + 'px');   // measure before the scrollbar goes
+  else b.style.removeProperty('--hp-sbw');
+  b.classList.toggle('hp-lock', on);
+}
+function hpDrawerEls() { return { d: document.getElementById('hpDrawer'), o: document.getElementById('hpDrawerOverlay'), head: document.getElementById('hpDrawerHead'), body: document.getElementById('hpDrawerBody'), foot: document.getElementById('hpDrawerFoot') }; }
+function hpRestoreFocus(pid) {
+  var el = pid && document.querySelector('.hp-trigger[data-hp="' + pid + '"]');
+  if (el) { _hpSuppress = true; el.focus(); setTimeout(function(){ _hpSuppress = false; }, 0); }
+}
+function hpOpenDrawer(pid) {
+  hpClosePop();
+  _hpPid = pid; _hpView = 'detail'; _hpSel = {};
+  hpRenderDrawer();
+  var e = hpDrawerEls(); e.o.classList.add('show'); e.d.classList.add('show'); e.d.setAttribute('aria-hidden', 'false'); hpSyncLock();
+  var f = e.head.querySelector('button'); if (f) f.focus();
+}
+function hpCloseDrawer() {
+  if (typeof hpRvCloseMenu === 'function') hpRvCloseMenu();
+  var e = hpDrawerEls(); e.o.classList.remove('show'); e.d.classList.remove('show'); e.d.setAttribute('aria-hidden', 'true'); hpSyncLock();
+  var pid = _hpPid; _hpPid = null; hpRestoreFocus(pid);
+}
+function hpDrawerHeadHtml(title, sub, back) {
+  return (back ? '<button type="button" class="hp-d-back" onclick="' + back + '" aria-label="Back">' + _hpIcon('keyboard-arrow-down-outlined') + '</button>' : '')
+    + '<div class="hp-d-head-text"><div class="hp-d-title" id="hpDrawerTitle">' + escapeHtmlBP(title) + '</div><div class="hp-d-sub">' + sub + '</div></div>'
+    + '<button type="button" class="plv-iconbtn" onclick="hpCloseDrawer()" aria-label="Close">' + _hpIcon('close-outlined') + '</button>';
+}
+function hpActionHtml(a, m) {
+  var p = m.p, tip = 'data-plv-tip="Not part of this prototype" aria-disabled="true"';
+  var canEdit = p.workload === 'github' && !p.isDefault;
+  switch (a) {
+    // Placeholders for destinations this prototype doesn't have: enabled look, no handler, and the tooltip says what the click would do (user 2026-12-08). The product
+    // opens Activity already filtered to this policy's sessions; the prototype's Activity page has no such filter, so a link there would only mislead.
+    case 'sessions':  return '<button type="button" class="plv-btn plv-btn-secondary" data-plv-tip="Not in this prototype. In the product this opens Activity, filtered to this policy\u2019s recent sessions.">View sessions ' + _hpIcon('open-in-new-outlined') + '</button>';
+    case 'reconnect': return '<button type="button" class="plv-btn plv-btn-secondary" data-plv-tip="Not in this prototype. In the product this opens the connection so you can re-authenticate it.">Reconnect integration</button>';   // enabled look, no handler, tooltip says why (user 2026-12-08)
+    case 'review': { var c = m.concerns.filter(function(x){ return x.k === 'named'; })[0]; return '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpShowReview()">Review ' + _hpCount(c.reviewCount, m.nn) + '</button>'; }
+    case 'scope':     return canEdit ? '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpEditScope()">Review scope</button>' : '<button type="button" class="plv-btn plv-btn-secondary" ' + tip + '>Review scope</button>';
+    case 'priority':  return '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpOpenPriority(\'' + p.id + '\')">Review priority</button>';
+    case 'turnon':    return '<button type="button" class="plv-btn plv-btn-primary" onclick="hpTurnOn(\'' + p.id + '\')">Turn on</button>';
+  }
+  return '';
+}
+function hpCardHtml(sev, icon, title, body, extra, actions, m) {
+  return '<div class="hp-card is-' + sev + '"><div class="hp-card-head">' + _hpIcon(icon) + '<div class="hp-card-title' + (sev === 'critical' || sev === 'warning' ? ' is-lead' : '') + '">' + title + '</div></div>'
+    + '<p class="hp-card-body">' + escapeHtmlBP(body) + '</p>' + (extra || '')
+    + (actions && actions.length ? '<div class="hp-card-actions">' + actions.map(function(a){ return hpActionHtml(a, m); }).join('') + '</div>' : '') + '</div>';
+}
+// Same switch the table's Status column uses (.plv-switch), labelled like the policy form's: it names the standing state, not a verb.
+function hpStatusSwitchHtml(p) {
+  var on = p.status === 'active';
+  return '<label class="hp-status-sw"><button type="button" class="plv-switch' + (on ? ' on' : '') + '" role="switch" aria-checked="' + on + '" aria-label="' + (on ? 'Deactivate ' : 'Activate ') + escapeHtmlBP(p.name) + '" onclick="hpTurnOn(\'' + p.id + '\')"></button>Active</label>';
+}
+// A row may carry a flag (r[2] = { sev, note }): the value takes the cause's severity color and an optional short qualifier follows it. The table says WHERE;
+// the cause card below keeps the explanation and the action.
+function hpKvHtml(rows) { return '<div class="prio-dtable">' + rows.map(function(r){ var f = r[2];
+  return '<div class="prio-dtable-row"><div class="prio-dtable-k">' + escapeHtmlBP(r[0]) + '</div><div class="prio-dtable-v' + (f ? ' has-flag' : '') + '">' + (f ? '<span class="hp-kv-flag is-' + f.sev + '">' + _hpIcon(f.sev === 'critical' ? 'status-error-outlined' : 'alert-warning-outlined') + '</span>' : '') + '<span>' + escapeHtmlBP(String(r[1])) + (f && f.note ? ', ' + escapeHtmlBP(f.note) : '') + '</span></div></div>'; }).join('') + '</div>'; }
+function hpKvFlags(m) {
+  var fl = {};
+  function put(row, sev) { fl[row] = (fl[row] === 'critical' || sev === 'critical') ? 'critical' : 'warning'; }
+  m.concerns.forEach(function(c){
+    if (c.k === 'sla') put('Last backup', c.sev);
+    if (c.k === 'shrunk' || c.k === 'named') put('In scope', c.sev);
+    if (c.run && m.run !== 'Succeeded') put('Latest run', c.sev);
+  });
+  return fl;
+}
+// The reasons are the rows (each with its own link, a Vision Link as in "About statuses"); with several categories a header row names the category and its before
+// and after, and its reason rows sit under it. The links are placeholders: the real target is Inventory in that category, filtered to that reason's set, which this
+// prototype doesn't have, so they look live and say why on hover (the Reconnect integration precedent). They leave the page, hence the glyph.
+function hpSplitHtml(groups, grouped) {
+  return '<div class="prio-dtable">' + groups.map(function(g){
+    var head = grouped ? '<div class="prio-dtable-row is-group"><div class="prio-dtable-k">' + escapeHtmlBP(g.head) + '</div><div class="prio-dtable-v">' + g.from.toLocaleString('en-US') + ' → ' + g.now.toLocaleString('en-US') + '</div></div>' : '';
+    return head + g.rows.map(function(r){
+      var n = r[1].toLocaleString('en-US');
+      return '<div class="prio-dtable-row' + (grouped ? ' is-sub' : '') + '"><div class="prio-dtable-k">' + escapeHtmlBP(r[0]) + '</div><div class="prio-dtable-v">' + n + '</div>'
+        + '<button type="button" class="hp-link hp-row-act" data-plv-tip="Not in this prototype. In the product this opens Inventory for ' + escapeHtmlBP(g.head.toLowerCase()) + ', filtered to the ' + n + ' ' + escapeHtmlBP(g.noun.pl) + ' ' + escapeHtmlBP(r[0].toLowerCase()) + '." aria-label="Show the ' + n + ' ' + escapeHtmlBP(g.noun.pl) + ' that are ' + escapeHtmlBP(r[0].toLowerCase()) + ' in Inventory">Inventory ' + _hpIcon('open-in-new-outlined') + '</button></div>';
+    }).join('');
+  }).join('') + '</div>';
+}
+function hpRenderDrawer() {
+  var e = hpDrawerEls(), p = POLICIES.find(function(x){ return x.id === _hpPid; });
+  e.foot.hidden = true; e.foot.innerHTML = '';
+  if (!p) return;
+  var m = hpModel(p);
+  if (_hpView === 'review') return hpRenderReview(e, p, m);
+  e.head.innerHTML = hpDrawerHeadHtml(p.name, 'Policy health', '');
+  var st = HP_STATUS[m.key], live = m.key === 'healthy' || m.key === 'attention' || m.key === 'failing';
+  var html = '<section class="hp-summary"><div class="hp-summary-top"><span class="plv-chip plv-chip-health-' + m.key + '">' + st.label + '</span>'
+    + (live ? '<span class="hp-summary-verdict">' + escapeHtmlBP(hpVerdict(m)) + '</span>' : '') + '</div>';
+  if (live) {
+    var fl = hpKvFlags(m), slaHit = m.concerns.some(function(c){ return c.k === 'sla'; });
+    function flag(row, note) { return fl[row] ? { sev: fl[row], note: note || '' } : null; }
+    html += hpKvHtml([ ['Latest run', m.run, flag('Latest run')], ['Last backup', hpAgo(m.lastHrs), flag('Last backup', slaHit ? 'over the ' + m.rpo + ' hour SLA' : '')], ['SLA', _hpCap(p.tier) + ', ' + m.rpo + ' hour RPO'], ['In scope', _hpCount(m.n, m.nn), flag('In scope')] ]);
+  } else {
+    var nl = hpNonLive(m);
+    html += '<p class="hp-summary-text">' + escapeHtmlBP(nl.text) + '</p>'
+      + (nl.acts.length ? '<div class="hp-card-actions">' + nl.acts.map(function(a){ return hpActionHtml(a, m); }).join('') + '</div>' : '');
+    if (m.key === 'inactive') html += hpStatusSwitchHtml(p);   // the table's switch, not a button
+  }
+  html += '</section>';
+  if (m.concerns.length) {
+    html += '<section class="hp-section"><h3 class="hp-section-title">Causes</h3>' + m.concerns.map(function(c){
+      return hpCardHtml(c.sev, c.icon, c.title, c.body, c.groups ? hpSplitHtml(c.groups, c.grouped) : '', c.actions, m);
+    }).join('') + '</section>';
+  }
+  e.body.innerHTML = html;
+  // Every drawer ends the same way: a single Close in the footer the review view also uses. Actions stay in the cause cards, next to what they fix.
+  e.foot.hidden = false; e.foot.innerHTML = '<button type="button" class="hp-link hp-foot-link" onclick="hpOpenGuide()" aria-haspopup="dialog" aria-label="How health is determined">' + (_dsStoreIconSvg('info-outlined', 16) || '') + 'About statuses</button>'
+    + '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpCloseDrawer()">Close</button>';
+}
+
+// ── "How health is determined": a modal opened only from the Health column header ──
+function hpOpenGuide() {
+  hpClosePop();
+  // One row per status, worst first (the same order as sorting by Health). A status with several causes lists them in its cell:
+  // any one of them is enough. Copy is unapproved; the SLA hours come from HP_RPO so this table cannot drift from the logic.
+  var rows = [
+    ['failing',   ['Lost access to an integration, so backups are blocked.',
+                   'Breaching the SLA: the last good backup is older than the RPO (Gold ' + HP_RPO.gold + ' hours, Silver ' + HP_RPO.silver + ', Bronze ' + HP_RPO.bronze + ').']],
+    ['attention', ['The latest run completed with errors.', 'Named objects are deleted at the source or can’t be read.', 'The scope shrank sharply.']],
+    ['healthy',   ['The latest run backed up everything in scope, and the last backup is within the SLA.']],
+    ['noeffect',  ['Higher-ranked policies claim every resource this policy matches.', 'No resources match the policy’s scope yet.']],
+    ['setup',     ['Resources are still being matched to policies after the policy was created.']],
+    ['inactive',  ['The policy is turned off.']]
+  ];
+  function causes(list) {
+    return list.length === 1 ? escapeHtmlBP(list[0]) : '<ul>' + list.map(function(c){ return '<li>' + escapeHtmlBP(c) + '</li>'; }).join('') + '</ul>';
+  }
+  document.getElementById('hpGuideBody').innerHTML = '<p class="hp-note">A policy’s health is its most serious cause found in the latest evaluation. Health is only read while a policy is on and has resources to protect.</p>'
+    + '<div class="hp-tbl-box"><table class="hp-tbl"><colgroup><col style="width:152px"><col></colgroup>'
+    + '<thead><tr><th scope="col">Status</th><th scope="col">What causes it</th></tr></thead><tbody>'
+    + rows.map(function(r){
+        return '<tr><th scope="row"><span class="plv-chip plv-chip-health-' + r[0] + '">' + HP_STATUS[r[0]].label + '</span></th><td>' + causes(r[1]) + '</td></tr>';
+      }).join('')
+    + '</tbody></table></div>';
+  var x = document.getElementById('hpGuideClose'); if (x && !x.firstChild) x.innerHTML = _hpIcon('close-outlined');
+  document.getElementById('hpGuideScrim').classList.add('show'); hpSyncLock();
+  document.getElementById('hpGuideBody').scrollTop = 0;
+  if (x) x.focus();
+}
+function hpGuideOpen() { var s = document.getElementById('hpGuideScrim'); return !!(s && s.classList.contains('show')); }
+function hpCloseGuide() {
+  document.getElementById('hpGuideScrim').classList.remove('show'); hpSyncLock();
+  var b = document.querySelector('.hp-guide-btn');   // the header is re-rendered on sort, so look the opener up fresh
+  if (b) { _hpSuppress = true; b.focus(); setTimeout(function(){ _hpSuppress = false; }, 0); }
+}
+
+var _hpRvQ = '', _hpRvState = 'all', _hpRvPage = 1, _hpRvList = [], HP_RV_PAGE = 10;   // fixed: Sidebar-mode pagination has no page-size control
+// Moving between the details and the review list slides the content in at the drawer's own pace (200ms ease); the header stays put and swaps its text, only the body travels.
+function hpSlideBody(from) {
+  var b = document.getElementById('hpDrawerBody');
+  if (!b || !b.animate || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  b.animate([ { transform: 'translateX(' + (from === 'right' ? '100%' : '-100%') + ')' }, { transform: 'none' } ], { duration: 200, easing: 'ease' });
+}
+function hpShowReview() { _hpView = 'review'; _hpSel = {}; _hpRvQ = ''; _hpRvState = 'all'; _hpRvPage = 1; hpRenderDrawer(); hpSlideBody('right'); }
+function hpBackToDetail() { _hpView = 'detail'; hpRenderDrawer(); hpSlideBody('left'); var f = document.querySelector('#hpDrawerBody .hp-card-actions .plv-btn'); if (f) f.focus(); }
+function hpRvMatches(p) {
+  var q = _hpRvQ.trim().toLowerCase();
+  return hpNamedLeft(p).filter(function(o){ return (_hpRvState === 'all' || o.state === _hpRvState) && (!q || o.name.toLowerCase().indexOf(q) > -1); });
+}
+// The review view is a shell built once (search, state filter, table, pager) plus hpRvUpdate(), which refills it. Typing in the
+// search field therefore never re-creates the field and loses focus.
+function hpRenderReview(e, p, m) {
+  var left = hpNamedLeft(p), del = left.filter(function(o){ return o.state === 'Deleted'; }).length;
+  e.head.innerHTML = hpDrawerHeadHtml('Named ' + m.nn.pl + ' not at the source', escapeHtmlBP(p.name), 'hpBackToDetail()');
+  e.body.innerHTML = '<p class="hp-note">These ' + m.nn.pl + ' are named in this policy but are deleted at the source or can’t be read.</p>'
+    + '<div class="hp-rv">'
+    + '<div class="hp-rv-bar">'
+      + '<div class="plv-psearch"><div class="plv-psearch-box"><input type="text" class="table-search" id="hpRvSearch" placeholder="Search by name" aria-label="Search named ' + m.nn.pl + '" value="' + escapeHtmlBP(_hpRvQ) + '" oninput="hpRvSearch(this.value)"><span class="plv-psearch-glyph">' + _hpIcon('search-outlined') + '</span></div></div>'
+      + '<button type="button" class="tnwl-btn hp-fbtn" id="hpRvStateBtn" aria-label="Filter by state" aria-haspopup="menu" aria-expanded="false" onclick="event.stopPropagation();hpRvStateMenu(this)"><span class="hp-fbtn-ico">' + HP_FILTER_LIST_SVG + '</span><span class="tnwl-cur-label" id="hpRvStateLbl">' + hpRvStateLabel(_hpRvState) + '</span><span class="tnwl-chev">' + _hpIcon('keyboard-arrow-down-outlined') + '</span></button>'
+    + '</div>'
+    + '<div id="hpRvFind" class="hp-rv-find"></div>'
+    + '<div class="hp-tbl-box hp-pgbox"><table class="hp-tbl is-list"><colgroup><col style="width:72px"><col><col style="width:152px"></colgroup>'
+    + '<thead><tr><th scope="col" class="hp-cbcol"><input type="checkbox" class="prio-check" id="hpRvAll" aria-label="Select all on this page" onchange="hpRvPageToggle(this.checked)"><button type="button" class="hp-caret" aria-label="Selection options" aria-haspopup="menu" data-plv-tip="More" onclick="event.stopPropagation();hpRvMenu(this)">' + _hpIcon('keyboard-arrow-down-outlined') + '</button></th><th scope="col">Name</th><th scope="col">State</th></tr></thead><tbody id="hpRvBody"></tbody></table>'
+    + '<div class="pg-bar pg-side" id="hpRvPgBar" data-jump="hpRvGo">'
+      + '<div class="pgds-pages"><button type="button" class="pgds-arrow" id="hpRvPgPrev" onclick="hpRvGo(-1)" aria-label="Previous page">' + HP_PG_PREV + '</button><span id="hpRvPgLabel" hidden>Page 1 of 1</span><button type="button" class="pgds-arrow" id="hpRvPgNext" onclick="hpRvGo(1)" aria-label="Next page">' + HP_PG_NEXT + '</button></div>'
+      + '<div class="pgds-right"><span class="pgds-gotobox"><select class="pgds-select pgds-goto" id="hpRvPgGoto" aria-label="Go to page"><option value="">Go to Page</option></select><span class="pgds-unfold">' + HP_PG_UNFOLD + '</span></span><span id="hpRvPgInfo"></span></div></div>'
+    + '</div></div>'
+    + '<p class="hp-note">Removing changes only the policy scope. Restore points stay until their retention ends, and the ' + m.nn.pl + ' stay in Protected Data and Inventory. If a ' + m.nn.sg + ' comes back with the same name, add it to the scope again. Removing is a policy edit and is logged.</p>';
+  hpRvUpdate();
+}
+function hpRvUpdate() {
+  var p = POLICIES.find(function(x){ return x.id === _hpPid; }); if (!p) return;
+  _hpRvList = hpRvMatches(p);
+  var pages = Math.max(1, Math.ceil(_hpRvList.length / HP_RV_PAGE)); if (_hpRvPage > pages) _hpRvPage = pages;
+  var start = (_hpRvPage - 1) * HP_RV_PAGE, rows = _hpRvList.slice(start, start + HP_RV_PAGE);
+  document.getElementById('hpRvBody').innerHTML = rows.length ? rows.map(function(o, k){
+    var i = start + k, on = !!_hpSel[o.name];
+    return '<tr data-i="' + i + '" class="' + (on ? 'is-checked' : '') + '" onclick="hpRvToggle(' + i + ')"><td><input type="checkbox" class="prio-check" aria-label="Select ' + escapeHtmlBP(o.name) + '"' + (on ? ' checked' : '') + ' onclick="event.stopPropagation();hpRvToggle(' + i + ')"></td>'
+      + '<td class="hp-rv-name">' + escapeHtmlBP(o.name) + '</td><td><span class="plv-chip ' + (o.state === 'Deleted' ? 'plv-chip-state-inactive' : 'plv-chip-health-attention') + '">' + o.state + '</span></td></tr>';
+  }).join('') : '<tr><td colspan="3" class="hp-rv-empty">Nothing matches.</td></tr>';
+  var tot = _hpRvList.length, end = start + rows.length, nn = hpModel(p).nn;   // same fields the policy list writes, so _dsPgWire renders the chips and Go to Page
+  document.getElementById('hpRvPgLabel').textContent = 'Page ' + _hpRvPage + ' of ' + pages;
+  document.getElementById('hpRvPgInfo').textContent = tot ? (start + 1) + ' - ' + end + ' of ' + tot.toLocaleString('en-US') : '0 of 0';
+  document.getElementById('hpRvPgPrev').disabled = _hpRvPage <= 1;
+  document.getElementById('hpRvPgNext').disabled = _hpRvPage >= pages;
+  if (window._dsPgWireAll) window._dsPgWireAll();
+  hpRvMeta();
+}
+// Results line + footer. Same language as the policy list's find state: "N results for “q”. Select all", then "N matching … selected".
+function hpRvMeta() {
+  var p = POLICIES.find(function(x){ return x.id === _hpPid; }); if (!p) return;
+  var m = hpModel(p), list = _hpRvList, total = list.length, picked = list.filter(function(o){ return _hpSel[o.name]; }).length;
+  var q = _hpRvQ.trim(), sel = Object.keys(_hpSel).length;
+  var what = q ? total + ' result' + (total === 1 ? '' : 's') + ' for “' + escapeHtmlBP(q) + '”' : (_hpRvState !== 'all' ? total + ' matching ' + (total === 1 ? m.nn.sg : m.nn.pl) : _hpCount(total, m.nn));
+  // Selection state is the app's own pair of chips: grey "None selected", green "N selected" with its clear x. The totals live elsewhere (the filter chips'
+  // counts and the pager), so this line no longer repeats them.
+  document.getElementById('hpRvFind').innerHTML = sel
+    ? '<span class="tab-sel-chip">' + sel.toLocaleString('en-US') + ' selected<button type="button" class="tsc-x" onclick="hpRvBulk(\'none\')" data-plv-tip="Deselect all" aria-label="Deselect all"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>'
+    : '<span class="plv-none-chip">None selected</span>';
+  // the header checkbox mirrors this page: checked when every row on it is selected, partly selected when only some are
+  var start = (_hpRvPage - 1) * HP_RV_PAGE, pageRows = list.slice(start, start + HP_RV_PAGE), onPage = pageRows.filter(function(o){ return _hpSel[o.name]; }).length;
+  var all = document.getElementById('hpRvAll'); if (all) { all.checked = pageRows.length > 0 && onPage === pageRows.length; all.indeterminate = onPage > 0 && onPage < pageRows.length; }
+  var e = hpDrawerEls();
+  e.foot.hidden = false;
+  // The header's back arrow returns to the details; Cancel abandons the removal and closes the drawer. The count lives in the results line and the button label, not here.
+  e.foot.innerHTML = '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpCloseDrawer()">Cancel</button>'
+    + '<button type="button" class="plv-btn plv-btn-primary" ' + (sel ? '' : 'disabled aria-disabled="true" ') + 'onclick="hpRemoveSelected()">Remove ' + (sel ? sel.toLocaleString('en-US') + ' ' : '') + 'from scope</button>';
+}
+function hpRvSearch(v) { _hpRvQ = v; _hpRvPage = 1; hpRvUpdate(); }
+// "filter list" glyph (three shortening bars). The page's icon store has no such entry (only a funnel), so this is the standard 24px Material path inlined, sized to match _hpIcon (20px).
+var HP_FILTER_LIST_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 18h4v-2h-4v2zM3 6v2h18V6H3zm3 7h12v-2H6v2z"/></svg>';
+// Pagination, Sidebar mode (DCP file node 25508:538955): previous / next arrows on the left, "Go to Page" select and "first - last of total" on the right. Paths are the node's own 16px arrows and 20px unfold_more, inlined with currentColor.
+var HP_PG_PREV = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M10.2767 4.94333L9.33333 4L5.33333 8L9.33333 12L10.2767 11.0567L7.22 8L10.2767 4.94333Z"/></svg>';
+var HP_PG_NEXT = '<svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M6.66667 4L5.72444 4.94222L8.78222 8L5.72444 11.0578L6.66667 12L10.6667 8L6.66667 4Z"/></svg>';
+var HP_PG_UNFOLD = '<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M10 5.42963L12.3481 7.77778L13.3926 6.73333L10 3.33333L6.6 6.73333L7.65185 7.77778L10 5.42963ZM10 14.5704L7.65185 12.2222L6.60741 13.2667L10 16.6667L13.4 13.2667L12.3481 12.2222L10 14.5704Z"/></svg>';
+var HP_RV_STATES = [ ['all', 'All'], ['Deleted', 'Deleted'], ['No access', 'No access'] ];
+function hpRvStateLabel(st) { var t = HP_RV_STATES.find(function(x){ return x[0] === st; }); return t ? t[1] : 'All'; }
+function hpRvStateCount(st) { var left = hpNamedLeft(POLICIES.find(function(x){ return x.id === _hpPid; })); return st === 'all' ? left.length : left.filter(function(o){ return o.state === st; }).length; }
+function hpRvStateMenu(btn) {
+  var open = !!document.getElementById('hpRvMenu'); hpRvCloseMenu(); if (open) return;
+  var m = document.createElement('div'); m.id = 'hpRvMenu'; m.className = 'hp-bm'; m.setAttribute('role', 'menu'); m.style.minWidth = '200px';
+  m.innerHTML = HP_RV_STATES.map(function(t){
+    return '<button type="button" class="hp-mi' + (_hpRvState === t[0] ? ' is-on' : '') + '" role="menuitemradio" aria-checked="' + (_hpRvState === t[0]) + '" onclick="hpRvPickState(\'' + t[0] + '\')"><span>' + t[1] + '</span><span class="hp-mi-n">' + hpRvStateCount(t[0]) + '</span></button>';
+  }).join('');
+  document.body.appendChild(m); _hpRvAnchor = btn; btn.setAttribute('aria-expanded', 'true'); hpRvPlaceMenu();
+  var first = m.querySelector('.hp-mi.is-on') || m.querySelector('.hp-mi'); if (first) first.focus();
+  window.addEventListener('scroll', hpRvPlaceMenu, true); window.addEventListener('resize', hpRvPlaceMenu);
+  setTimeout(function(){ document.addEventListener('click', hpRvMenuOutside, true); document.addEventListener('keydown', hpRvMenuEsc, true); }, 0);
+}
+function hpRvPickState(st) { var a = _hpRvAnchor; hpRvCloseMenu(); hpRvSetState(st); if (a) a.focus(); }
+function hpRvSetState(st) {
+  _hpRvState = st; _hpRvPage = 1;
+  var lbl = document.getElementById('hpRvStateLbl'); if (lbl) lbl.textContent = hpRvStateLabel(st);
+  hpRvUpdate();
+}
+function hpRvGo(d) { _hpRvPage = Math.max(1, _hpRvPage + d); hpRvUpdate(); }   // delta, like changePolPage, so the shared chips and Go to Page can drive it
+function hpRvToggle(i) {
+  var o = _hpRvList[i]; if (!o) return;
+  if (_hpSel[o.name]) delete _hpSel[o.name]; else _hpSel[o.name] = true;
+  var tr = document.querySelector('#hpRvBody tr[data-i="' + i + '"]');
+  if (tr) { tr.classList.toggle('is-checked', !!_hpSel[o.name]); var cb = tr.querySelector('input'); if (cb) cb.checked = !!_hpSel[o.name]; }
+  hpRvMeta();
+}
+function hpRvPageToggle(on) {
+  var start = (_hpRvPage - 1) * HP_RV_PAGE;
+  _hpRvList.slice(start, start + HP_RV_PAGE).forEach(function(o){ if (on) _hpSel[o.name] = true; else delete _hpSel[o.name]; });   // adds to what other pages hold
+  hpRvUpdate();
+}
+// The caret beside the header checkbox: same menu, wording and states as Inventory and Protected Data.
+function hpRvBulk(what) {
+  hpRvCloseMenu();
+  if (what === 'none') { _hpSel = {}; hpRvUpdate(); return; }
+  _hpSel = {};
+  if (what === 'all') _hpRvList.forEach(function(o){ _hpSel[o.name] = true; });                        // every match, across all pages
+  else _hpRvList.slice((_hpRvPage - 1) * HP_RV_PAGE, _hpRvPage * HP_RV_PAGE).forEach(function(o){ _hpSel[o.name] = true; });   // exactly this page
+  hpRvUpdate();
+}
+var _hpRvAnchor = null;
+function hpRvPlaceMenu() {
+  var m = document.getElementById('hpRvMenu'); if (!m) return;
+  if (!_hpRvAnchor || !document.body.contains(_hpRvAnchor)) { hpRvCloseMenu(); return; }
+  var r = _hpRvAnchor.getBoundingClientRect(); if (r.bottom < 0 || r.top > window.innerHeight) { hpRvCloseMenu(); return; }
+  var left = Math.min(Math.max(8, r.left), window.innerWidth - m.offsetWidth - 8), below = r.bottom + 4;
+  var top = (below + m.offsetHeight > window.innerHeight - 8 && r.top - 4 - m.offsetHeight > 8) ? r.top - 4 - m.offsetHeight : below;
+  m.style.left = left + 'px'; m.style.top = top + 'px';
+}
+function hpRvCloseMenu() {
+  var m = document.getElementById('hpRvMenu'); if (m) m.remove();
+  if (_hpRvAnchor) _hpRvAnchor.setAttribute('aria-expanded', 'false');
+  _hpRvAnchor = null; document.removeEventListener('click', hpRvMenuOutside, true); document.removeEventListener('keydown', hpRvMenuEsc, true);
+  window.removeEventListener('scroll', hpRvPlaceMenu, true); window.removeEventListener('resize', hpRvPlaceMenu);
+}
+function hpRvMenuOutside(e) { if (!e.target.closest('#hpRvMenu') && !e.target.closest('.hp-caret') && !e.target.closest('.hp-fbtn')) hpRvCloseMenu(); }
+function hpRvMenuEsc(e) { if (e.key === 'Escape') { e.stopPropagation(); e.stopImmediatePropagation(); var a = _hpRvAnchor; hpRvCloseMenu(); if (a) a.focus(); } }   // closes the menu only, not the drawer under it
+function hpRvMenu(btn) {
+  var open = !!document.getElementById('hpRvMenu'); hpRvCloseMenu(); if (open) return;
+  var item = function(w, label, dis){ return '<button type="button" class="hp-mi" role="menuitem"' + (dis ? ' disabled' : '') + ' onclick="hpRvBulk(\'' + w + '\')"><span>' + label + '</span></button>'; };
+  var m = document.createElement('div'); m.id = 'hpRvMenu'; m.className = 'hp-bm'; m.setAttribute('role', 'menu');
+  m.innerHTML = item('all', 'Select all across all pages') + item('page', 'Select all on this page') + '<div class="hp-md"></div>' + item('none', 'Select none', !Object.keys(_hpSel).length);
+  document.body.appendChild(m); _hpRvAnchor = btn; btn.setAttribute('aria-expanded', 'true'); hpRvPlaceMenu();
+  var first = m.querySelector('.hp-mi'); if (first) first.focus();
+  window.addEventListener('scroll', hpRvPlaceMenu, true); window.addEventListener('resize', hpRvPlaceMenu);
+  setTimeout(function(){ document.addEventListener('click', hpRvMenuOutside, true); document.addEventListener('keydown', hpRvMenuEsc, true); }, 0);
+}
+function hpRemoveSelected() {
+  var p = POLICIES.find(function(x){ return x.id === _hpPid; }); if (!p) return;
+  var names = Object.keys(_hpSel); if (!names.length) return;
+  var nn = { pl: _prioNounPlural(p.workload), sg: _prioNoun(p.workload, 1) };
+  var before = hpModel(p).n;
+  HP_REMOVED[p.id] = HP_REMOVED[p.id] || {}; names.forEach(function(n){ HP_REMOVED[p.id][n] = true; });
+  _hpSel = {}; _hpView = 'detail';
+  renderPolicyTable(); hpRenderDrawer();
+  // The confirmation carries what changed and a way to check it: the policy's own page.
+  var after = hpModel(p).n, mm = hpModel(p);
+  showToast({ title: 'Removed ' + names.length + ' ' + (names.length === 1 ? nn.sg : nn.pl) + ' from ' + escapeHtmlBP(p.name), tone: 'success',
+    body: '<div>In scope: ' + before.toLocaleString('en-US') + ' \u2192 ' + _hpCount(after, mm.nn) + '</div><a href="#" class="toast-link" onclick="event.preventDefault();hpViewPolicy(\'' + p.id + '\', this)">View policy</a>' });
+  var f = document.querySelector('#hpDrawerHead button'); if (f) f.focus();
+}
+function hpViewPolicy(pid, link) { var t = link && link.closest('.toast'); if (t) dismissToast(t); hpCloseDrawer(); editPolicyById(pid); }   // the toast's link: the drawer closes and the policy's own page opens
+function hpEditScope() { var pid = _hpPid; hpCloseDrawer(); editPolicyById(pid); }
+// Lands on the prioritization page with THIS policy selected and scrolled into view (user 2026-12-08), not on rank 1 with the list at the top.
+// The ladder is per-workload, so the list switches to the policy's workload first; a filter that hides the row is cleared. The row flashes once so the eye finds it.
+function hpOpenPriority(pid) {
+  hpClosePop(); if (_hpPid) hpCloseDrawer();
+  var p = pid && POLICIES.find(function(x){ return x.id === pid; });
+  if (!p || p.isDefault) { if (typeof enterPrioMode === 'function') enterPrioMode(); return; }
+  if (p.workload !== activeWl) filterWorkload(p.workload);
+  if (activeWl !== p.workload) return;   // the unsaved-changes prompt was declined: stay where the user is
+  if (prioMode) { prioSelectRow({ target: null }, p.id); hpLocateRow(p.id); return; }   // already prioritizing: keep staged changes and undo history
+  enterPrioMode(p.id);
+}
+function hpLocateRow(pid) {
+  var tbody = document.getElementById('pol-tbody'), row = tbody && tbody.querySelector('tr[data-pid="' + pid + '"]');
+  if (!row && state.polFilters && state.polFilters.length) {   // a filter is hiding it
+    state.polFilters = []; if (typeof renderPolicyFilterBar === 'function') renderPolicyFilterBar();
+    renderPolicyTable(); row = tbody.querySelector('tr[data-pid="' + pid + '"]');
+  }
+  if (!row) return;
+  row.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  row.classList.remove('row-locate'); void row.offsetWidth; row.classList.add('row-locate');
+  setTimeout(function(){ row.classList.remove('row-locate'); }, 2400);
+}
+function hpTurnOn(pid) {
+  var p = POLICIES.find(function(x){ return x.id === pid; }); if (!p) return;
+  hpClosePop(); togglePolicyStatus(null, p.id); if (_hpPid === p.id) hpRenderDrawer();
+  showToast({ title: 'Turned on ' + escapeHtmlBP(p.name), tone: 'success' });
+}
+document.addEventListener('keydown', function(e){
+  if (hpGuideOpen()) {   // the guide modal sits on top and owns Esc and Tab while it is open
+    if (e.key === 'Escape') { e.stopPropagation(); hpCloseGuide(); }
+    else if (e.key === 'Tab') {
+      var gf = Array.prototype.filter.call(document.querySelectorAll('#hpGuide button, #hpGuide a[href]'), function(x){ return !x.disabled && x.offsetParent !== null; });
+      if (!gf.length) return;
+      if (e.shiftKey && document.activeElement === gf[0]) { e.preventDefault(); gf[gf.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === gf[gf.length - 1]) { e.preventDefault(); gf[0].focus(); }
+    }
+    return;
+  }
+  var d = document.getElementById('hpDrawer'), open = d && d.classList.contains('show');
+  if (e.key === 'Escape') {
+    if (open) { e.stopPropagation(); hpCloseDrawer(); return; }
+    if (_hpTrig) { var t = _hpTrig; hpClosePop(); _hpSuppress = true; t.focus(); setTimeout(function(){ _hpSuppress = false; }, 0); }
+  } else if (e.key === 'Tab' && open) {   // keep focus inside the modal drawer
+    var f = Array.prototype.filter.call(d.querySelectorAll('button, a[href], input'), function(x){ return !x.disabled && x.offsetParent !== null; });
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+    else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+  }
+});
 function _polSortVal(p, key) {
   switch (key) {
     case 'status': return p.status;
-    case 'health': return { error: 0, warning: 1, healthy: 2, inactive: 3 }[policyHealth(p)];  // worst first when ascending
+    case 'health': return HP_STATUS[policyHealth(p)].rank;  // worst first when ascending
     case 'id':     return p.num || 0;
     case 'name':   return (p.name || '').toLowerCase();
     case 'scope':  return p.isDefault ? 'workload' : 'object';
@@ -8133,7 +8895,7 @@ function _setPolSidebarCollapsed(collapsed) {
   if (!rail || rail.classList.contains('collapsed') === collapsed) return;
   togglePolSidebar();
 }
-function enterPrioMode() {
+function enterPrioMode(focusId) {
   if (activeWl === 'all') return; // ladder is per-workload; button is disabled in All view
   prioMode = true;
   prioWidthRestore();
@@ -8142,10 +8904,11 @@ function enterPrioMode() {
   _setPolSidebarCollapsed(true);
   if (typeof window._polUpdateBackTop === 'function') setTimeout(window._polUpdateBackTop, 0);
   const customs = POLICIES.filter(p => p.workload === activeWl && !p.isDefault).sort((a,b) => a.rank - b.rank);
-  prioSelectedId = customs.length ? customs[0].id : null;
+  prioSelectedId = (focusId && customs.some(x => x.id === focusId)) ? focusId : (customs.length ? customs[0].id : null);
   const card = document.querySelector('.pol-card');
   if (card) card.classList.add('prio-mode');
   renderPolicyTable();
+  if (focusId && prioSelectedId === focusId) hpLocateRow(focusId);
 }
 function exitPrioMode() {
   prioMode = false;
@@ -9638,7 +10401,8 @@ if (window.location.hash === '#new') go(1);
 <script>
 (function() {
   'use strict';
-  const AUTH_ENABLED = true;
+  // Skipped on a local dev server only (so Claude's preview can load the page); every other host still gets the gate.
+  const AUTH_ENABLED = !(location.hostname === 'localhost' || location.hostname === '127.0.0.1');
   if (!AUTH_ENABLED) {
     document.getElementById('passwordGate').style.display = 'none';
     window._bde_auth = { check: function(){} };
@@ -11481,17 +12245,19 @@ function aiacAcceptAll(){
     var label = bar.querySelector('[id$="PgLabel"]');
     var chips = bar.querySelector('[id$="PgChips"]');
     var goto_ = bar.querySelector('[id$="PgGoto"]');
-    if (!label || !chips) return;
+    if (!label) return;   // chips are optional: the Sidebar-mode bar has only arrows + Go to Page
     var m = /Page (\d+) of (\d+)/.exec(label.textContent || '');
-    if (!m) { chips.innerHTML = ''; return; }
+    if (!m) { if (chips) chips.innerHTML = ''; return; }
     var cur = +m[1], total = +m[2];
     var start = Math.max(1, Math.min(cur - 2, total - 4));
     var end = Math.min(total, start + 4);
-    var h = '';
-    for (var p = start; p <= end; p++) {
-      h += '<button type="button" class="pgds-chip' + (p === cur ? ' current' : '') + '" onclick="window.' + jump + '(' + (p - cur) + ')">' + p + '</button>';
+    if (chips) {
+      var h = '';
+      for (var p = start; p <= end; p++) {
+        h += '<button type="button" class="pgds-chip' + (p === cur ? ' current' : '') + '" onclick="window.' + jump + '(' + (p - cur) + ')">' + p + '</button>';
+      }
+      chips.innerHTML = h;
     }
-    chips.innerHTML = h;
     if (goto_) {
       var opts = '<option value="">Go to Page</option>';
       for (var g = 1; g <= total; g++) opts += '<option value="' + g + '">' + g + '</option>';
@@ -11510,6 +12276,7 @@ function aiacAcceptAll(){
       render(bar);
     });
   }
+  window._dsPgWireAll = wireAll;   // a bar rendered after load (the health review view) calls this to get the same chips + Go-to-Page
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAll);
   else wireAll();
 })();
@@ -13342,6 +14109,38 @@ function aiFbRow(i){
   }
   return row;
 }
+</script>
+
+<!-- tooltip bubbles: fixed-position, clamped to the window; ported verbatim from data-inventory.html (the CSS ::after tips clip inside any overflow container, here the drawer) -->
+<style id="inv-tip-css">
+/* every [data-plv-tip] bubble is drawn by the script below (fixed, clamped to the window, flips under when there is no room above), never by ::after, which any overflow container clipped.  */
+[data-plv-tip]:hover::after, [data-plv-tip]:focus-visible::after { visibility: hidden !important; }
+.plv-tipbubble { position: fixed; z-index: 100000; max-width: 280px; width: max-content; background: var(--white); color: var(--black-100); border: 1px solid var(--border-light); font-size: 14px; font-weight: 450; line-height: 1.35; padding: 6px 9px; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.22); white-space: normal; overflow-wrap: anywhere; text-align: left; text-transform: none; letter-spacing: 0; pointer-events: none; opacity: 0; transition: opacity .08s; }
+.plv-tipbubble.show { opacity: 1; }
+</style>
+<script>
+(function plvTips() {
+  var tip = null, cur = null;
+  function el() { if (!tip) { tip = document.createElement('div'); tip.className = 'plv-tipbubble'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); } return tip; }
+  function hide() { if (tip) tip.classList.remove('show'); cur = null; }
+  function show(t) {
+    if (t.matches('.prio-tokwrap:not(.is-trunc)')) { hide(); return; }   // a scope chip only gets its tip when its text is cut off
+    var txt = t.getAttribute('data-plv-tip'); if (!txt) { hide(); return; }
+    var b = el(), host = t.closest('dialog[open]') || document.body; if (b.parentNode !== host) host.appendChild(b);   // a modal dialog sits in the top layer, above anything in the body
+    b.textContent = txt; b.classList.add('show'); cur = t; b.style.left = '0px'; b.style.top = '-9999px';
+    var r = t.getBoundingClientRect(), w = b.offsetWidth, h = b.offsetHeight, pad = 8, gap = 8, vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+    var left = Math.max(pad, Math.min(r.left + r.width / 2 - w / 2, vw - w - pad)), top = r.top - h - gap;
+    if (top < pad) top = r.bottom + gap;                 // no room above: open below
+    top = Math.max(pad, Math.min(top, vh - h - pad));
+    b.style.left = Math.round(left) + 'px'; b.style.top = Math.round(top) + 'px';
+  }
+  document.addEventListener('mouseover', function (e) { var t = e.target.closest && e.target.closest('[data-plv-tip]'); if (t && t !== cur) show(t); });
+  document.addEventListener('mouseout', function (e) { var t = e.target.closest && e.target.closest('[data-plv-tip]'); if (!t) return; var to = e.relatedTarget; if (!to || !to.closest || to.closest('[data-plv-tip]') !== t) hide(); });
+  document.addEventListener('focusin', function (e) { var t = e.target.closest && e.target.closest('[data-plv-tip]'); if (t) show(t); });
+  document.addEventListener('focusout', hide);
+  document.addEventListener('click', hide, true);
+  window.addEventListener('scroll', hide, true);
+})();
 </script>
 </body>
 </html>

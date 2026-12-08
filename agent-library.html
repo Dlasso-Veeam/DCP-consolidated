@@ -15808,7 +15808,14 @@ else aiComposerIcons();
     aiPushAgent(c.summary, resolved ? null : { q:'', approval:{ rows:rows }, buttons:[
       { label:'Deny', choice:'Denied', fn:function(){ decide(t.id, 'cancelled'); aiPushAgent('<p>' + c.denied + '</p>'); if (opts.keepModal && typeof openAgentTaskModal === 'function') openAgentTaskModal(t.id); } },
       // SHOW ME on a held restore (user 2026-11-12): takes you to Protected Data where the restore is staged; the panel and the thread travel with you, hence the open-in-new mark
-      ].concat((JOBS[t.id] && JOBS[t.id].type === 'Restore') ? [{ label:'Show me', nav:true, fn:function(){ aiacGo('nav', t.href || ('protected-data.html#agentgate/' + t.id)); } }] : []).concat([
+      ].concat((JOBS[t.id] && JOBS[t.id].type === 'Restore') ? [{ label:'Show me', nav:true, fn:function(){
+        // SHOW ME on a held restore: the same walk-through the Agent Hub's Show me runs. Protected Data stages the scripted restore for this workload behind this card and replays it on screen; the card travels, and its Approve / Decline stay live there (they decide this agent task, not a hub session).
+        var wlId = Object.keys(_ACT_WL_JOBWL).filter(function(k){ return _ACT_WL_JOBWL[k] === t.wl; })[0] || '';
+        var ctx = { kind:'session', task:true, id:t.id, wl:wlId, wlName:t.wl, skill:'Restore' };
+        try { if (aiAgent.activeGate && aiAgent.activeGate.gate) aiAgent.activeGate.gate.carry = ctx; } catch(e){}
+        try { sessionStorage.setItem('vdc-ai-flow-ctx', JSON.stringify(ctx)); } catch(e){}
+        try { if (typeof window.vdcPersistTranscript === 'function') window.vdcPersistTranscript(); } catch(e){}
+        aiacGo('flow', 'hubRestore'); } }] : []).concat([
       { label:c.primary, primary:true, choice:'Approved', fn:function(){
         var job = startSession(t.id); decide(t.id, 'done', job);
         if (opts.keepModal && typeof openAgentTaskModal === 'function') openAgentTaskModal(t.id);

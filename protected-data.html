@@ -4921,6 +4921,7 @@ body.ai-hx-transcript .ai-foot { display: none; }
    "Different" reveals an inline org dropdown inside the card. */
 .ws-target-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .ws-target-card-full { grid-column: 1 / -1; } /* PP Export card spans below the two restore cards (user 2026-07-30) */
+.ws-target-cards--row3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }   /* Power Platform / Power BI: Export sits in the same row as the two restore cards (user 2026-12-07; was: below them, 2026-07-30) */
 /* Third-option card (GitHub's Export): three-up is too dense for this much
    body copy, so Export sits on its own full-width row below the pair. */
 .ws-target-card--wide { grid-column: 1 / -1; }
@@ -4943,6 +4944,21 @@ body.ai-hx-transcript .ai-foot { display: none; }
    re-renders the step and would otherwise make the trigger jump). */
 @keyframes ws-detail-slide-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 .ws-target-card-detail.anim-in { animation: ws-detail-slide-in 0.18s ease; }
+/* The control a chosen card needs sits in its own section under the cards (wsDestBelowSection); same one-shot slide as the in-card detail */
+.ws-dest-below.anim-in { animation: ws-detail-slide-in 0.18s ease; }
+.ws-dest-below .ws-cfg-section-sub strong { font-weight: 500; color: var(--black-100); }   /* the names in the line under the title: Medium, not Bold */
+/* Select that searches (matches prod): the app's text input (.ws-ticket-input: 44px, form bg, green border + tint on focus) with a chevron at the right; the chevron is hidden while the list is open (as in prod), and the list opens under the field at its width, with no search row of its own */
+.rl-combo-field { position: relative; }
+.rl-combo-field svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--black-60); pointer-events: none; }
+.rl-combo-field.is-open svg { display: none; }
+.rl-combo-input { padding-right: 40px; cursor: pointer; text-overflow: ellipsis; }
+.rl-combo .rl-pop { width: 100%; }
+.tnwl-text { display: flex; flex-direction: column; min-width: 0; }   /* two-line row: name + type chip over a muted line (environments) */
+.tnwl-text .tnwl-meta { font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-60); }
+.tnwl-name .res-type { vertical-align: 1px; }
+.rl-combo .tnwl-item { flex-shrink: 0; }   /* the list is a scrolling flex column: without this a two-line row is squeezed down to the 32px minimum and runs into its neighbours */
+.rl-combo .ws-picker-grp { top: 0; }   /* the type headers stick to the top of the list; there is no search row above them now */
+@media (prefers-reduced-motion: reduce) { .ws-dest-below.anim-in { animation: none; } }
 /* G-pattern consequence line — each destination card states ITS OWN outcome
    (naming/merge/overwrite), so both futures read side-by-side before picking.
    Slightly dimmed on the unselected card; full strength when selected. */
@@ -46842,7 +46858,7 @@ function wsRenderReviewGWS(n, noun, cfg, part) {
     var body = kind === 'user'
       ? 'Recover into the original user account, in its original folder structure.'
       : 'Recover to the source location in its original structure.';
-    if (kind === 'user' || kind === 'drive') return wsDestStepHtml(_gwsDestBody(kind, cfg, choice, body));
+    if (kind === 'user' || kind === 'drive') return wsDestStepHtml(_gwsDestBody(kind, cfg, choice, body), '', _gwsTargetSection(kind, cfg));
     return wsDestStepHtml('<div class="ws-cfg-choices">' + choice(true, 'void 0', 'Original location', body) + '</div>');
   }
   var html = '<div class="ws-step-pad"><div class="ws-step-header">'
@@ -46884,42 +46900,96 @@ function _gwsTargetCandidates(kind) {
     return r.type === 'Drive' && _gwsKindOf(r.id) === 'drive' && !inCart[r.id] && srcDr.indexOf(r.id) < 0;
   }).sort(function(a, b){ return a.name.localeCompare(b.name); });
 }
-function _gwsTargetPicker(kind, cfg) {
-  /* PM/user 2026-11-23: the picker lives INSIDE the "Another ..." selection card. The list has no radios: the chosen row takes the List Item selected state (Green/S5 fill, 2px Green/S80 bar) and sits at the top, out of the list below it. Rows are the workload picker's own (.tnwl-item). */
-  var P = ws.gwsPick || (ws.gwsPick = { open: false, q: '' }), list = _gwsTargetCandidates(kind), sel = cfg.gwsTarget ? _resById(cfg.gwsTarget) : null, noun = kind === 'user' ? 'user' : 'shared drive';
-  var q = (P.q || '').trim().toLowerCase(), match = function(r){ return !q || r.name.toLowerCase().indexOf(q) >= 0; };
+// The target picker (user 2026-12-07, matching prod): the FIELD itself takes the search. One text field (the app's own 44px text input) with a chevron at the right and no search glyph (the search is implied, as in prod's selects); focusing it opens the list under it and selects the current value so typing replaces it, and there is no second search row inside the list. The chosen row sits on top in the List Item selected state (Green/S5 fill, 2px Green/S80 bar), out of the list below it; rows are the workload picker's own (.tnwl-item).
+function _gwsPickData(kind, cfg, q) {
+  var list = _gwsTargetCandidates(kind), sel = cfg.gwsTarget ? _resById(cfg.gwsTarget) : null, noun = kind === 'user' ? 'user' : 'shared drive';
+  q = (q || '').trim().toLowerCase(); var match = function(r){ return !q || r.name.toLowerCase().indexOf(q) >= 0; };
   var hits = list.filter(function(r){ return match(r) && !(sel && r.id === sel.id); }), shown = hits.slice(0, 50);
-  var mag = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('search-outlined', 20)) || '';
-  var chev = ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('keyboard-arrow-down-outlined', 20)) || '').replace('width="20" height="20"', 'width="16" height="16"');
-  var item = function(r, on){ return '<button type="button" class="tnwl-item' + (on ? ' is-active' : '') + '" role="option" aria-selected="' + !!on + '" onclick="wsGwsSetTarget(\'' + r.id + '\')">' + wsEscape(r.name) + '</button>'; };
+  var item = function(r, on){ return wsComboItem('gws', r.id, wsEscape(r.name), on); };
   var rows = (sel && match(sel) ? item(sel, true) : '') + shown.map(function(r){ return item(r, false); }).join('');
   if (!rows) rows = '<div class="rl-cnote">No ' + noun + 's match.</div>';
   var selShown = (sel && match(sel)) ? 1 : 0, total = hits.length + selShown;
   var foot = hits.length > shown.length ? 'Showing the first ' + (shown.length + selShown) + ' of ' + total + ' ' + noun + 's. Search to narrow the list.' : (q ? total + ' of ' + list.length + ' ' + noun + 's' : list.length + ' ' + noun + 's in this tenant');   /* the bottom bar carries the count and the truncation note */
-  var pop = P.open ? '<div class="rl-pop" onclick="event.stopPropagation()"><div class="tnwl-search rl-search">' + mag + '<input id="wsGwsTq" type="text" autocomplete="off" placeholder="Search ' + noun + 's" value="' + wsEscape(P.q || '') + '" oninput="wsGwsPickQ(this.value)"></div>'
-    + '<div class="tnwl-list" role="listbox">' + rows + '</div><div class="rl-pf"><span class="rl-sp">' + foot + '</span></div></div>' : '';
-  return '<div class="ws-subchoice-label" style="margin-bottom:8px">' + (kind === 'user' ? 'Target user' : 'Target shared drive') + '</div><div class="rl-popwrap"><button type="button" class="rl-trig" onclick="wsGwsPickToggle(event)" aria-haspopup="listbox" aria-expanded="' + !!P.open + '"><span class="rl-trig-val">' + (sel ? wsEscape(sel.name) : 'Select a ' + noun) + '</span><span class="rl-trig-chev">' + chev + '</span></button>' + pop + '</div>';
+  return { sel: sel, placeholder: 'Select a ' + noun, rows: rows, foot: foot, firstId: shown.length ? shown[0].id : '' };
+}
+function _gwsTargetPicker(kind, cfg) {
+  return wsComboHtml('gws', { data: function(q){ return _gwsPickData(kind, ws.config || cfg, q); }, pick: wsGwsSetTarget });
 }
 function _gwsDestBody(kind, cfg, choice, origBody) {
+  // two plain selection cards; the target the second one needs is chosen in the section below them (_gwsTargetSection)
   var other = cfg.gwsDest === 'other', noun = kind === 'user' ? 'user' : 'shared drive';
   var altBody = kind === 'user' ? 'Restore into a different existing user\u2019s account in this tenant.' : 'Restore into a different existing shared drive in this tenant. Each source drive goes into its own folder named after it.';
-  var alt;
-  {
-    // a selection card that holds its own entry: a div (a button cannot contain the picker), the picker sits in the card once it is chosen
-    var sel = other;
-    alt = '<div class="ws-cfg-choice' + (sel ? ' is-selected' : '') + '" role="radio" aria-checked="' + sel + '" tabindex="0" onclick="wsGwsSetDest(\'other\')" onkeydown="if (event.target === this && (event.key === \' \' || event.key === \'Enter\')) { event.preventDefault(); wsGwsSetDest(\'other\'); }">'
-      + '<span class="ws-cfg-radio"' + (sel ? ' data-selected="1"' : '') + '></span>'
-      + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">Another ' + noun + '</span><span class="ws-cfg-choice-body">' + altBody + '</span>'
-      + (sel ? '<div class="ws-target-card-detail" onclick="event.stopPropagation()">' + _gwsTargetPicker(kind, cfg) + '</div>' : '') + '</span></div>';
-  }
-  return '<div class="ws-cfg-choices">' + choice(!other, "wsGwsSetDest('original')", 'Original location', origBody) + alt + '</div>';
+  return '<div class="ws-cfg-choices">' + choice(!other, "wsGwsSetDest('original')", 'Original location', origBody) + choice(other, "wsGwsSetDest('other')", 'Another ' + noun, altBody) + '</div>';
 }
-function wsGwsSetDest(v) { if (!ws.config) ws.config = {}; ws.config.gwsDest = v; if (v !== 'other') ws.config.gwsTarget = ''; if (ws.gwsPick) { ws.gwsPick.open = false; ws.gwsPick.q = ''; } wsRenderAll(); }
-function wsGwsPickToggle(e) { if (e) e.stopPropagation(); var P = ws.gwsPick || (ws.gwsPick = { open: false, q: '' }); P.open = !P.open; P.q = ''; wsRenderAll(); if (P.open) setTimeout(function(){ var i = document.getElementById('wsGwsTq'); if (i) i.focus(); }, 0); }
-function wsGwsPickQ(v) { ws.gwsPick.q = v; wsRenderAll(); setTimeout(function(){ var i = document.getElementById('wsGwsTq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 0); }
-function wsGwsSetTarget(id) { if (!ws.config) ws.config = {}; ws.config.gwsTarget = id; if (ws.gwsPick) { ws.gwsPick.open = false; ws.gwsPick.q = ''; } wsRenderAll(); }
-document.addEventListener('click', function(){ if (typeof ws !== 'undefined' && ws && ws.gwsPick && ws.gwsPick.open) { ws.gwsPick.open = false; wsRenderAll(); } });
-document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && typeof ws !== 'undefined' && ws && ws.gwsPick && ws.gwsPick.open) { ws.gwsPick.open = false; wsRenderAll(); } });
+function _gwsTargetSection(kind, cfg) {
+  if (cfg.gwsDest !== 'other') return '';
+  var anim = !!ws._gwsBelowAnim; ws._gwsBelowAnim = false;   // one-shot: opening and closing the picker re-renders the step and must not replay the slide
+  return wsDestBelowSection(kind === 'user' ? 'Target user' : 'Target shared drive', _gwsTargetPicker(kind, cfg), anim, _gwsSourceLine(kind));
+}
+// The line under the section title (option A, user 2026-12-07): names the source(s) and says they go into the one you choose. Up to three drives are named; more are counted.
+function _gwsSourceLine(kind) {
+  var strong = function(t){ return '<strong>' + wsEscape(t) + '</strong>'; };
+  if (kind === 'user') { var u = planActiveGwsUser(); return u ? 'Items from ' + strong(u.name) + ' are restored into the account you choose.' : ''; }
+  var ds = _gwsSourceDrives().map(function(id){ var r = _resById(id); return r ? r.name : ''; }).filter(Boolean);
+  if (!ds.length) return '';
+  if (ds.length > 3) return strong(ds.length + ' shared drives') + ' are restored into the shared drive you choose.';
+  var list = ds.length === 1 ? strong(ds[0]) : ds.slice(0, -1).map(strong).join(', ') + ' and ' + strong(ds[ds.length - 1]);
+  return list + (ds.length === 1 ? ' is' : ' are') + ' restored into the shared drive you choose.';
+}
+function wsGwsSetDest(v) { if (!ws.config) ws.config = {}; if (v === 'other' && ws.config.gwsDest !== 'other') ws._gwsBelowAnim = true; ws.config.gwsDest = v; if (v !== 'other') ws.config.gwsTarget = ''; wsComboReset('gws'); wsRenderAll(); }
+function wsGwsSetTarget(id) { if (!ws.config) ws.config = {}; ws.config.gwsTarget = id; wsRenderAll(); }
+
+// ── Search-in-field select (shared, user 2026-12-07, matching prod) ──────────────────────────────────────────────────────────────
+// The FIELD takes the search: a 44px text input (the app's own) with a chevron at the right and no search glyph, since the search is implied. Focusing it opens the list under it at the field's width and selects the current value so typing replaces it. There is no second search row inside the list. The chosen row is pinned on top in the List Item selected state; rows are the workload picker's own (.tnwl-item).
+// A use registers a def under a key (letters/digits only):  def.data(q) -> { sel: {name} | null, placeholder, rows (html built with wsComboItem), foot (html), firstId }   def.pick(id) stores the choice and re-renders.
+var _wsCmbDef = {};
+function wsComboP(key) { var m = ws.cmb || (ws.cmb = {}); return m[key] || (m[key] = { open: false, q: '' }); }
+function wsComboReset(key) { var P = wsComboP(key); P.open = false; P.q = ''; P._keepSel = false; }
+function wsComboItem(key, id, innerHtml, on) { return '<button type="button" class="tnwl-item' + (on ? ' is-active' : '') + '" role="option" aria-selected="' + !!on + '" onclick="wsComboPick(\'' + key + '\',\'' + String(id).replace(/'/g, "\\'") + '\')">' + innerHtml + '</button>'; }
+function _wsComboPop(key, d) {   // onmousedown keeps the field focused while a row is clicked
+  return '<div class="rl-pop" onclick="event.stopPropagation()" onmousedown="event.preventDefault()"><div class="tnwl-list" id="wsCmbList_' + key + '" role="listbox">' + d.rows + '</div><div class="rl-pf"><span class="rl-sp">' + d.foot + '</span></div></div>';
+}
+function wsComboHtml(key, def) {
+  _wsCmbDef[key] = def;
+  var P = wsComboP(key), d = def.data(P.q), open = !!P.open, chev = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('keyboard-arrow-down-outlined', 20)) || '', k = "'" + key + "'";
+  return '<div class="rl-popwrap rl-combo" data-cmb="' + key + '"><div class="rl-combo-field' + (open ? ' is-open' : '') + '" onclick="event.stopPropagation(); document.getElementById(\'wsCmbIn_' + key + '\').focus()">' + chev
+    + '<input id="wsCmbIn_' + key + '" class="ws-ticket-input rl-combo-input" type="text" role="combobox" aria-expanded="' + open + '" aria-controls="wsCmbList_' + key + '" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="' + wsEscape(d.placeholder) + '" value="' + wsEscape(open ? (P.q || (d.sel ? d.sel.name : '')) : (d.sel ? d.sel.name : '')) + '" onfocus="wsComboOpen(' + k + ')" onmouseup="var P = wsComboP(' + k + '); if (P._keepSel) { P._keepSel = false; event.preventDefault(); }" oninput="wsComboQ(' + k + ', this.value)" onkeydown="wsComboKey(event, ' + k + ')"></div>'
+    + (open ? _wsComboPop(key, d) : '') + '</div>';
+}
+function wsComboOpen(key) {   // focusing the field opens the list under it. Nothing is re-rendered, so the field keeps focus and the click that focused it is not lost
+  var P = wsComboP(key), def = _wsCmbDef[key]; if (!def || P.open) return;
+  var wrap = document.querySelector('[data-cmb="' + key + '"]'), inp = document.getElementById('wsCmbIn_' + key); if (!wrap || !inp) return;
+  P.open = true; P.q = '';
+  var d = def.data('');
+  wrap.insertAdjacentHTML('beforeend', _wsComboPop(key, d));
+  inp.setAttribute('aria-expanded', 'true'); inp.parentNode.classList.add('is-open');
+  inp.value = d.sel ? d.sel.name : ''; inp.select(); P._keepSel = true;   // the chosen name stays in the field, selected, so typing replaces it (the list stays unfiltered until something is typed); the next mouseup must not collapse the selection
+  var pp = wrap.querySelector('.rl-pop'); if (pp) pp.scrollIntoView({ block: 'nearest' });   // the field sits low in the step, so its list opens mostly below the fold
+}
+function wsComboQ(key, v) {   // typing filters the list in place; the field itself is never re-rendered, so focus and caret stay put
+  var P = wsComboP(key), def = _wsCmbDef[key]; if (!def || !P.open) return; P.q = v;
+  var d = def.data(v), list = document.getElementById('wsCmbList_' + key), sp = document.querySelector('[data-cmb="' + key + '"] .rl-sp');
+  if (list) list.innerHTML = d.rows; if (sp) sp.innerHTML = d.foot;
+}
+function wsComboKey(e, key) {
+  var P = wsComboP(key), def = _wsCmbDef[key]; if (!def || !P.open) return;
+  if (e.key === 'Enter') { e.preventDefault(); var d = def.data(P.q); if (P.q && d.firstId) wsComboPick(key, d.firstId); }   // Enter takes the first match
+  else if (e.key === 'Tab') wsComboClose(key);   // leaving the field closes the list and puts the chosen name back
+}
+function wsComboPick(key, id) { var def = _wsCmbDef[key]; if (!def) return; wsComboReset(key); def.pick(id); }
+function wsComboClose(key) {   // closes the list in place (no re-render), so a click on another control is not swallowed by a rebuilt page; the field goes back to showing the chosen name
+  var P = wsComboP(key), def = _wsCmbDef[key]; if (!P.open) return; wsComboReset(key);
+  var wrap = document.querySelector('[data-cmb="' + key + '"]'), inp = document.getElementById('wsCmbIn_' + key); if (!wrap || !inp || !def) return;
+  var pp = wrap.querySelector('.rl-pop'); if (pp) pp.remove();
+  var d = def.data('');
+  inp.setAttribute('aria-expanded', 'false'); inp.parentNode.classList.remove('is-open'); inp.value = d.sel ? d.sel.name : ''; inp.placeholder = d.placeholder;
+}
+function _wsComboOpenKeys() { var m = (typeof ws !== 'undefined' && ws && ws.cmb) || {}; return Object.keys(m).filter(function(k){ return m[k].open; }); }
+/* Outside = a click that did not start in the field or its list. The press is tracked because opening scrolls the list into view mid-click (so the click can land elsewhere), and closing is done on the click, not the press, because removing the list shrinks the page and would move the target out from under the cursor */
+var _wsCmbDownIn = '';
+document.addEventListener('mousedown', function(e){ var w = e.target.closest && e.target.closest('.rl-combo'); _wsCmbDownIn = w ? w.getAttribute('data-cmb') : ''; }, true);
+document.addEventListener('click', function(e){ _wsComboOpenKeys().forEach(function(k){ var w = e.target.closest && e.target.closest('.rl-combo'); if (_wsCmbDownIn !== k && !(w && w.getAttribute('data-cmb') === k)) wsComboClose(k); }); });
+document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return; _wsComboOpenKeys().forEach(function(k){ var i = document.getElementById('wsCmbIn_' + k); wsComboClose(k); if (i) i.blur(); }); });
 
 // ── Entra ID Configure step = VDC's "Options" (verified in the VDC Entra ID restore wizards, 2026-11-12, never submitted) ───────────────────────
 // Common to every restorable category: Conflict handling (VDC calls it Restore mode; Skip | Overwrite · full object restore), Advanced (Reason, Keep relationships + Merge | Overwrite, Restore from Entra ID Recycle Bin).
@@ -47134,7 +47204,8 @@ function wsExportChoiceHtml(selected, onclickCall) {
     + '<span class="ws-cfg-choice-body">' + (ok ? WS_EXPORT_COPY.note : WS_EXPORT_COPY.denied) + '</span></span>'
   + '</button>';
 }
-function wsDestStepHtml(destBodyHtml, bannerHtml) {
+// belowHtml (optional): the control a chosen card needs (a target user, environment, ...) as its own section UNDER the cards, never inside one. Build it with wsDestBelowSection().
+function wsDestStepHtml(destBodyHtml, bannerHtml, belowHtml) {
   return '<div class="ws-step-pad">'
     + '<div class="ws-step-header">'
       + '<div class="ws-step-title">Restore Options</div>'
@@ -47143,8 +47214,15 @@ function wsDestStepHtml(destBodyHtml, bannerHtml) {
     + (bannerHtml || '')   // restore-mode card sits above the destination cards
     + '<div class="ws-cfg-card"><div class="ws-cfg-sections">'
       + '<div class="ws-cfg-section"><div class="ws-cfg-section-body">' + destBodyHtml + '</div></div>'
+      + (belowHtml || '')
     + '</div></div>'
   + '</div>';
+}
+// The section under the destination cards: a title (what to choose) over the control. animIn plays the one-shot slide when the card that needs it was just picked.
+// subHtml (optional): one line under the title that says what is moved and where it goes, so the control reads as the answer to the card above it.
+function wsDestBelowSection(title, controlHtml, animIn, subHtml) {
+  return '<div class="ws-cfg-section ws-dest-below' + (animIn ? ' anim-in' : '') + '"><div class="ws-cfg-section-hdr"><div class="ws-cfg-section-title">' + title + '</div>' + (subHtml ? '<div class="ws-cfg-section-sub">' + subHtml + '</div>' : '') + '</div>'
+    + '<div class="ws-cfg-section-body">' + controlHtml + '</div></div>';
 }
 // part: 'dest' renders just the Destination step; 'config' (default) renders
 // the Configure step (everything except destination).
@@ -49302,162 +49380,98 @@ function wsRenderPpDestination(n, noun, cfg) {
     cfg.ppTargetEnvId = crossSoleTarget.id;
     cfg.ppTargetEnvName = crossSoleTarget.name;
   }
-  var html = '<div class="ws-step-pad">';
-  html += '<div class="ws-step-header">'
-    + '<div class="ws-step-title">Restore Options</div>'
-    + '<div class="ws-step-description">Choose where the restored items will land.</div>'
-  + '</div>';
-  html += '<div class="ws-cfg-section">'
-    + '<div class="ws-cfg-section-body">'
-      + '<div class="ws-target-cards" role="radiogroup" aria-label="Destination">'
-        // 1 · Original location — existing card, unchanged copy
-        + '<div class="ws-target-card' + (sourceSelected ? ' is-selected' : '') + '" role="radio"'
-          + ' aria-checked="' + (sourceSelected ? 'true' : 'false') + '" tabindex="0"'
-          + ' onclick="wsSetPpDest(\'source\')">'
-          + '<span class="ws-target-card-dot"></span>'
-          + '<span class="ws-target-card-title">Original location</span>'
-          + '<span class="ws-target-card-meta">' + wsEscape(tenantName)
-              + (srcEnvs.length === 1 ? ' · ' + wsEscape(srcEnvs[0].name)
-                 : (srcEnvs.length > 1 ? ' · ' + srcEnvs.length + ' ' + cNounPl : '')) + '</span>'
-          + '<span class="ws-target-card-body">' + (srcEnvs.length > 1
-              ? 'Each item restores back into its own ' + cNoun + '. Standard recovery path.'
-              : 'Restore back into the original tenant. Standard recovery path.') + '</span>'
-          + '<span class="ws-target-card-consequence">' + (srcEnvs.length > 1
-              ? 'Items merge back into their original ' + cNounPl + '; same-named collisions follow Conflict handling.'
-              : 'Items merge back into <strong>' + wsEscape(tenantName) + '</strong>; same-named collisions follow Conflict handling.') + '</span>'
-        + '</div>'
-        // 2 · Different environment — NEW (spec copy verbatim). Locked when
-        // every same-tenant environment is itself being restored — there is
-        // no coherent target left (mirrors the shared block's
-        // "— none available" treatment).
-        + '<div class="ws-target-card' + (crossSelected ? ' is-selected' : '') + (crossNoneAvail ? ' is-locked' : '') + '" role="radio"'
-          + ' aria-checked="' + (crossSelected ? 'true' : 'false') + '"'
-          + ' aria-disabled="' + (crossNoneAvail ? 'true' : 'false') + '"'
-          + ' tabindex="' + (crossNoneAvail ? '-1' : '0') + '"'
-          + (crossNoneAvail
-              ? (isMixed
-                  ? ' data-tooltip="This restore spans both workspaces and environments. One destination cannot be both, so restore them as separate jobs."'
-                  : ' data-tooltip="Every other ' + cNoun + ' is part of the restore — there is no separate ' + cNoun + ' to restore into."')
-              : ' onclick="wsSetPpDest(\'cross\')"') + '>'
-          + '<span class="ws-target-card-dot"></span>'
-          + '<span class="ws-target-card-title">Different ' + cNoun + '</span>'
-          + '<span class="ws-target-card-meta">' + (crossNoneAvail ? '— none available' : (crossSelected && cfg.ppTargetEnvName ? wsEscape(cfg.ppTargetEnvName) : '— pick on select')) + '</span>'
-          // Copy no longer claims "within <tenant>" — the list is flat across
-          // the workload now (2026-09-17), so naming the source's tenant here
-          // would describe a scope the picker does not apply.
-          // The Sandbox->Production framing is an ENVIRONMENT concept; a
-          // workspace has no such ladder, so its copy states the move plainly.
-          + '<span class="ws-target-card-body">' + (isWs
-              ? 'Restore into a different Power BI workspace.'
-              : 'Restore into a different environment. Useful for testing in Sandbox before promoting to Production.') + '</span>'
-          + (crossSelected ? (function(){
-              // Sole viable target: static info row — no trigger, no popover.
-              if (crossSoleTarget) {
-                return '<div style="position:relative;margin-top:10px">'
-                  + '<div class="ws-target-org-trigger" style="cursor:default" tabindex="-1" aria-disabled="true">'
-                    + '<span class="ws-target-org-trigger-text">'
-                      + '<span class="ws-target-org-trigger-name">' + wsEscape(crossSoleTarget.name) + (cTyped ? ' <span class="res-type sm" style="vertical-align:1px">' + wsEscape((typeof _invItemSubType === 'function') ? _invItemSubType(crossSoleTarget) : '') + '</span>' : '') + '</span>'
-                      // Workspace meta (report/contributor counts) EXCLUDED here
-                      // (2026-09-21, user: "displaying number of reports and
-                      // contributors below workspace names requires additional
-                      // API calls, making the whole operation more compute
-                      // demanding" — a destination picker's job is picking a
-                      // target, not surfacing content stats; the main inventory
-                      // table still shows it, since that call is already made
-                      // for browsing). Environments keep their meta (type,
-                      // not a per-call content count).
-                      + '<span class="ws-target-org-trigger-meta">' + (isWs ? '' : wsEscape(crossSoleTarget.meta || '') + ' · ') + 'only available ' + cNoun + '</span>'
-                    + '</span>'
-                  + '</div>'
-                + '</div>';
-              }
-              var triggerOpen = !!ws.crossOrgPickerOpen;
-              var selectedEnv = cfg.ppTargetEnvId
-                ? otherEnvs.find(function(e){ return e.id === cfg.ppTargetEnvId; })
-                : null;
-              var checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-              return '<div style="position:relative;margin-top:10px">'
-                + '<button class="ws-target-org-trigger' + (triggerOpen ? ' is-open' : '') + '" type="button"'
-                  + ' onclick="event.stopPropagation();wsOpenCrossOrgPicker(event)">'
-                  + '<span class="ws-target-org-trigger-text">'
-                    + '<span class="ws-target-org-trigger-name">' + (selectedEnv ? wsEscape(selectedEnv.name) : ('Select ' + cNoun)) + '</span>'
-                    // meta excluded for workspaces (report/contributor counts —
-                    // see the sole-target branch above for the full rationale)
-                    + (selectedEnv && !isWs ? '<span class="ws-target-org-trigger-meta">' + wsEscape(selectedEnv.meta || '') + '</span>' : '')
-                  + '</span>'
-                  + '<svg class="ws-target-org-trigger-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'
-                + '</button>'
-                + (triggerOpen
-                  ? '<div class="ws-cross-org-popover' + (cTyped && otherEnvs.length >= _WS_PICKER_GRP_MIN ? ' is-grouped' : '') + '" role="listbox" aria-label="Choose destination ' + cNoun + '">'
-                    // SEARCH AT THE TOP (user 2026-09-17). Two reasons:
-                    //  1. CONFORMANCE — the 2026-07-07 consolidation ruling
-                    //     says every wizard dropdown carries a search; the two
-                    //     environment-destination pickers were the only ones
-                    //     that skipped it (the D365 twin is fixed alongside).
-                    //  2. SCALE — a Power Platform tenant can hold hundreds or
-                    //     thousands of environments. An admin restoring INTO
-                    //     another environment already knows its name, so search
-                    //     is the access path; browsing environment metadata is
-                    //     not the task. The rows keep their type badge + meta,
-                    //     which is what lets the Production / Sandbox / Trial
-                    //     variants of ONE name be told apart once search has
-                    //     narrowed to them — the same discriminator-in-the-row
-                    //     principle as the three "Taxes" folders.
-                    // Rejected: a full environments TABLE (PM proposal) — it
-                    // would add a second destination-picking pattern for one
-                    // workload inside a wizard whose other pickers use this
-                    // popover, and at thousands it still needs search.
-                    // DEFERRED: a Production/Sandbox/Trial chip filter above
-                    // the list, agreed as a second pass — render it only when
-                    // the eligible list is long enough to need it, and only
-                    // for the types actually present.
-                    // SCALE CEILING: _wsPickerFilter is client-side over
-                    // rendered rows, so a genuinely huge tenant needs
-                    // server-side typeahead — and the coherence/eligibility
-                    // rule above would have to move server-side with it or the
-                    // picker would offer targets the job cannot accept.
-                    + _wsPickerSearchHtml(cTyped ? 'Search name or type…' : 'Search workspaces…')
-                    // was: + _wsPickerCatsHtml(...) — the type chips, PARKED
-                    // 2026-09-17 (they needed 556px in a 324px popover). Type is a
-                    // GROUP now, not a filter; search still narrows, and typing a
-                    // type name does what the chip did.
-                    + _wsPickerGrouped(otherEnvs, function(e){ return ((typeof _invItemSubType === 'function') ? _invItemSubType(e) : ''); }, function(env, _grouped){
-                        var sel = cfg.ppTargetEnvId === env.id;
-                        // Env Type badge — same grey res-type treatment as the grid.
-                        // Suppressed under a type header (it would restate it).
-                        var _t = ((typeof _invItemSubType === 'function') ? _invItemSubType(env) : '');
-                        return '<button class="ws-cross-org-row' + (sel ? ' is-selected' : '') + '" type="button" role="option"'
-                          + ' data-picker-type="' + _aiEsc(_t) + '"'
-                          + ' aria-selected="' + (sel ? 'true' : 'false') + '"'
-                          + ' onclick="event.stopPropagation();wsPpPickTargetEnv(\'' + wsEscape(env.id) + '\',\'' + wsEscape(env.name) + '\')">'
-                          + '<span class="ws-cross-org-row-text">'
-                            + '<span class="ws-cross-org-row-name">' + wsEscape(env.name) + (cTyped ? ' <span class="res-type sm" style="vertical-align:1px">' + wsEscape(_t) + '</span>' : '') + '</span>'
-                            // cTyped is !isWs here — the untyped (workspace)
-                            // branch used to fall back to env.meta, which is
-                            // the report/contributor count string. Excluded
-                            // (2026-09-21) — see the sole-target branch above
-                            // for the full rationale; environments (cTyped)
-                            // are unaffected, their meta is a type, not a
-                            // per-workspace content-count API call.
-                            + '<span class="ws-cross-org-row-meta">' + (cTyped ? wsEscape(_wsPickerRowMeta(env.meta, _t)) : '') + '</span>'
-                          + '</span>'
-                          + (sel ? '<span class="ws-cross-org-row-check">' + checkSvg + '</span>' : '')
-                        + '</button>';
-                      }, cTyped)
-                  + '</div>'
-                  : '')
-              + '</div>';
-            })() : '')
-          + '<span class="ws-target-card-consequence">Items merge into the chosen ' + cNoun + '; same-named collisions follow Conflict handling.</span>'
-        + '</div>'
-        // 3 · Export — replaces "Different tenant"; routes into the shared
-        // export flow (Okta precedent), no new export UX.
-        + wsExportTargetCard('ws-target-card-full', exportSelected, "wsSetPpDest('export')")
-      + '</div>'
+  // The environment/workspace the second card needs is chosen in its own section UNDER the cards (never inside one): the shared search-in-field select (wsComboHtml), with a title and one line naming what is restored and where it goes.
+  var below = '';
+  if (crossSelected && !crossNoneAvail) {
+    var _anim = !!ws._ppBelowAnim; ws._ppBelowAnim = false;   // one-shot: picking a target re-renders the step and must not replay the slide
+    var _ctl;
+    if (crossSoleTarget) {
+      // Sole viable target: static info row, no field, no list.
+      _ctl = '<div class="ws-target-org-trigger" style="cursor:default" tabindex="-1" aria-disabled="true">'
+        + '<span class="ws-target-org-trigger-text">'
+          + '<span class="ws-target-org-trigger-name">' + wsEscape(crossSoleTarget.name) + (cTyped ? ' <span class="res-type sm" style="vertical-align:1px">' + wsEscape((typeof _invItemSubType === 'function') ? _invItemSubType(crossSoleTarget) : '') + '</span>' : '') + '</span>'
+          // Workspace meta (report/contributor counts) stays out of a destination picker (2026-09-21: it costs extra API calls); environments keep their meta.
+          + '<span class="ws-target-org-trigger-meta">' + (isWs ? '' : wsEscape(crossSoleTarget.meta || '') + ' · ') + 'only available ' + cNoun + '</span>'
+        + '</span>'
+      + '</div>';
+    } else {
+      var _o = { items: otherEnvs, cNoun: cNoun, cTyped: cTyped };
+      _ctl = wsComboHtml('pp', {
+        data: function(q){ var c = ws.config || cfg; return _ppEnvPickData(q, { items: _o.items, selId: c.ppTargetEnvId, cNoun: _o.cNoun, cTyped: _o.cTyped }); },
+        pick: function(id){ var e = _ppEnvById(id); wsPpPickTargetEnv(id, e ? e.name : ''); }
+      });
+    }
+    below = wsDestBelowSection('Target ' + cNoun, _ctl, _anim, _ppSourceLine(cNoun, srcEnvs));
+  }
+  var cards = '<div class="ws-target-cards ws-target-cards--row3" role="radiogroup" aria-label="Destination">'
+    // 1 · Original location — existing card, unchanged copy
+    + '<div class="ws-target-card' + (sourceSelected ? ' is-selected' : '') + '" role="radio"'
+      + ' aria-checked="' + (sourceSelected ? 'true' : 'false') + '" tabindex="0"'
+      + ' onclick="wsSetPpDest(\'source\')">'
+      + '<span class="ws-target-card-dot"></span>'
+      + '<span class="ws-target-card-title">Original location</span>'
+      // The choice on this step is about the ENVIRONMENT (or workspace): "Original" and "Different" are two answers to the same question. So the card names that container only; the tenant already sits in the header path and title, and naming it here as well read as a second, competing destination (user 2026-12-07). The tenant is the fallback only when no container can be found.
+      + '<span class="ws-target-card-meta">' + (srcEnvs.length === 1 ? wsEscape(srcEnvs[0].name)
+             : (srcEnvs.length > 1 ? srcEnvs.length + ' ' + cNounPl : wsEscape(tenantName))) + '</span>'
+      + '<span class="ws-target-card-body">' + (srcEnvs.length > 1
+          ? 'Each item restores back into its own ' + cNoun + '. Standard recovery path.'
+          : srcEnvs.length === 1 ? 'Restore back into the original ' + cNoun + '. Standard recovery path.'
+          : 'Restore back into the original tenant. Standard recovery path.') + '</span>'
+      + '<span class="ws-target-card-consequence">' + (srcEnvs.length > 1
+          ? 'Items merge back into their original ' + cNounPl + '; same-named collisions follow Conflict handling.'
+          : 'Items merge back into <strong>' + wsEscape(srcEnvs.length === 1 ? srcEnvs[0].name : tenantName) + '</strong>; same-named collisions follow Conflict handling.') + '</span>'
     + '</div>'
+    // 2 · Different environment / workspace. Locked when every other one is itself being restored (no coherent target left) or the cart spans both kinds. A plain selection card: the target is chosen in the section below.
+    + '<div class="ws-target-card' + (crossSelected ? ' is-selected' : '') + (crossNoneAvail ? ' is-locked' : '') + '" role="radio"'
+      + ' aria-checked="' + (crossSelected ? 'true' : 'false') + '"'
+      + ' aria-disabled="' + (crossNoneAvail ? 'true' : 'false') + '"'
+      + ' tabindex="' + (crossNoneAvail ? '-1' : '0') + '"'
+      + (crossNoneAvail
+          ? (isMixed
+              ? ' data-tooltip="This restore spans both workspaces and environments. One destination cannot be both, so restore them as separate jobs."'
+              : ' data-tooltip="Every other ' + cNoun + ' is part of the restore — there is no separate ' + cNoun + ' to restore into."')
+          : ' onclick="wsSetPpDest(\'cross\')"') + '>'
+      + '<span class="ws-target-card-dot"></span>'
+      + '<span class="ws-target-card-title">Different ' + cNoun + '</span>'
+      + (crossNoneAvail ? '<span class="ws-target-card-meta">— none available</span>' : (crossSelected && cfg.ppTargetEnvName ? '<span class="ws-target-card-meta">' + wsEscape(cfg.ppTargetEnvName) + '</span>' : ''))
+      // The Sandbox->Production framing is an ENVIRONMENT concept; a workspace has no such ladder, so its copy states the move plainly.
+      + '<span class="ws-target-card-body">' + (isWs
+          ? 'Restore into a different Power BI workspace.'
+          : 'Restore into a different environment. Useful for testing in Sandbox before promoting to Production.') + '</span>'
+      + '<span class="ws-target-card-consequence">Items merge into the chosen ' + cNoun + '; same-named collisions follow Conflict handling.</span>'
+    + '</div>'
+    // 3 · Export — replaces "Different tenant"; routes into the shared export flow (Okta precedent), no new export UX.
+    + wsExportTargetCard('', exportSelected, "wsSetPpDest('export')")
   + '</div>';
-  html += '</div>'; // /.ws-step-pad
-  return html;
+  return wsDestStepHtml(cards, '', below);
+}
+// What is moved and where it goes, as the one line under the section title. Up to three containers are named; more are counted.
+function _ppSourceLine(cNoun, srcs) {
+  var names = (srcs || []).map(function(r){ return r.name; }).filter(Boolean);
+  if (!names.length) return '';
+  var strong = function(t){ return '<strong>' + wsEscape(t) + '</strong>'; };
+  var list = names.length > 3 ? strong(names.length + ' ' + cNoun + 's')
+    : names.length === 1 ? strong(names[0])
+    : names.slice(0, -1).map(strong).join(', ') + ' and ' + strong(names[names.length - 1]);
+  return 'Items from ' + list + ' are restored into the ' + cNoun + ' you choose.';
+}
+// Rows + count for the shared select. The chosen row is pinned on top; the rest follow the 2026-09-17 rulings (environments grouped by type, Production first, once the list is long enough; workspaces sorted by name, no groups). Search matches the name, and the type for environments.
+function _ppEnvPickData(q, o) {
+  var typeOf = function(e){ return (typeof _invItemSubType === 'function') ? _invItemSubType(e) : ''; };
+  q = (q || '').trim().toLowerCase();
+  var sel = o.selId ? o.items.filter(function(e){ return e.id === o.selId; })[0] || null : null;
+  var match = function(e){ return !q || e.name.toLowerCase().indexOf(q) >= 0 || (o.cTyped && typeOf(e).toLowerCase().indexOf(q) >= 0); };
+  var row = function(e, on){
+    var t = o.cTyped ? typeOf(e) : '', meta = o.cTyped ? _wsPickerRowMeta(e.meta, t) : '';
+    return wsComboItem('pp', e.id, '<span class="tnwl-text"><span class="tnwl-name">' + wsEscape(e.name) + (t ? ' <span class="res-type sm">' + wsEscape(t) + '</span>' : '') + '</span>' + (meta ? '<span class="tnwl-meta">' + wsEscape(meta) + '</span>' : '') + '</span>', on);
+  };
+  var hits = o.items.filter(function(e){ return match(e) && !(sel && e.id === sel.id); });
+  var rows = (sel && match(sel) ? row(sel, true) : '') + _wsPickerGrouped(hits, typeOf, function(e){ return row(e, false); }, o.cTyped);
+  if (!rows) rows = '<div class="ws-picker-empty"><span class="inv-empty-title">No matches</span><span class="inv-empty-body">Clear the search to see every option.</span></div>';
+  var total = hits.length + ((sel && match(sel)) ? 1 : 0), pl = o.cNoun + 's';
+  var first = hits.slice().sort(function(a, b){ var r = o.cTyped ? (_wsPickerTypeRank(typeOf(a)) - _wsPickerTypeRank(typeOf(b))) : 0; return r !== 0 ? r : String(a.name || '').localeCompare(String(b.name || '')); })[0];
+  return { sel: sel, placeholder: 'Select ' + (o.cNoun === 'environment' ? 'an environment' : 'a ' + o.cNoun), rows: rows,
+           foot: q ? total + ' of ' + o.items.length + ' ' + pl : o.items.length + ' ' + pl, firstId: first ? first.id : '' };
 }
 // ── Cross-type checkpoint (spec 2026-07-30 §Safety) ─────────────────────
 // Fires ONLY for: PP cart · Different environment · env picked · target
@@ -49508,8 +49522,10 @@ function wsPpXTypeConfirm() {
 }
 function wsSetPpDest(val) {
   if (!ws.config) ws.config = {};
+  if (val === 'cross' && ws.config.ppDest !== 'cross') ws._ppBelowAnim = true;
   ws.config.ppDest = val;
   ws.crossOrgPickerOpen = false;
+  wsComboReset('pp');
   wsRenderAll();
 }
 function wsPpPickTargetEnv(envId, envName) {
@@ -70674,8 +70690,8 @@ function _aiPersistTranscript(){
         // page it left — it stays live here instead of reading "Interrupted". Rebuilt as the same two verbs; "Show me" is gone because you are there.
         var _cr = r.gate.carry, _done = function(msg){ if (typeof aiPushAgent === 'function') aiPushAgent('<p>' + msg + '</p>'); };
         r.gate.buttons = [
-          { label: 'Approve', primary: true, choice: 'Approved', fn: function(){ VDC_SESSIONS.resolve(_cr.id); if (typeof showToast === 'function') showToast('Approved \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Approved. The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.'); } },
-          { label: 'Decline', primary: false, choice: 'Declined', fn: function(){ VDC_SESSIONS.decline(_cr.id); if (typeof showToast === 'function') showToast('Declined \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Declined. Nothing runs, and the request is recorded as denied.'); } }
+          { label: 'Approve', primary: true, choice: 'Approved', fn: function(){ _carryDecide(_cr, true); if (typeof showToast === 'function') showToast('Approved \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Approved. ' + (_cr.task ? 'The task shows as approved in the Agent Library and Activity.' : 'The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.')); } },
+          { label: 'Decline', primary: false, choice: 'Declined', fn: function(){ _carryDecide(_cr, false); if (typeof showToast === 'function') showToast('Declined \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Declined. Nothing runs, and the request is recorded as denied.'); } }
         ];
         r.gate.resolved = false; r.gate.superseded = false; window.__carriedGate = r;
       } else if (r.gate && !r.gate.resolved){
@@ -74480,14 +74496,19 @@ function _hubFindCandidates(label){
 // THE AGENT HUB'S SHOW ME, STAGED BEHIND THE CARD (user 2026-11-12). The card the user clicked travels with them and stays THE card. The run that stands behind a normal approval
 // (find the items, fill the cart, set up the restore) is done here with nothing it says appearing — no second reasoning block, no plan message, no second approval — and at the
 // moment it reaches its approval, that approval's buttons go onto the carried card and its own Show me is pressed. The staging runs on a short clock: it is preparation, not performance.
+/* a carried approval decides either a hub session (the shared session store) or an agent task from the Agent Library / Activity (the task override those pages read) */
+function _carryDecide(cr, approve){
+  if (cr && cr.task){ try { _aiTaskOverride(cr.id, approve ? 'done' : 'cancelled'); } catch(e){} return; }
+  try { approve ? VDC_SESSIONS.resolve(cr.id) : VDC_SESSIONS.decline(cr.id); } catch(e){}
+}
 function _hubApproveRequest(cr){
-  if (!cr) return; try { VDC_SESSIONS.resolve(cr.id); } catch(e){}
+  if (!cr) return; _carryDecide(cr, true);
   if (typeof showToast === 'function') showToast('Approved \u2014 ' + (cr.skill || 'Restore data') + ' on ' + (cr.wlName || 'the workload'));
-  if (typeof aiPushAgent === 'function') aiPushAgent('<p>Approved. The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.</p>');
+  if (typeof aiPushAgent === 'function') aiPushAgent('<p>Approved. ' + (cr.task ? 'The task shows as approved in the Agent Library and Activity.' : 'The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.') + '</p>');
 }
 function _hubDeclineButton(rq){
   return { label: 'Decline', primary: false, choice: 'Declined', fn: function(){
-    try { VDC_SESSIONS.decline(rq.id); } catch(e){}
+    _carryDecide(rq, false);
     if (aiAgent.showing === true && typeof aiShowStop === 'function') aiShowStop(true);
     aiAgent.steps = []; aiAgent.idx = 0; if (typeof aiSetBusy === 'function') aiSetBusy(false);
     if (typeof showToast === 'function') showToast('Declined \u2014 ' + (rq.skill || 'Restore data') + ' on ' + (rq.wlName || 'the workload'));
@@ -74511,6 +74532,7 @@ function _hubStageSilently(sc, rq){
       var gate = g.gate; gate._wl = null;   // the replay moves the workspace to the request's workload; the approval was staged from wherever the user stood
       if (carried){
         var keep = carried.gate && carried.gate.approval;                 // the card keeps the rows the user already read
+        if (keep && keep.rows && !keep.action){ var _kv = {}; keep.rows.forEach(function(r){ _kv[String(r[0]).toLowerCase()] = r[1]; }); keep = _kv; }   // a held agent task stores them as [label, text] rows; the staged card reads action / scope / evidence / reversal
         if (keep) gate.approval = Object.assign({}, gate.approval, keep);
         carried.gate = gate;   // the scenario's own gate: its buttons, and the native Show me / Showing… slot (a gate with `carry` has none)
         gate.buttons = gate.buttons.concat([_hubDeclineButton(rq)]); gate._hubOrder = true;   // Approve · Show me · Decline, the order the hub card has
@@ -75796,7 +75818,7 @@ function aiWizardTailSteps(noun, opts){
 // on completion). was: a spinner line + a 600ms poll of wsOverallJobState
 // that posted a "Restore complete" card only when the simulated job ended.
 function aiOnRestoreStarted(n, rcOpts){
-  if (aiAgent._hubReq && aiAgent._hubReq.id && window.VDC_SESSIONS && !aiAgent._hubReq._done){ aiAgent._hubReq._done = true; try { VDC_SESSIONS.resolve(aiAgent._hubReq.id); } catch(e){} if (typeof showToast === 'function') showToast('Approved \u2014 ' + (aiAgent._hubReq.skill || 'Restore data') + ' on ' + (aiAgent._hubReq.wlName || 'the workload')); }   // the Agent Hub request this walk-through came from is answered by the same approval
+  if (aiAgent._hubReq && aiAgent._hubReq.id && window.VDC_SESSIONS && !aiAgent._hubReq._done){ aiAgent._hubReq._done = true; _carryDecide(aiAgent._hubReq, true); if (typeof showToast === 'function') showToast('Approved \u2014 ' + (aiAgent._hubReq.skill || 'Restore data') + ' on ' + (aiAgent._hubReq.wlName || 'the workload')); }   // the Agent Hub request this walk-through came from is answered by the same approval
   aiAgent._released = true; if (typeof aiGlow === 'function') aiGlow(false);   // approved: the walk-through pill has nothing left to say
   if(aiAgent.restoreNarrated) return; aiAgent.restoreNarrated = true;
   // consumable marker for the job-bridge publisher: this dispatch is the
