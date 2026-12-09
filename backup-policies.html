@@ -8340,11 +8340,25 @@ function hpHover(btn, on) {
   if (_hpSuppress || (_hpPinned && _hpTrig !== btn)) return;
   clearTimeout(_hpOpenT); clearTimeout(_hpCloseT);
   if (on) _hpOpenT = setTimeout(function(){ hpShow(btn); }, _hpTrig === btn ? 0 : 120);
-  else if (!_hpPinned) _hpCloseT = setTimeout(hpClosePop, 160);
+  else if (!_hpPinned) hpScheduleClose();
 }
-function hpBlur() { if (!_hpPinned) { clearTimeout(_hpOpenT); _hpCloseT = setTimeout(hpClosePop, 160); } }
+function hpBlur() { if (!_hpPinned) { clearTimeout(_hpOpenT); hpScheduleClose(); } }
 function hpPopEnter() { clearTimeout(_hpCloseT); }
-function hpPopLeave() { if (!_hpPinned) _hpCloseT = setTimeout(hpClosePop, 160); }
+function hpPopLeave() { if (!_hpPinned) hpScheduleClose(); }
+// Closing is decided by where the pointer IS when the timer fires, not by the enter/leave events alone. Chrome fires a spurious mouseleave on the overlay when the
+// pointer moves from its hover-bridge (a pseudo-element) onto its content, with no enter after it, so the overlay used to close under a pointer that was inside it.
+var _hpPtr = { x: -1, y: -1 };
+document.addEventListener('mousemove', function(e){ _hpPtr.x = e.clientX; _hpPtr.y = e.clientY; }, { passive: true, capture: true });
+function _hpIn(r, x, y) { return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; }
+function hpPointerInside() {
+  var pop = document.getElementById('hpPop'); if (!_hpTrig || !pop || !pop.classList.contains('show')) return false;
+  var c = _hpTrig.getBoundingClientRect(), o = pop.getBoundingClientRect(), x = _hpPtr.x, y = _hpPtr.y;
+  if (_hpIn(c, x, y) || _hpIn(o, x, y)) return true;
+  var gap = { left: Math.max(c.left, o.left), right: Math.min(c.right, o.right), top: Math.min(c.bottom, o.bottom), bottom: Math.max(c.top, o.top) };   // the corridor between chip and card
+  if (o.top >= c.bottom) { gap.top = c.bottom; gap.bottom = o.top; } else { gap.top = o.bottom; gap.bottom = c.top; }
+  return gap.left <= gap.right && _hpIn(gap, x, y);
+}
+function hpScheduleClose() { clearTimeout(_hpCloseT); _hpCloseT = setTimeout(function(){ if (!_hpPinned && !hpPointerInside()) hpClosePop(); }, 160); }
 function hpPopGo(ev) { ev.stopPropagation(); var t = _hpTrig, pid = t && t.getAttribute('data-hp'); hpClosePop(); if (pid) hpOpenDrawer(pid); }   // the overlay's link does what a click on the chip does
 function hpClick(ev, btn) {
   ev.stopPropagation(); clearTimeout(_hpOpenT); clearTimeout(_hpCloseT);
