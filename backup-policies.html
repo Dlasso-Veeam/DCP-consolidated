@@ -1353,15 +1353,28 @@ button.plv-chip.hp-trigger { border: 0; font-family: inherit; cursor: pointer; }
 .hp-aff { display: inline-flex; align-items: center; flex: none; }
 .hp-aff svg { width: 16px; height: 16px; display: block; }
 .hp-aff-pre { margin-right: 4px; margin-left: -4px; }
-/* The overlay's way in: the same Vision Link as "About statuses". Mouse-only (out of the tab order) because the overlay is transient and the chip already opens the drawer on Enter. */
-.hp-link.hp-pop-hint { margin-left: -4px; }   /* pulls the link's 4px padding back so its text lines up with the overlay text */
+/* The overlay's way in: Vision Button Small, in the Dialog's Main Actions group (right-aligned, 8px between; secondary then primary). Mouse-only (out of the tab order) because the overlay is transient and the chip already opens the drawer on Enter. */
 
 
-.hp-pop { position: fixed; z-index: 9000; width: 320px; max-width: calc(100vw - 16px); display: none; flex-direction: column; gap: 12px; padding: 16px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 4px 14px rgba(31,34,41,0.22); }
+.hp-pop { position: fixed; z-index: 9000; width: 380px; max-width: calc(100vw - 16px); display: none; flex-direction: column; gap: 12px; padding: 16px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 4px 14px rgba(31,34,41,0.22); }
 .hp-pop.show { display: flex; }
-.hp-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 9px; }          /* hover bridge across the 8px gap */
-.hp-pop.hp-above::before { top: auto; bottom: -9px; }
+.hp-pop::before { content: ''; position: absolute; left: 0; right: 0; top: -5px; height: 5px; }          /* hover bridge across the 4px gap */
+.hp-pop.hp-above::before { top: auto; bottom: -5px; }
 .hp-pop-verdict { font-size: 16px; line-height: 22px; font-weight: 500; color: var(--black-100); }
+.hp-pop-effect { font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-70); margin-top: -8px; }   /* 4px under the headline (12px gap - 8px) */
+.hp-pop-foot-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+/* Button, Small (DCP file fcV4iUjRZz7k8dIYm7ScG0, node 25533:539229, 120x28): the label carries 12px of padding each side inside a 4px frame, so text starts 16px from the
+   edge; a trailing glyph follows the label's own 12px, then 4px to the edge. The 1px border counts toward the 4px, hence 15px / 3px on the secondary. */
+.hp-pop .plv-btn { height: 28px; padding: 0 15px; gap: 12px; }
+.hp-pop .plv-btn-primary { padding: 0 16px; }   /* no border to count */
+.hp-pop .plv-btn:has(> svg:last-child) { padding-right: 3px; }
+/* "+n more causes": Vision Chip Type=Grey, Mode=Light, Size=Default (Figma 195:2816): 28px, 2px radius, 3px 4px + 4px label padding, Medium 16/22.
+   Fill and text follow the policy's own Health chip (same tokens as .plv-chip-health-*). Negative margins keep the 28px chip from growing the headline row. */
+.hp-more { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; height: 28px; min-width: 28px; padding: 3px 4px; margin: -3px 0 -3px 8px; vertical-align: middle; border-radius: 2px; background: var(--black-5); color: var(--grey-100); font-size: 16px; font-weight: 500; line-height: 22px; white-space: nowrap; cursor: default; }
+.hp-more > span { display: inline-flex; align-items: center; justify-content: center; min-width: 16px; padding: 0 4px; }
+.hp-more-failing   { background: var(--red-10);       color: var(--red); }
+.hp-more-attention { background: var(--gold-soft);    color: var(--gold-40); }
+.hp-more-healthy   { background: var(--val-green-bg); color: var(--val-green); }
 .hp-summary .prio-dtable-v.has-flag { display: flex; align-items: flex-start; gap: 8px; }   /* text stays neutral; only the glyph carries severity, the same glyphs the cause cards use */
 .hp-kv-flag { display: inline-flex; flex: none; margin-top: 1px; }
 .hp-kv-flag svg { width: 20px; height: 20px; }
@@ -8131,6 +8144,10 @@ var HP_REMOVED = {};   // policy id → { name: true } the user removed from sco
 
 function _hpHash(id) { var h = 0; id = String(id); for (var i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0; return h; }
 function _hpIcon(name) { return _dsStoreIconSvg(name, 20) || ''; }
+// "Opens elsewhere" glyph on Small secondary buttons. The icon store's open-in-new-outlined is a different drawing (a closed rounded square with the arrow inside,
+// full-bleed, heavier) than the one in the Button spec (DCP file fcV4iUjRZz7k8dIYm7ScG0, node 25533:539229, Post Icon: box open at the top right, 2.5px inset).
+// Drawn from that node's path, fill currentColor so it follows the label.
+function _hpOpenNewIcon() { return '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4.16667 17.5C3.70833 17.5 3.31597 17.3368 2.98958 17.0104C2.66319 16.684 2.5 16.2917 2.5 15.8333V4.16667C2.5 3.70833 2.66319 3.31597 2.98958 2.98958C3.31597 2.66319 3.70833 2.5 4.16667 2.5H9.16667C9.40278 2.5 9.60069 2.57986 9.76042 2.73958C9.92014 2.89931 10 3.09722 10 3.33333C10 3.56944 9.92014 3.76736 9.76042 3.92708C9.60069 4.08681 9.40278 4.16667 9.16667 4.16667H4.16667V15.8333H15.8333V10.8333C15.8333 10.5972 15.9132 10.3993 16.0729 10.2396C16.2326 10.0799 16.4306 10 16.6667 10C16.9028 10 17.1007 10.0799 17.2604 10.2396C17.4201 10.3993 17.5 10.5972 17.5 10.8333V15.8333C17.5 16.2917 17.3368 16.684 17.0104 17.0104C16.684 17.3368 16.2917 17.5 15.8333 17.5H4.16667ZM15.8333 5.33333L8.66667 12.5C8.51389 12.6528 8.31944 12.7292 8.08333 12.7292C7.84722 12.7292 7.65278 12.6528 7.5 12.5C7.34722 12.3472 7.27083 12.1528 7.27083 11.9167C7.27083 11.6806 7.34722 11.4861 7.5 11.3333L14.6667 4.16667H12.5C12.2639 4.16667 12.066 4.08681 11.9062 3.92708C11.7465 3.76736 11.6667 3.56944 11.6667 3.33333C11.6667 3.09722 11.7465 2.89931 11.9062 2.73958C12.066 2.57986 12.2639 2.5 12.5 2.5H16.6667C16.9028 2.5 17.1007 2.57986 17.2604 2.73958C17.4201 2.89931 17.5 3.09722 17.5 3.33333V7.5C17.5 7.73611 17.4201 7.93403 17.2604 8.09375C17.1007 8.25347 16.9028 8.33333 16.6667 8.33333C16.4306 8.33333 16.2326 8.25347 16.0729 8.09375C15.9132 7.93403 15.8333 7.73611 15.8333 7.5V5.33333Z" fill="currentColor"/></svg>'; }
 function _hpCap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 function _hpCount(n, nn) { return n.toLocaleString('en-US') + ' ' + (n === 1 ? nn.sg : nn.pl); }
 function hpAgo(h) { if (h < 1) return 'under an hour ago'; if (h < 48) return h + (h === 1 ? ' hour ago' : ' hours ago'); return Math.round(h / 24) + ' days ago'; }
@@ -8159,23 +8176,23 @@ function hpConcern(m, s) {
   if (s.k === 'access') {
     c = { sev: 'critical', line: 'Lost access to ' + s.tenant, title: 'Lost access to <strong>' + escapeHtmlBP(s.tenant) + '</strong>',
           body: 'Backups are blocked until the integration is re-authenticated, and resume at the next scheduled run once access is restored. Existing restore points are kept.',
-          actions: ['reconnect'], run: 'Not run', hrs: 50 + _hpHash(p.id) % 20 };
+          fx: 'Backups are blocked until the integration is re-authenticated. Existing restore points are kept.', actions: ['reconnect'], run: 'Not run', hrs: 50 + _hpHash(p.id) % 20 };
   } else if (s.k === 'sla') {
     c = { sev: 'critical', line: 'Breaching SLA: last good backup ' + hpAgo(s.hrs), ov: 'Last good backup was ' + hpAgo(s.hrs) + '. ' + _hpCap(p.tier) + ' allows ' + m.rpo + ' hours.', title: 'Breaching the <strong>' + _hpCap(p.tier) + '</strong> SLA',
           body: 'The ' + _hpCap(p.tier) + ' SLA expects a backup at least every ' + m.rpo + ' hours. The last good backup was ' + hpAgo(s.hrs) + '.',
-          actions: ['sessions'], run: 'Failed', hrs: s.hrs };
+          fx: 'The ' + _hpCap(p.tier) + ' SLA expects a backup at least every ' + m.rpo + ' hours.', actions: ['sessions'], run: 'Failed', hrs: s.hrs };
   } else if (s.k === 'partial') {
     var k = Math.min(s.failed, n);
     c = { sev: 'warning', line: k + ' of ' + _hpCount(n, nn) + ' had errors in the latest run', title: '<strong>' + k + ' of ' + _hpCount(n, nn) + '</strong> had errors in the latest run',
           body: k + ' of ' + _hpCount(n, nn) + ' did not back up completely. Their last good restore points are still available.',
-          actions: ['sessions'], run: 'Completed with errors' };
+          fx: 'Their last good restore points are still available.', actions: ['sessions'], run: 'Completed with errors' };
   } else if (s.k === 'named') {
     var left = hpNamedLeft(p), kk = left.length;
     if (!kk) return null;
     var del = left.filter(function(o){ return o.state === 'Deleted'; }).length;
     c = { sev: 'warning', line: _hpCount(kk, nn) + ' named in this policy ' + (kk === 1 ? 'is' : 'are') + ' no longer at the source', title: '<strong>' + _hpCount(kk, nn) + '</strong> named in this policy ' + (kk === 1 ? 'is' : 'are') + ' no longer at the source',
           body: 'Deleted ones are skipped. Ones with no access are still attempted and fail until access returns.',
-          actions: ['review'], reviewCount: kk };
+          fx: 'Deleted ones are skipped. Ones with no access still fail until access returns.', actions: ['review'], reviewCount: kk };
   } else if (s.k === 'shrunk') {
     // A policy can bind several categories (repositories, org settings, audit logs on GitHub). s.cats lists the ones that shrank, each with what it matched
     // then and now. The moved/gone split is invented, to answer "gone, or just bound elsewhere?".
@@ -8191,7 +8208,7 @@ function hpConcern(m, s) {
           // each reason row carries its own way out; no card-level button. A category with a zero count for a reason gets no row for it.
           groups: cats.map(function(ct){ return { head: _hpCap(ct.noun.pl), from: ct.from, now: ct.now, noun: ct.noun,
                     rows: [ ['Now bound to another policy', ct.moved], ['No longer discovered', ct.gone] ].filter(function(r){ return r[1] > 0; }) }; }),
-          grouped: !one, actions: [] };
+          grouped: !one, fx: 'Backups still ran, so nothing looked wrong.', actions: [] };
   } else { return null; }
   c.k = s.k;
   c.icon = c.sev === 'critical' ? 'status-error-outlined' : 'alert-warning-outlined';
@@ -8265,20 +8282,43 @@ function hpNonLive(m) {
   return { text: 'Nothing is backed up until you turn it on.', acts: [] };
 }
 function hpPopHtml(m) { return hpPopInner(m); }
-function hpPopInner(m) {
-  // the same Vision Link as "About statuses"; mouse-only (out of the tab order) because the overlay is transient and the chip already opens the drawer on Enter
-  var hint = '<button type="button" class="hp-link hp-pop-hint" tabindex="-1" onclick="hpPopGo(event)">View details</button>';
-  // Effect, then evidence: the headline says what the status means for the user, the line(s) under it give the specific cause. They are
-  // different facts, so neither repeats the other, and the chip's own glyph is not repeated either.
-  if (m.key === 'noeffect') return '<div class="hp-pop-verdict">' + escapeHtmlBP(hpVerdict(m)) + '</div><div class="hp-pop-text">' + escapeHtmlBP(hpNonLive(m).text) + '</div>' + hint;
-  if (m.key !== 'healthy' && m.key !== 'attention' && m.key !== 'failing') return '<div class="hp-pop-text">' + escapeHtmlBP(hpNonLive(m).text) + '</div>' + hint;   // the sentence IS the effect; the reason would just be the chip again
-  var h = '<div class="hp-pop-verdict">' + escapeHtmlBP(hpVerdict(m)) + '</div>';
-  if (m.concerns.length) h += '<ul class="hp-concerns">' + m.concerns.slice(0, 3).map(function(c){ return '<li class="hp-concern">' + escapeHtmlBP(c.ov || c.line) + '</li>'; }).join('') + '</ul>';
-  return h + hint;
+// "Next step" (chosen 2026-12-08 from policy-health-overlay-options-proto): the first cause is the headline, one line says what it means, and the footer carries
+// that cause's own action (secondary) next to View details (primary). More than one cause: a "+n" chip beside the headline; the drawer lists them all.
+function hpPlain(html) { return String(html).replace(/<[^>]+>/g, ''); }
+function hpMoreChip(m) {
+  var n = m.concerns.length - 1; if (n < 1) return '';
+  return '<span class="hp-more hp-more-' + m.key + '" data-plv-tip="' + n + (n === 1 ? ' more cause' : ' more causes') + '. View details to see all of them."><span>+' + n + '</span></span>';
 }
+// The overlay's status buttons are the drawer's actions at Small size. Mouse-only like View details. 'review' opens the drawer straight onto the review view.
+function hpPopActHtml(a, m) {
+  var p = m.p, T = ' tabindex="-1"';
+  switch (a) {
+    case 'sessions':  return '<button type="button" class="plv-btn plv-btn-secondary"' + T + ' data-plv-tip="Not in this prototype. In the product this opens Activity, filtered to this policy’s recent sessions.">View sessions ' + _hpOpenNewIcon() + '</button>';
+    case 'reconnect': return '<button type="button" class="plv-btn plv-btn-secondary"' + T + ' data-plv-tip="Not in this prototype. In the product this opens the connection so you can re-authenticate it.">Reconnect integration</button>';
+    case 'review':    { var c = m.concerns.filter(function(x){ return x.k === 'named'; })[0]; return '<button type="button" class="plv-btn plv-btn-secondary"' + T + ' onclick="hpPopReview(event)">Review ' + _hpCount(c.reviewCount, m.nn) + '</button>'; }
+    case 'priority':  return '<button type="button" class="plv-btn plv-btn-secondary"' + T + ' onclick="hpOpenPriority(\'' + p.id + '\')">Review priority</button>';
+  }
+  return '';
+}
+function hpPopInner(m) {
+  var view = '<button type="button" class="plv-btn plv-btn-primary" tabindex="-1" onclick="hpPopGo(event)">View details</button>';
+  function foot(act) { return '<div class="hp-pop-foot-actions">' + (act || '') + view + '</div>'; }
+  function head(t, chip) { return '<div class="hp-pop-verdict">' + escapeHtmlBP(t) + (chip || '') + '</div>'; }
+  function effect(t) { return '<div class="hp-pop-effect">' + escapeHtmlBP(t) + '</div>'; }
+  if (m.key === 'noeffect') {
+    if (m.empty) return head('Not protecting anything.') + effect(hpNonLive(m).text) + foot();
+    var names = m.over.slice(0, 2).join(' and ') + (m.over.length > 2 ? ' and ' + (m.over.length - 2) + ' more' : '');
+    return head('Claimed by higher-ranked policies') + effect((names ? names + ' protect' : 'Higher-ranked policies protect') + ' every ' + m.nn.sg + ' this policy matches.') + foot(hpPopActHtml('priority', m));
+  }
+  if (m.key !== 'healthy' && m.key !== 'attention' && m.key !== 'failing') return '<div class="hp-pop-text">' + escapeHtmlBP(hpNonLive(m).text) + '</div>' + foot();   // the sentence IS the effect; the reason would just be the chip again
+  if (!m.concerns.length) return head(hpVerdict(m).replace(/\.$/, '')) + effect('Last good backup ' + hpAgo(m.lastHrs) + '.') + foot();
+  var c = m.concerns[0];
+  return head(hpPlain(c.title), hpMoreChip(m)) + effect(c.fx) + foot(c.actions && c.actions.length ? hpPopActHtml(c.actions[0], m) : '');
+}
+function hpPopReview(ev) { ev.stopPropagation(); var t = _hpTrig, pid = t && t.getAttribute('data-hp'); hpClosePop(); if (pid) { hpOpenDrawer(pid); hpShowReview(); } }
 function hpPlace(trig) {
   var pop = document.getElementById('hpPop'), r = trig.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
-  var left = Math.min(Math.max(8, r.left), vw - pw - 8), below = r.bottom + 8, above = r.top - ph - 8;
+  var left = Math.min(Math.max(8, r.left), vw - pw - 8), below = r.bottom + 4, above = r.top - ph - 4;
   var useBelow = below + ph + 8 <= vh || above < 8;
   pop.classList.toggle('hp-above', !useBelow);
   pop.style.left = left + 'px'; pop.style.top = Math.max(8, useBelow ? below : above) + 'px';
@@ -8351,7 +8391,7 @@ function hpActionHtml(a, m) {
   switch (a) {
     // Placeholders for destinations this prototype doesn't have: enabled look, no handler, and the tooltip says what the click would do (user 2026-12-08). The product
     // opens Activity already filtered to this policy's sessions; the prototype's Activity page has no such filter, so a link there would only mislead.
-    case 'sessions':  return '<button type="button" class="plv-btn plv-btn-secondary" data-plv-tip="Not in this prototype. In the product this opens Activity, filtered to this policy\u2019s recent sessions.">View sessions ' + _hpIcon('open-in-new-outlined') + '</button>';
+    case 'sessions':  return '<button type="button" class="plv-btn plv-btn-secondary" data-plv-tip="Not in this prototype. In the product this opens Activity, filtered to this policy\u2019s recent sessions.">View sessions ' + _hpOpenNewIcon() + '</button>';
     case 'reconnect': return '<button type="button" class="plv-btn plv-btn-secondary" data-plv-tip="Not in this prototype. In the product this opens the connection so you can re-authenticate it.">Reconnect integration</button>';   // enabled look, no handler, tooltip says why (user 2026-12-08)
     case 'review': { var c = m.concerns.filter(function(x){ return x.k === 'named'; })[0]; return '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpShowReview()">Review ' + _hpCount(c.reviewCount, m.nn) + '</button>'; }
     case 'scope':     return canEdit ? '<button type="button" class="plv-btn plv-btn-secondary" onclick="hpEditScope()">Review scope</button>' : '<button type="button" class="plv-btn plv-btn-secondary" ' + tip + '>Review scope</button>';
@@ -8393,7 +8433,7 @@ function hpSplitHtml(groups, grouped) {
     return head + g.rows.map(function(r){
       var n = r[1].toLocaleString('en-US');
       return '<div class="prio-dtable-row' + (grouped ? ' is-sub' : '') + '"><div class="prio-dtable-k">' + escapeHtmlBP(r[0]) + '</div><div class="prio-dtable-v">' + n + '</div>'
-        + '<button type="button" class="hp-link hp-row-act" data-plv-tip="Not in this prototype. In the product this opens Inventory for ' + escapeHtmlBP(g.head.toLowerCase()) + ', filtered to the ' + n + ' ' + escapeHtmlBP(g.noun.pl) + ' ' + escapeHtmlBP(r[0].toLowerCase()) + '." aria-label="Show the ' + n + ' ' + escapeHtmlBP(g.noun.pl) + ' that are ' + escapeHtmlBP(r[0].toLowerCase()) + ' in Inventory">Inventory ' + _hpIcon('open-in-new-outlined') + '</button></div>';
+        + '<button type="button" class="hp-link hp-row-act" data-plv-tip="Not in this prototype. In the product this opens Inventory for ' + escapeHtmlBP(g.head.toLowerCase()) + ', filtered to the ' + n + ' ' + escapeHtmlBP(g.noun.pl) + ' ' + escapeHtmlBP(r[0].toLowerCase()) + '." aria-label="Show the ' + n + ' ' + escapeHtmlBP(g.noun.pl) + ' that are ' + escapeHtmlBP(r[0].toLowerCase()) + ' in Inventory">Inventory ' + _hpOpenNewIcon() + '</button></div>';
     }).join('');
   }).join('') + '</div>';
 }
