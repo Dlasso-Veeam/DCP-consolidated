@@ -7282,7 +7282,7 @@ body.pol-drawer-open { overflow: hidden; }
 .rd-rpsel-listcol { flex: 0 0 250px; position: relative; overflow: hidden; background: var(--white); }   /* its height comes from the calendar beside it: the list is positioned inside, so the overlay is only as tall as the calendar */
 .rd-rpsel-colin { position: absolute; inset: 12px; display: flex; flex-direction: column; min-height: 0; }
 .rd-rpsel-colin .rd-rpsel-hdr { flex: 0 0 auto; padding: 0 0 8px; }
-.rd-rpsel-row.rd-rpsel-latest { height: auto; min-height: 44px; padding: 6px 10px; }   /* two lines: Latest backup / its date and time */
+.rd-rpsel-row.rd-rpsel-latest { min-height: 64px; padding: 8px 12px; }   /* two lines: Latest backup / its date and time (Figma: 64px item) */
 .rd-rpsel-colin .rd-rpsel-list { flex: 1 1 0; min-height: 0; max-height: none; position: relative; }
 .rw-rp-menu-cal .cal-grid { row-gap: 10px; min-height: 254px; align-content: start; }   /* air between the date rows; always six rows tall so the overlay doesn't change height from month to month */
 @keyframes rdRpselPulse { 0% { background: var(--green-s20, #c6eddd); } 100% { background: var(--em-green-tint); } }
@@ -7302,7 +7302,7 @@ body.pol-drawer-open { overflow: hidden; }
    opaque background is load-bearing: every already-passed header clamps to
    the same top:0 spot, and relies on painting over (not replacing) the
    ones behind it. */
-.rd-rpsel-daygroup { position: sticky; top: 0; z-index: 1; background: var(--white); font-size: 12px; font-weight: 500; color: var(--black-60); padding: 6px 0 6px 8px; margin: 0 0 4px; border-radius: 4px; }
+.rd-rpsel-daygroup { position: sticky; top: 0; z-index: 1; background: var(--black-3); font-size: 14px; line-height: 16px; font-weight: 450; color: var(--black-60); padding: 4px 8px; margin: 0; border-radius: 0; }   /* DS Subsection Title */
 /* RP rows use the DS List Item selection grammar (tint fill + inset accent
    bar, Figma 9286-65490 — same recipe as .tnwl-item's .is-active) instead
    of the older bordered/filled .cal-time-chip button — the validated
@@ -7310,15 +7310,21 @@ body.pol-drawer-open { overflow: hidden; }
    grammar (.rp-row/.selected there) and production should match what was
    actually validated, not the single-day calendar picker's chip styling
    .cal-time-chip is shared with (corrected 2026-09-18). */
-.rd-rpsel-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 32px; padding: 0 10px; margin-bottom: 6px; border: 1px solid var(--border); background: var(--white); border-radius: 4px; font-family: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; text-align: left; }
-.rd-rpsel-row:hover { border-color: var(--em-green); color: var(--em-green); background: var(--em-green-tint); }
-.rd-rpsel-row.current { border-color: var(--em-green); background: var(--em-green); color: var(--white); font-weight: 500; }
-.rd-rpsel-row-type { font-size: 14px; color: var(--black-60); }
-.rd-rpsel-row.current .rd-rpsel-row-type { color: rgba(255,255,255,0.85); }
-.rd-rpsel-row.is-disabled, .rd-rpsel-row.is-disabled:hover { background: var(--black-3); color: var(--black-60); border-color: var(--border-light); cursor: not-allowed; opacity: 0.55; font-weight: 450; }
-.rd-rpsel-row.is-disabled .rd-rpsel-row-type { color: var(--black-30); }
-.rd-rpsel-row-sub { display: block; font-size: 12px; font-weight: 450; color: var(--black-60); margin-top: 1px; }
-.rd-rpsel-row.current .rd-rpsel-row-sub { color: rgba(255,255,255,0.85); }
+/* LIST ITEM (Veeam Vision List Item, Small: py4 px12 gap8; Figma DCP 19408-135360). Default white · hover Green/S5 · selected Green/S5 +
+   inset 2px Green/S80 + Medium green text · disabled Black/S50. Time left, backup type right, both Body/B2 16/22. */
+.rd-rpsel-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 32px; padding: 4px 12px; margin: 0; border: 0; border-radius: 0; background: var(--white); font-family: inherit; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-100); cursor: pointer; text-align: left; }
+.rd-rpsel-row:hover { background: var(--em-green-tint); }
+.rd-rpsel-row:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+.rd-rpsel-row.current, .rd-rpsel-row.current:hover { background: var(--em-green-tint); box-shadow: inset 2px 0 0 var(--em-green); color: var(--em-green); font-weight: 500; }
+.rd-rpsel-row.current:focus-visible { box-shadow: inset 2px 0 0 var(--em-green), var(--vv-focus-ring); }
+.rd-rpsel-row-type { font-size: 16px; font-weight: 450; color: var(--black-100); }
+.rd-rpsel-row.current .rd-rpsel-row-type { color: var(--em-green); }
+.rd-rpsel-row.is-disabled, .rd-rpsel-row.is-disabled:hover { background: var(--white); box-shadow: none; color: #8f9094; cursor: not-allowed; font-weight: 450; }
+.rd-rpsel-row.is-disabled .rd-rpsel-row-type, .rd-rpsel-row.is-disabled .rd-rpsel-row-sub, .rd-rpsel-row.is-disabled .rd-rpsel-row-title { color: #8f9094; }
+.rd-rpsel-row-main { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.rd-rpsel-row-title { font-size: 16px; line-height: 22px; font-weight: 500; }
+.rd-rpsel-row-sub { display: block; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-60); }
+.rd-rpsel-row.current .rd-rpsel-row-sub { color: var(--em-green); }
 /* ── Calendar+time-strip variant of the side picker ────────────────
    Replaces the flat dropdown list. Layout:
      [ Production (now) quick-pick ]
@@ -7569,9 +7575,13 @@ body.drawer-open { overflow: hidden; }
 .cal-day.range-start:hover, .cal-day.range-end:hover { background: var(--blue); color: var(--white); font-weight: 500; }
 .cal-day.range-start.has-match::after, .cal-day.range-end.has-match::after { background: var(--white); }
 /* Quick-ranges presets rail (right pane of the range picker). */
-.cal-preset-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--white); font-family: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; text-align: left; }
-.cal-preset-btn:hover { border-color: var(--blue); background: var(--blue-light); color: var(--blue); }
-.cal-preset-btn.current { border-color: var(--blue); background: var(--blue); color: var(--white); font-weight: 500; }
+/* LIST ITEMS (Veeam Vision List Item, Small; same recipe as the restore point picker's rows): white · hover Green/S5 · selected Green/S5 +
+   inset 2px Green/S80 + Medium green text · disabled Black/S50. Presets and restore-point times are options in a listbox, not buttons. */
+.cal-preset-btn, .cal-time-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; box-sizing: border-box; width: 100%; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 0; background: var(--white); font-family: inherit; font-size: 16px; line-height: 22px; font-weight: 450; color: var(--black-100); cursor: pointer; text-align: left; }
+.cal-preset-btn:hover, .cal-time-chip:hover { background: var(--em-green-tint); }
+.cal-preset-btn:focus-visible, .cal-time-chip:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+.cal-preset-btn.current, .cal-preset-btn.current:hover, .cal-time-chip.current, .cal-time-chip.current:hover { background: var(--em-green-tint); box-shadow: inset 2px 0 0 var(--em-green); color: var(--em-green); font-weight: 500; }
+.cal-preset-btn.current:focus-visible, .cal-time-chip.current:focus-visible { box-shadow: inset 2px 0 0 var(--em-green), var(--vv-focus-ring); }
 .cal-preset-hint { font-size: 12px; color: var(--black-60); line-height: 1.4; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-light); }
 .cal-legend { display: flex; gap: 14px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-light); font-size: 14px; color: var(--black-60); flex-wrap: wrap; }
 .cal-legend-item { display: inline-flex; align-items: center; gap: 6px; }
@@ -7579,20 +7589,17 @@ body.drawer-open { overflow: hidden; }
    clicked. Each chip represents a specific RP at that day. Click
    commits the inventory's as-of selection to that RP. Same visual
    grammar as the preview drawer's rw-rp-time-chip pattern. */
-.cal-times { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; overflow-x: hidden; }
+.cal-times { display: flex; flex-direction: column; gap: 0; max-height: 320px; overflow-y: auto; overflow-x: hidden; }
 .cal-times-label { font-size: 12px; font-weight: 700; color: var(--black-60); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 4px; }
 /* Range-picker variant (user 2026-07-08): sentence case, no tracking — the
    label reads as a prompt the presets complete ("Show backups from → Last
    7 days"), not a section heading. */
 .cal-times-label.is-sentence { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 14px; color: var(--black-80); }
-.cal-time-chip { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 32px; padding: 0 10px; border: 1px solid var(--border); background: var(--white); border-radius: 4px; font-family: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; text-align: left; }
-.cal-time-chip:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
-.cal-time-chip.current { border-color: var(--blue); background: var(--blue); color: var(--white); font-weight: 500; }
-.cal-time-chip-type { font-size: 14px; color: var(--black-60); }
-.cal-time-chip.current .cal-time-chip-type { color: rgba(255,255,255,0.85); }
+.cal-time-chip-type { font-size: 16px; font-weight: 450; color: var(--black-100); }
+.cal-time-chip.current .cal-time-chip-type { color: var(--em-green); }
 /* RP already chosen on the other compare axis — can't pick it on both sides. */
-.cal-time-chip.is-disabled, .cal-time-chip.is-disabled:hover { background: var(--black-3); color: var(--black-60); border-color: var(--border-light); cursor: not-allowed; opacity: 0.55; font-weight: 450; }
-.cal-time-chip.is-disabled .cal-time-chip-type { color: var(--black-30); }
+.cal-time-chip.is-disabled, .cal-time-chip.is-disabled:hover { background: var(--white); box-shadow: none; color: #8f9094; cursor: not-allowed; font-weight: 450; }
+.cal-time-chip.is-disabled .cal-time-chip-type { color: #8f9094; }
 .cal-times-empty { font-size: 14px; color: var(--black-60); padding: 8px 4px; text-align: center; }
 .cal-legend-swatch { display: inline-block; flex-shrink: 0; }
 .cal-legend-swatch.is-rp { width: 10px; height: 10px; border-radius: 2px; background: var(--blue-light); border: 1px solid var(--blue-30); }
@@ -58126,12 +58133,14 @@ function rdBuildSidePicker(side, sel, resource, allRps, isOpen, baseFields) {
     var latestCurrent  = (_rdNormSel(resource && resource.id, sel) === _latestId);
     var latestDisabled = (otherSel === _latestId);
     var latestSub = (typeof _v1FormatRpId === 'function') ? (_v1FormatRpId(_latestId) || '') : '';
-    latestChip = '<button class="rd-rpsel-row rd-rpsel-latest' + (latestCurrent ? ' current' : '') + (latestDisabled ? ' is-disabled' : '') + '"' +
+    // A restore point in the list is a LIST ITEM, not a button (user 2026-12-10, Figma DCP 19408-135360 / DS List Item):
+    // role=option inside the role=listbox below, selection = aria-selected, Enter/Space activate it.
+    latestChip = '<div role="option" class="rd-rpsel-row rd-rpsel-latest' + (latestCurrent ? ' current' : '') + (latestDisabled ? ' is-disabled' : '') + '" aria-selected="' + !!latestCurrent + '"' +
       (latestDisabled
-        ? ' type="button" disabled aria-disabled="true" title="The latest backup is already selected on the other side — choose a different point to compare"'
-        : ' onclick="rdSelectSide(\'' + side + '\', \'' + _latestId + '\')"') + '>' +
-      '<span>Latest backup<span class="rd-rpsel-row-sub">' + latestSub + '</span></span>' +
-    '</button>';
+        ? ' aria-disabled="true" title="The latest backup is already selected on the other side — choose a different point to compare"'
+        : ' tabindex="0" onclick="rdSelectSide(\'' + side + '\', \'' + _latestId + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"') + '>' +
+      '<span class="rd-rpsel-row-main"><span class="rd-rpsel-row-title">Latest backup</span><span class="rd-rpsel-row-sub">' + latestSub + '</span></span>' +
+    '</div>';
   }
   // The FULL history, grouped by day (user 2026-09-18 — ported from the
   // validated restore-point-dropdown-jump.html Variant 3). allRps already
@@ -58169,7 +58178,7 @@ function rdBuildSidePicker(side, sel, resource, allRps, isOpen, baseFields) {
     var dayKey = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
     var _anchored = (dayKey === pickerDay);   // the day picked on the calendar — its group is marked in the list
     if (dayKey !== _lastDayKey) {
-      listHtml += '<div class="rd-rpsel-daygroup' + (_anchored ? ' is-anchored' : '') + '" data-daykey="' + dayKey + '">' + _rdDayGroupLabel(d) + '</div>';
+      listHtml += '<div role="presentation" class="rd-rpsel-daygroup' + (_anchored ? ' is-anchored' : '') + '" data-daykey="' + dayKey + '">' + _rdDayGroupLabel(d) + '</div>';
       _lastDayKey = dayKey;
     }
     // The latest backup is the first row of the newest day, in the list like every other point (a calendar click on that day
@@ -58182,13 +58191,13 @@ function rdBuildSidePicker(side, sel, resource, allRps, isOpen, baseFields) {
     // Disable the restore point already selected on the other side — the
     // two columns must compare different points in time.
     var rpDisabled = (rp.id === otherSel);
-    listHtml += '<button class="rd-rpsel-row' + (isCurrent ? ' current' : '') + (isMatch ? ' is-match' : '') + (rpDisabled ? ' is-disabled' : '') + '"' +
+    listHtml += '<div role="option" class="rd-rpsel-row' + (isCurrent ? ' current' : '') + (isMatch ? ' is-match' : '') + (rpDisabled ? ' is-disabled' : '') + '" aria-selected="' + !!isCurrent + '"' +
       (rpDisabled
-        ? ' type="button" disabled aria-disabled="true" title="Already selected on the other side — choose a different point to compare"'
-        : ' onclick="rdSelectSide(\'' + side + '\', \'' + rp.id + '\')"') + '>' +
+        ? ' aria-disabled="true" title="Already selected on the other side — choose a different point to compare"'
+        : ' tabindex="0" onclick="rdSelectSide(\'' + side + '\', \'' + rp.id + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}"') + '>' +
       '<span>' + t + '</span>' +
       '<span class="rd-rpsel-row-type">' + typeLbl + '</span>' +
-    '</button>';
+    '</div>';
   });
   if (!listHtml) listHtml = '<div class="cal-times-empty">No restore points yet.</div>';
   // The flyout's calendar is the SAME leftPane markup the picker always
@@ -58200,7 +58209,7 @@ function rdBuildSidePicker(side, sel, resource, allRps, isOpen, baseFields) {
       leftPane +
       '<div class="rd-rpsel-listcol"><div class="rd-rpsel-colin">' +
         '<div class="rd-rpsel-hdr"><span class="rd-rpsel-hdr-title">Restore points</span></div>' +
-        '<div class="rd-rpsel-list">' + listHtml + '</div>' +
+        '<div class="rd-rpsel-list" role="listbox" aria-label="Restore points">' + listHtml + '</div>' +
       '</div></div>' +
     '</div>';
   // Hero band — same DS Date Picker hero as the global picker: the selected date small, the selected point large.
@@ -66276,11 +66285,12 @@ function renderCal() {
     var _curPreset = _v1InvRange().preset;
     timesEl.innerHTML = RANGE_PRESETS.filter(function(p){ return p.id !== 'custom'; }).map(function(p){
       var active = (p.id === _curPreset);
-      return '<button class="cal-preset-btn' + (active ? ' current' : '') + '" type="button" onclick="setInvRange(\'' + p.id + '\');_closeCalPicker();">' +
+      return '<div role="option" tabindex="0" class="cal-preset-btn' + (active ? ' current' : '') + '" aria-selected="' + active + '" onclick="setInvRange(\'' + p.id + '\');_closeCalPicker();" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">' +
         '<span>' + p.label + '</span>' +
-        (active ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
-      '</button>';
+        (active ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' : '') +
+      '</div>';
     }).join('');
+    timesEl.setAttribute('role', 'listbox'); timesEl.setAttribute('aria-label', 'Show backups from');
     // (rail hint retired 2026-07-08 — the custom-range guidance is now the
     // calendar's hover tooltip, set on #calGrid above)
     var _latestBtn = document.getElementById('calLatest');
@@ -66367,27 +66377,28 @@ function renderCal() {
     // Cart-coverage gate ('ws'/'cart'): a point some cart items don't have is
     // shown but never offered — disabled with the reason.
     if (_cartCovTs && !_cartCovTs[rp.ts]) {
-      html2 += '<button class="cal-time-chip is-disabled" type="button" disabled aria-disabled="true" title="Not available — some items in your cart have no backup at this point">'
+      html2 += '<div role="option" class="cal-time-chip is-disabled" aria-selected="false" aria-disabled="true" title="Not available — some items in your cart have no backup at this point">'
         +   '<span>' + t + '</span>'
         +   '<span class="cal-time-chip-type">' + typeLbl + '</span>'
-        + '</button>';
+        + '</div>';
       return;
     }
     if (otherRpId && rp.id === otherRpId) {
-      html2 += '<button class="cal-time-chip is-disabled" type="button" disabled aria-disabled="true" title="Already selected as the other comparison point — choose a different restore point">'
+      html2 += '<div role="option" class="cal-time-chip is-disabled" aria-selected="false" aria-disabled="true" title="Already selected as the other comparison point — choose a different restore point">'
         +   '<span>' + t + '</span>'
         +   '<span class="cal-time-chip-type">' + typeLbl + '</span>'
-        + '</button>';
+        + '</div>';
       return;
     }
     var isCurrent = (rp.id === currentRpId);
     var safeId = String(rp.id).replace(/'/g, "\\'");
-    html2 += '<button class="cal-time-chip' + (isCurrent ? ' current' : '') + '" onclick="onCalRpSelect(event, \'' + safeId + '\')">'
+    html2 += '<div role="option" tabindex="0" class="cal-time-chip' + (isCurrent ? ' current' : '') + '" aria-selected="' + !!isCurrent + '" onclick="onCalRpSelect(event, \'' + safeId + '\')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'
       +   '<span>' + t + '</span>'
       +   '<span class="cal-time-chip-type">' + typeLbl + '</span>'
-      + '</button>';
+      + '</div>';
   });
   timesEl.innerHTML = html2;
+  timesEl.setAttribute('role', 'listbox'); timesEl.setAttribute('aria-label', 'Restore points');
 }
 function onCalSelect(e, dateStr) {
   // Support legacy single-arg calls (e.g., from the "Latest" button)
