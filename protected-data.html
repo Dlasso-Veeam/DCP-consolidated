@@ -3783,7 +3783,7 @@ body.ai-hx-transcript .ai-foot { display: none; }
    vars; re-pointing those vars inside the vis containers swaps in the solid status colours for every
    existing card (strip, legend markers, per-category rows) without touching any scenario data.
    green = healthy/protected · gold→orange = warning/stale · red = failed/critical · blue = info. */
-.aiac-strip, .aiac-legend, .aiac-vrows, .aiac-act-vis { --chart-soft-green: var(--em-green); --chart-soft-gold: var(--orange); --chart-soft-red: var(--red); --chart-soft-blue: var(--blue); }
+.aiac-strip, .aiac-legend, .aiac-vrows, .aiac-act-vis { --chart-soft-green: var(--em-green); --chart-soft-gold: var(--orange); --chart-soft-red: var(--red); --chart-soft-blue: var(--status-blue); }   /* the real blue: var(--blue) is the brand green now, which made a 'blue' segment a second green next to the green one */
 .aiac-strip { display: flex; gap: 2px; height: 8px; margin-top: 10px; }
 .aiac-strip span { height: 100%; border-radius: 2px; }
 .aiac-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 6px; font-size: 12px; color: var(--black-60); }
@@ -7843,38 +7843,12 @@ body.ai-open.ai-full #toast { right: 24px; }   /* full screen: nothing beside it
 .export-dlg-custom { display: flex; gap: 12px; margin: 4px 0 4px; }
 .export-dlg-custom label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--black-60); flex: 1; }
 .export-dlg-custom input { height: 36px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 4px; font-family: inherit; font-size: 14px; color: var(--black-100); }
-/* ── DS Date Time Picker (Figma component set f1dfcb41…, Absolute variant) —
-   replaces the native datetime-local control, whose browser-drawn calendar
-   bypassed the design system entirely (user catch 2026-08-06). */
-.dtp-trigger { height: 36px; padding: 0 10px; border: 1px solid var(--border-light); border-radius: 4px; background: #fff; font-family: inherit; font-size: 14px; color: var(--black-100); display: flex; align-items: center; gap: 8px; justify-content: space-between; cursor: pointer; width: 100%; }
-.dtp-trigger:hover { border-color: var(--black-40); }
-.dtp-trigger svg { color: var(--black-60); flex-shrink: 0; }
-#dtpPop { position: fixed; z-index: 4000; background: #fff; border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,.25); width: 332px; overflow: hidden; }
-.dtp-hdr { background: var(--blue); color: #fff; padding: 12px 16px; }
-.dtp-hdr .dtp-yr { font-size: 12px; opacity: .85; }
-.dtp-hdr .dtp-dayline { font-size: 20px; font-weight: 500; }
-.dtp-body { display: flex; }
-.dtp-cal { flex: 1; padding-bottom: 8px; min-width: 0; }
-.dtp-nav { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px 4px; font-size: 14px; font-weight: 500; color: var(--black-100); }
-.dtp-nav button { background: none; border: none; cursor: pointer; color: var(--black-60); padding: 4px; border-radius: 4px; display: flex; }
-.dtp-nav button:hover { background: var(--black-5); }
-.dtp-grid { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 8px; }
-.dtp-grid .dtp-dow { font-size: 10px; color: var(--black-60); text-align: center; padding: 4px 0; }
-.dtp-grid button { height: 28px; border: none; background: none; font-family: inherit; font-size: 12px; color: var(--black-100); cursor: pointer; border-radius: 50%; }
-.dtp-grid button:hover { background: var(--black-5); }
-.dtp-grid button.dtp-out { color: var(--black-40); }
-.dtp-grid button.dtp-today { box-shadow: inset 0 0 0 1px var(--black-20); }
-.dtp-grid button.dtp-sel { background: var(--blue); color: #fff; }
-.dtp-times { width: 104px; border-left: 1px solid var(--border-light); display: flex; flex-direction: column; }
-.dtp-times-hdr { background: var(--blue); color: #fff; font-size: 12px; font-weight: 500; padding: 8px 12px; }
-.dtp-slots { overflow-y: auto; max-height: 246px; }
-.dtp-slots button { display: block; width: 100%; border: none; background: none; text-align: left; padding: 6px 12px; font-family: inherit; font-size: 12px; color: var(--black-100); cursor: pointer; }
-.dtp-slots button:hover { background: var(--black-5); }
-.dtp-slots button.dtp-sel { background: var(--blue-light); color: var(--blue); font-weight: 500; }
-.dtp-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border-light); background: var(--black-5); padding: 8px 12px; font-size: 12px; }
-.dtp-foot .dtp-foot-lbl { color: var(--black-60); }
-.dtp-foot .dtp-foot-val { color: var(--black-100); font-weight: 500; flex: 1; }
-.dtp-foot .dtp-now { background: none; border: none; color: var(--blue); font-size: 11px; font-weight: 700; letter-spacing: .04em; cursor: pointer; }
+/* DS Date Time Picker: trigger is the shared .ds-datefield (neutral); the popover
+   is the shared .cal-picker with the hour rail forced open in .cal-right. */
+.dtp-trigger { width: 100%; justify-content: space-between; cursor: pointer; font-family: inherit; }
+#dtpPop.cal-dtp { width: 498px; }
+#dtpPop.cal-dtp .cal-right { display: flex; }
+#dtpPop.cal-dtp .cal-times { max-height: 264px; }
 .export-dlg-err { font-size: 12px; color: var(--error, #d7373f); margin: 4px 0 0; }
 .cs-modal-x:hover { background: var(--black-5); color: var(--black-100); }
 .cs-pages { flex: 1; min-height: 0; overflow-y: auto; }
@@ -45358,7 +45332,7 @@ function _wsSlExportEnsure() {
   // read as a pre-made decision and optimized the rare export-everything
   // case (user 2026-08-06). Custom From/To keep the coverage bounds.
   exportState = { open: false, _wsMode: true, _srcId: _srcId, cfg: cfg, format: cfg.formats[0],
-    range: 'last_24h', customFrom: _covFrom, customTo: _covTo, reason: '' };
+    range: 'custom', customFrom: _covFrom, customTo: _covTo, reason: '' };
 }
 function _wsSlExportSections() {
   _wsSlExportEnsure();
@@ -45374,20 +45348,11 @@ function _wsSlExportSections() {
   var _covSrc = s._srcId && typeof RESOURCES !== 'undefined' ? RESOURCES.find(function(x){ return x.id === s._srcId; }) : null;
   var _covLbl = _covSrc && _covSrc.adoCovers ? _covSrc.adoCovers : null;
   if (cfg.dateRange) {
-  // 'All available' slots between Last 30 days and Custom (user 2026-08-06):
-  // the segs read as an ascending window scale, and the full coverage window
-  // is the largest — Custom stays the terminal escape hatch.
-  var _wsRanges = _covLbl
-    ? EXPORT_RANGES.slice(0, -1).concat([{ k: 'coverage', label: 'All available' }], EXPORT_RANGES.slice(-1))
-    : EXPORT_RANGES;
-  body += '<div class="ws-cfg-segmented" style="margin-bottom:8px">';
-  _wsRanges.forEach(function(rg){
-    body += '<button type="button" class="ws-cfg-seg' + (s.range === rg.k ? ' is-selected' : '') + '" onclick="setExportRange(\'' + rg.k + '\')">' + rg.label + '</button>';
-  });
-  body += '</div>';
+  // Time range is From/To only (user 2026-12-11): the preset segmented control
+  // (Last 24 hours / 7 days / 30 days / All available) is retired.
   // was: bespoke "The full captured window … is exported." line — the
   // packages payoff line below covers it now (Okta-parity, 2026-08-06).
-  if (s.range === 'custom') {
+  {
     // DS Date Time Picker triggers (was: native <input type="datetime-local">
     // — the browser's own calendar, not the DS component; user catch
     // 2026-08-06).
@@ -45396,7 +45361,9 @@ function _wsSlExportSections() {
       + '<label>To' + _dtpTriggerHtml('to', s.customTo) + '</label>'
     + '</div>'
     + '<div style="font-size:12px;color:var(--black-60);margin:0 0 4px">Full hours only \u2014 audit data is captured as 1-hour files.</div>';
-    var err = _exportCustomError();
+    // Nothing is prefilled, so the "pick a range" prompt would be an error
+    // on first view: show validation only once a bound has been chosen.
+    var err = (s.customFrom || s.customTo) ? _exportCustomError() : '';
     if (err) body += '<div class="export-dlg-err">' + err + '</div>';
   }
   // Format rides the payoff line (user direction 2026-07-07): it's a fixed
@@ -51582,7 +51549,9 @@ function wsRenderProgress() {
     if (_singleType) {
       var _t0 = typeNames[0];
       var _wlShort = wlName.replace(/\s*WIC$/, '');
-      var _tPlural = _t0.toLowerCase() + (totalItems === 1 ? '' : (/(ch|sh|s|x|z)$/.test(_t0.toLowerCase()) ? 'es' : 's'));
+      // 'Object Type' is the schema's generic label: a lone one reads by its own name ("1 Okta system log").
+      var _tOne = (_t0 === 'Object Type' && totalItems === 1 && byType[_t0] && byType[_t0][0] && byType[_t0][0].name) ? String(byType[_t0][0].name).toLowerCase() : null;
+      var _tPlural = _tOne || _t0.toLowerCase() + (totalItems === 1 ? '' : (/(ch|sh|s|x|z)$/.test(_t0.toLowerCase()) ? 'es' : 's'));
       _itemsTypeNoun = (_relPlus ? _d365RelShow(totalItems) : totalItems.toLocaleString('en-US')) + ' ' + _wlShort + ' ' + _tPlural;
     } else {
       _itemsTypeNoun = (_relPlus ? _d365RelShow(totalItems) : totalItems.toLocaleString('en-US')) + ' items';
@@ -64155,18 +64124,56 @@ function _dtpParse(v) { var d = v ? new Date(v) : null; return (d && !isNaN(d.ge
 function _dtpFmtLocal(d) { function p(n){ return ('0' + n).slice(-2); } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()); }
 function _dtpFmtHuman(v) {
   var d = _dtpParse(v);
-  if (!d) return 'Pick date & time\u2026';
+  if (!d) return 'Select date and time';
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-    + ' @ ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    + ', ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
 }
 function _dtpTriggerHtml(which, val) {
-  return '<button type="button" class="dtp-trigger" onclick="dtpOpen(\'' + which + '\', this)"><span>' + _dtpFmtHuman(val) + '</span>' + _DTP_CAL_GLYPH + '</button>';
+  return '<button type="button" class="ds-datefield is-neutral dtp-trigger" onclick="dtpOpen(\'' + which + '\', this)"><span>' + _dtpFmtHuman(val) + '</span>' + _DTP_CAL_GLYPH + '</button>';
 }
 function _dtpCurVal() { return _dtpState.target === 'from' ? exportState.customFrom : exportState.customTo; }
+// Captured window of the export source ("Covers May 20 \u2013 Aug 18, 2026"):
+// logs exist only inside it, so nothing outside can be picked. Null when the
+// source states no window (then only From < To is enforced).
+function _dtpBounds() {
+  var src = exportState && exportState._srcId && typeof RESOURCES !== 'undefined' ? RESOURCES.find(function(x){ return x.id === exportState._srcId; }) : null;
+  if (!src) return null;
+  var txt = (src.adoCovers || '') + ' ' + (src.adoCells || []).join(' ');
+  var m = /([A-Za-z]{3} \d{1,2})(?:, (\d{4}))? \u2013 ([A-Za-z]{3} \d{1,2}), (\d{4})/.exec(txt);
+  if (!m) return null;
+  var a = new Date(m[1] + ', ' + (m[2] || m[4])), b = new Date(m[3] + ', ' + m[4]);
+  if (isNaN(a.getTime()) || isNaN(b.getTime())) return null;
+  a.setHours(0, 0, 0, 0); b.setHours(23, 0, 0, 0);
+  return { min: a, max: b };
+}
+// Earliest / latest selectable moment for the field being edited.
+function _dtpLimits() {
+  var b = _dtpBounds(), lo = b ? b.min : null, hi = b ? b.max : null;
+  if (_dtpState.target === 'to') {
+    var f = _dtpParse(exportState.customFrom);
+    if (f) { var f1 = new Date(f.getTime() + 3600 * 1000); if (!lo || f1 > lo) lo = f1; }   // 1-hour minimum window
+  } else if (hi) {
+    hi = new Date(hi.getTime() - 3600 * 1000);   // a start at the last hour leaves no room for an end
+  }
+  return { lo: lo, hi: hi };
+}
+function _dtpHourOff(dt, L) { return !!((L.lo && dt < L.lo) || (L.hi && dt > L.hi)); }
+function _dtpDayOff(y, m, d, L) {
+  return !!((L.lo && new Date(y, m, d, 23, 0) < L.lo) || (L.hi && new Date(y, m, d, 0, 0) > L.hi));
+}
+function _dtpClamp(dt) {
+  var L = _dtpLimits();
+  if (L.lo && dt < L.lo) return new Date(L.lo.getTime());
+  if (L.hi && dt > L.hi) return new Date(L.hi.getTime());
+  return dt;
+}
 function dtpOpen(which, btn) {
   var r = btn.getBoundingClientRect();
-  _dtpState = { open: true, target: which, anchor: { left: r.left, bottom: r.bottom } };
-  var d = _dtpParse(which === 'from' ? exportState.customFrom : exportState.customTo) || new Date();
+  _dtpState = { open: true, target: which, anchor: { left: r.left, top: r.top, bottom: r.bottom } };
+  // Opens on the field's own month; an empty To opens on the From month, and an
+  // empty From on today clamped into the captured window.
+  var d = _dtpParse(which === 'from' ? exportState.customFrom : exportState.customTo)
+    || (which === 'to' ? _dtpParse(exportState.customFrom) : null) || _dtpClamp(new Date());
   _dtpState.view = { y: d.getFullYear(), m: d.getMonth() };
   dtpRender();
 }
@@ -64178,30 +64185,37 @@ function _dtpCommit(d) {
 }
 function dtpPickDay(y, m, day) {
   var cur = _dtpParse(_dtpCurVal());
-  var d = new Date(y, m, day, cur ? cur.getHours() : 0, cur ? cur.getMinutes() : 0);
+  var d = _dtpClamp(new Date(y, m, day, cur ? cur.getHours() : 0, cur ? cur.getMinutes() : 0));
   _dtpState.view = { y: y, m: m };
   _dtpCommit(d);
 }
 function dtpPickSlot(mins) {
-  var cur = _dtpParse(_dtpCurVal()) || new Date();
-  _dtpCommit(new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), Math.floor(mins / 60), mins % 60));
+  var cur = _dtpParse(_dtpCurVal()) || (_dtpState.target === 'to' ? _dtpParse(exportState.customFrom) : null) || _dtpClamp(new Date());
+  // Picking the hour completes the selection: no Apply button, so close
+  // (same as every other calendar).
+  setExportCustom(_dtpState.target, _dtpFmtLocal(_dtpClamp(new Date(cur.getFullYear(), cur.getMonth(), cur.getDate(), Math.floor(mins / 60), 0))));
+  dtpClose();
 }
-function dtpNow() { var d = new Date(); d.setMinutes(0, 0, 0); /* full hours only — 1-hour files */ _dtpState.view = { y: d.getFullYear(), m: d.getMonth() }; _dtpCommit(d); }
 function dtpRender() {
   if (!_dtpState.open) return;
   var el = document.getElementById('dtpPop');
   if (!el) { el = document.createElement('div'); el.id = 'dtpPop'; document.body.appendChild(el); }
+  // Built from the SHARED calendar classes (.cal-picker / .cal-hero / .cal-day /
+  // .cal-time-chip) so it tracks every change made to #calPicker; only the
+  // hour rail and the Start/End footer are specific to this picker.
+  el.className = 'cal-picker cal-dtp open';
   var sel = _dtpParse(_dtpCurVal());
   var v = _dtpState.view;
   var today = new Date();
-  var hdrD = sel || today;
-  var html = '<div class="dtp-hdr"><div class="dtp-yr">' + hdrD.getFullYear() + '</div><div class="dtp-dayline">' + hdrD.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</div></div>';
-  html += '<div class="dtp-body"><div class="dtp-cal">';
-  html += '<div class="dtp-nav"><button onclick="dtpNav(-1)" aria-label="Previous month"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg></button>'
-    + '<span>' + new Date(v.y, v.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</span>'
-    + '<button onclick="dtpNav(1)" aria-label="Next month"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg></button></div>';
-  html += '<div class="dtp-grid">';
-  ['S','M','T','W','T','F','S'].forEach(function(dw){ html += '<span class="dtp-dow">' + dw + '</span>'; });
+  var L = _dtpLimits();
+  var html = '<div class="cal-hero"><div class="cal-hero-year">' + (sel ? sel.getFullYear() : v.y) + '</div>'
+    + '<div class="cal-hero-date">' + (sel ? sel.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) : 'Select a date') + '</div></div>';
+  html += '<div class="cal-layout"><div class="cal-left"><div class="cal-body">'
+    + '<div class="cal-nav"><button type="button" class="cal-nav-btn" aria-label="Previous month" onclick="dtpNav(-1)">‹</button>'
+    + '<span class="cal-month-lbl">' + new Date(v.y, v.m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</span>'
+    + '<button type="button" class="cal-nav-btn" aria-label="Next month" onclick="dtpNav(1)">›</button></div>'
+    + '<div class="cal-dow"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>'
+    + '<div class="cal-grid">';
   var startDow = new Date(v.y, v.m, 1).getDay();
   var prevDays = new Date(v.y, v.m, 0).getDate();
   var nDays = new Date(v.y, v.m + 1, 0).getDate();
@@ -64212,30 +64226,45 @@ function dtpRender() {
   cells.forEach(function(c){
     var isSel = sel && sel.getFullYear() === c.y && sel.getMonth() === c.m && sel.getDate() === c.d;
     var isToday = today.getFullYear() === c.y && today.getMonth() === c.m && today.getDate() === c.d;
-    html += '<button class="' + (c.out ? 'dtp-out ' : '') + (isToday && !isSel ? 'dtp-today ' : '') + (isSel ? 'dtp-sel' : '') + '" onclick="dtpPickDay(' + c.y + ',' + c.m + ',' + c.d + ')">' + c.d + '</button>';
+    var lbl = new Date(c.y, c.m, c.d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    if (_dtpDayOff(c.y, c.m, c.d, L)) {
+      html += '<div class="cal-day' + (c.out ? '' : ' in-month') + (isToday ? ' today' : '') + '" aria-label="' + lbl + '" aria-disabled="true"><span class="cal-day-num">' + c.d + '</span></div>';
+      return;
+    }
+    html += '<div role="button" tabindex="0" class="cal-day has-rp' + (c.out ? '' : ' in-month') + (isToday ? ' today' : '') + (isSel ? ' selected' : '')
+      + '" aria-label="' + lbl + '"' + (isSel ? ' aria-pressed="true"' : '')
+      + ' onclick="dtpPickDay(' + c.y + ',' + c.m + ',' + c.d + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'
+      + '<span class="cal-day-num">' + c.d + '</span></div>';
   });
-  html += '</div></div>';
-  html += '<div class="dtp-times"><div class="dtp-times-hdr">Select Time</div><div class="dtp-slots">';
+  html += '</div></div></div>';
   var selMins = sel ? sel.getHours() * 60 + sel.getMinutes() : -1;
-  // FULL HOURS only (user 2026-08-06): audit logs are stored as 1-hour
-  // files — sub-hour boundaries can't be honored, so the rail doesn't
-  // offer them. was: t += 30 (the DS master's 30-minute rail).
+  html += '<div class="cal-right"><div class="cal-times-label is-sentence">Select time</div><div class="cal-times" role="listbox" aria-label="Hour">';
+  // FULL HOURS only (user 2026-08-06): audit logs are stored as 1-hour files,
+  // so sub-hour boundaries are not offered.
   for (var t = 0; t < 1440; t += 60) {
-    html += '<button class="' + (t === selMins ? 'dtp-sel' : '') + '" onclick="dtpPickSlot(' + t + ')">' + ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2) + '</button>';
+    var isCur = t === selMins;
+    var hrLbl = ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2);
+    if (sel && _dtpHourOff(new Date(sel.getFullYear(), sel.getMonth(), sel.getDate(), Math.floor(t / 60), 0), L)) {
+      html += '<div role="option" class="cal-time-chip is-disabled" aria-selected="false" aria-disabled="true"><span class="cal-time-chip-type">' + hrLbl + '</span></div>';
+      continue;
+    }
+    html += '<div role="option" tabindex="0" class="cal-time-chip' + (isCur ? ' current' : '') + '" aria-selected="' + isCur + '" onclick="dtpPickSlot(' + t + ')" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();this.click();}">'
+      + '<span class="cal-time-chip-type">' + ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + (t % 60)).slice(-2) + '</span></div>';
   }
   html += '</div></div></div>';
-  html += '<div class="dtp-foot"><span class="dtp-foot-lbl">' + (_dtpState.target === 'from' ? 'Start Date' : 'End Date') + '</span><span class="dtp-foot-val">' + _dtpFmtHuman(_dtpCurVal()) + '</span><button class="dtp-now" onclick="dtpNow()">NOW</button></div>';
   el.innerHTML = html;
-  var a = _dtpState.anchor;
-  var w = 332, h = el.offsetHeight || 380;
-  var left = Math.max(8, Math.min(a.left, window.innerWidth - w - 8));
-  var top = a.bottom + 6;
-  if (top + h > window.innerHeight - 8) top = Math.max(8, a.bottom - h - 44);
+  // Same placement rule as the shared calendar: left edge of the trigger,
+  // 8px gap, flip above when there is no room, 24px clear of every edge.
+  var a = _dtpState.anchor, M = 24, gap = 8;
+  var w = el.offsetWidth, h = el.offsetHeight;
+  var left = Math.max(M, Math.min(a.left, window.innerWidth - w - M));
+  var top = (window.innerHeight - a.bottom >= h + gap + M) ? a.bottom + gap : a.top - h - gap;
+  top = Math.max(M, Math.min(top, window.innerHeight - h - M));
   el.style.left = Math.round(left) + 'px';
   el.style.top = Math.round(top) + 'px';
-  var selBtn = el.querySelector('.dtp-slots .dtp-sel');
-  var slots = el.querySelector('.dtp-slots');
-  if (selBtn && slots) slots.scrollTop = Math.max(0, selBtn.offsetTop - slots.clientHeight / 2 + 12);
+  var curChip = el.querySelector('.cal-time-chip.current');
+  var rail = el.querySelector('.cal-times');
+  if (curChip && rail) rail.scrollTop = Math.max(0, curChip.offsetTop - rail.clientHeight / 2 + 16);
 }
 document.addEventListener('mousedown', function(e){
   if (!_dtpState.open) return;
@@ -70014,7 +70043,7 @@ Object.assign(window.__SECURITI_ICONS, {
       ms.slice(-2).forEach(function(m){
         if (!m) return;
         var parts = [];
-        if (m.role === 'card') parts.push([m, (m.card && m.card.approval) ? GATE_ARRIVAL_MS + sayMs(approvalLeadHtml(m.card.approval)) : AIAC_ARRIVAL_MS]);
+        if (m.role === 'card') parts.push([m, (m.card && m.card.approval) ? APPR_ARRIVAL_MS + sayMs(approvalLeadHtml(m.card.approval)) : AIAC_ARRIVAL_MS]);
         if (m.gate) parts.push([m.gate, GATE_ARRIVAL_MS + ((!m._noSay && !m._arrival) ? sayMs(m.html) : 0)]);
         parts.forEach(function(p){
           var o = p[0]; if (!o || o._arrived) return;
@@ -70174,9 +70203,10 @@ Object.assign(window.__SECURITI_ICONS, {
   // hand it. Lives here so the four copies of the renderer cannot drift on the timing. Returns a fragment spliced
   // INSIDE the class attribute — it closes the class and opens style — so a call site reads
   //   '<div class="aiac' + arrive + '" data-aiac=…'
-  var AIAC_ARRIVAL_MS = 1260;   // --cascade-end 640 + --gap 160 + 300 slowest delay + ~160 tail
+  var AIAC_ARRIVAL_MS = 2900;   // --cascade-end 640 + --gap 160 + 300 slowest delay + ~160 tail
   var GATE_ARRIVAL_MS = 760;
-  function arrival(o, total, lead){
+  var APPR_ARRIVAL_MS = 1700;   // the ROT approval: status beat + typeset rows + decision (see the CSS block below)
+  function arrival(o, total, lead, st){
     try {
       if (!o) return '';
       if (o._arrived) return '';                                   // carried/restored: renders settled
@@ -70185,10 +70215,65 @@ Object.assign(window.__SECURITI_ICONS, {
       if (!o._arriveAt) o._arriveAt = Date.now();
       var el = Date.now() - o._arriveAt;
       if (el > total + (lead || 0)){ o._arrived = true; return ''; }
-      return ' is-arriving" style="--elapsed:' + el + 'ms' + (lead ? ';--lead:' + lead + 'ms' : '');
+      return ' is-arriving" style="--elapsed:' + el + 'ms' + (lead ? ';--lead:' + lead + 'ms' : '') + (st ? ";--st:'" + st + "'" : '');
     } catch(e){ return ''; }
   }
-  window.vdcCardArrival = function(m){ return arrival(m, AIAC_ARRIVAL_MS); };
+  window.vdcCardArrival = function(m){ return arrival(m, AIAC_ARRIVAL_MS, 0, 'Gathering the figures\u2026'); };
+  // THE FIGURES COUNT UP (user 2026-12-11, part of card arrival D). A card that is arriving carries --elapsed; its row values
+  // count from 0 to their figure from 1180ms to 1780ms into the sequence, resuming from --elapsed when #aiBody is rebuilt. Only
+  // the first number of a value moves ("142/200 TB": the 142), with its separators, decimals, prefix and unit untouched.
+  (function(){
+    var NUM = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/, START = 1180, DUR = 600;
+    function ease(t){ return 1 - Math.pow(1 - t, 3); }
+    function fmt(n, dec, commas){ var s = n.toFixed(dec); if (commas){ var p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s = p.join('.'); } return s; }
+    function sweep(){
+      try {
+        var body = document.getElementById('aiBody'); if (!body) return;
+        body.querySelectorAll('.aiac.is-arriving .aiac-strip').forEach(function(st){
+          // The grey segment is the container the value segment is measured against: lay it down full width first (the ::before track), then the value segment loads into it.
+          if (st._vdcTrk) return;
+          var sr = st.getBoundingClientRect(); if (!sr.width){ setTimeout(schedule, 60); return; }   // not laid out yet (the panel is still opening): measure again shortly
+          st._vdcTrk = true;
+          st.querySelectorAll('span').forEach(function(sp){
+            if (sr.width){ var pr = sp.getBoundingClientRect(); sp.style.setProperty('--w0', Math.max(0, (pr.left - sr.left) / sr.width).toFixed(3)); sp.style.setProperty('--wf', Math.max(0.02, pr.width / sr.width).toFixed(3)); }
+            var c = getComputedStyle(sp).backgroundColor, m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);
+            if (m && Math.max(+m[1], +m[2], +m[3]) - Math.min(+m[1], +m[2], +m[3]) < 12 && +m[1] < 250) st.style.setProperty('--trk', c);
+          });
+        });
+        body.querySelectorAll('.aiac.is-arriving .aiac-vrow .val, .aiac.is-arriving .aiac-act-vis .val').forEach(function(v){
+          if (v._vdcCu) return; v._vdcCu = true;
+          var m = NUM.exec(v.textContent || ''); if (!m) return;
+          var raw = m[2], target = parseFloat(raw.replace(/,/g, '')); if (!isFinite(target)) return;
+          var dec = (raw.split('.')[1] || '').length, commas = raw.indexOf(',') >= 0;
+          var card = v.closest('.aiac'), el0 = parseFloat((card && card.style.getPropertyValue('--elapsed')) || '0') || 0, t0 = performance.now();
+          (function step(now){
+            if (!v.isConnected) return;
+            var p = Math.max(0, Math.min(1, (el0 + (now - t0) - (v.closest('.aiac-act-vis') ? 2130 : START)) / DUR));
+            v.textContent = m[1] + fmt(target * ease(p), dec, commas) + m[3];
+            if (p < 1) requestAnimationFrame(step);
+          })(t0);
+        });
+      } catch(e){}
+    }
+    var pending = false;
+    function schedule(){ if (pending) return; pending = true; requestAnimationFrame(function(){ pending = false; sweep(); }); }
+    function arm(){ var b = document.getElementById('aiBody'); if (!b){ setTimeout(arm, 400); return; } new MutationObserver(schedule).observe(b, { childList: true }); schedule(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+  })();
+
+  // The menu home (staged scenarios) types its card text in ONCE per arrival, not on every rebuild: aiRender rewrites #aiBody wholesale (on any
+  // click, any message), and a rule keyed only on .ai-home-card would replay each time. Returns ' is-fresh' while the first render's window
+  // (2s) is open, and starts a new window only after the home has been off screen for 4s (a new chat, a reopened panel).
+  window.vdcHomeFresh = function(){
+    try {
+      if (!window.aiAgent) return '';
+      var n = Date.now(); if (!aiAgent._homeLast || n - aiAgent._homeLast > 4000) aiAgent._homeAt = n; aiAgent._homeLast = n;
+      var el = n - aiAgent._homeAt;
+      // --elapsed: a rebuild inside the window (the panel renders the home more than once as it opens) resumes the cascade where it had got to, instead of starting over.
+      return (el < 2000) ? ' is-fresh" style="--elapsed:' + el + 'ms' : '';
+    } catch(e){ return ''; }
+  };
+
   // THE APPROVAL ARRIVES TOO (user 2026-10-29: "when i click the Mark Aldridge left the company scenario… the
   // card appears immediately without animating in"). The card in that flow is the APPROVAL block, not an .aiac
   // answer card, and only .aiac had ever been given the B7 treatment — so whether a scenario's centrepiece
@@ -70272,6 +70357,8 @@ Object.assign(window.__SECURITI_ICONS, {
       var appr = !rev && (defaultPrimary ? b.primary !== false : !!b.primary);
       return { b:b, i:i, review:rev, approve:appr, primary:false };
     });
+    var _any = L.some(function(x){ return x.review || x.approve; });
+    L.forEach(function(x){ x.decline = _any && !x.review && !x.approve; });   // the answer that turns the proposal down: flat text, last
     if (!L.some(function(x){ return x.review; })){ L.forEach(function(x){ x.primary = x.approve; }); return L; }
     L.forEach(function(x){ x.primary = x.review; });
     return L.filter(function(x){ return x.review; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return !x.review && !x.approve; }));
@@ -70292,7 +70379,7 @@ Object.assign(window.__SECURITI_ICONS, {
   window.vdcGateBtnsHtml = function(buttons){
     return '<div class="ai-gate-btns">' + gateRow(window.vdcGateLayout(buttons, false), function(x){
       var b = x.b;
-      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + (x.decline ? ' ai-decline' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
         + (x.approve ? CHECK_IC : '') + (b.nav ? dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ') : '')
         + '<span class="ai-gate-btn-label">' + esc(b.label) + '</span>' + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
     }) + '</div>';
@@ -70301,7 +70388,7 @@ Object.assign(window.__SECURITI_ICONS, {
   window.vdcDecisionBtnsHtml = function(btns){
     return '<div class="ai-gate-btns">' + gateRow(window.vdcGateLayout(btns, true), function(x){
       var b = x.b;
-      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + '"' + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + esc(b.label)
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.decline ? ' ai-decline' : '') + '"' + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + esc(b.label)
         + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
     }) + '</div>';
   };
@@ -70398,7 +70485,7 @@ Object.assign(window.__SECURITI_ICONS, {
     var settled = !!m._arrived;   // carried from another page: history, not an arrival
     var leadHtml = approvalLeadHtml(ap);
     var say = (leadHtml && !settled && typeof window.vdcSayHtml === 'function') ? window.vdcSayHtml(leadHtml, m) : leadHtml;
-    var arrive = settled ? '' : arrival(m, GATE_ARRIVAL_MS + sayMs(leadHtml), sayMs(leadHtml));
+    var arrive = settled ? '' : arrival(m, APPR_ARRIVAL_MS + sayMs(leadHtml), sayMs(leadHtml), 'Reviewing the proposal\u2026');
     var btns = window.vdcDecisionBtnsHtml(ap.btns || []);   // the row, in look-first order (see vdcGateLayout)
     if (ap.strip){   // THE DECISION STRIP (user 2026-11-11): the same approval, reduced to its ask and its verbs, for the foot of a follow-up answer. Same data-decide key, so the one sync seals it with the card above.
       var arriveS = settled ? '' : arrival(m, GATE_ARRIVAL_MS);
@@ -70545,7 +70632,7 @@ Object.assign(window.__SECURITI_ICONS, {
     var titleHtml = say('Welcome back.', 0);
     var subHtml = say(subTxt, 60);
     var cardFrom = 60 + tEnd * step + 260 + 40;   // the concerns follow the sentence that introduces them: after its LAST word has finished fading in, not when it starts
-    var inner = '<span class="ai-home-glyph" aria-hidden="true">' + (glyphHtml || '') + '</span>'
+    var inner = ''
       + '<div class="ai-home-title' + (typed ? ' vdc-typing' : '') + '">' + titleHtml + '</div>'
       + '<div class="ai-home-sub' + (typed ? ' vdc-typing' : '') + '">' + subHtml + '</div>'
       // Travel is marked: a concern that LEAVES for Activity carries the open-in-new glyph, one that speaks into
@@ -70846,6 +70933,17 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.ai-home .vdc-arrive { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; }\n'
     + '@media (prefers-reduced-motion: reduce) { .vdc-typing .vdc-w, .ai-home .vdc-arrive { animation:none !important; } }\n'
     + 'body.ai-nofx .vdc-typing .vdc-w, body.ai-nofx .ai-home .vdc-arrive { animation:none !important; }\n'
+    + '.ai-home.is-fresh .ai-home-card-t, .ai-home.is-fresh .ai-home-card-p { animation:aiWipe 380ms ease-out both; }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(1) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(260ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(1) .ai-home-card-t { animation-delay:calc(380ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(1) .ai-home-card-p { animation-delay:calc(470ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(2) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(400ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(2) .ai-home-card-t { animation-delay:calc(520ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(2) .ai-home-card-p { animation-delay:calc(610ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(3) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(540ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(3) .ai-home-card-t { animation-delay:calc(660ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(3) .ai-home-card-p { animation-delay:calc(750ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(4) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(680ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(4) .ai-home-card-t { animation-delay:calc(800ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(4) .ai-home-card-p { animation-delay:calc(890ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(5) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(820ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(5) .ai-home-card-t { animation-delay:calc(940ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(5) .ai-home-card-p { animation-delay:calc(1030ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(6) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(960ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(6) .ai-home-card-t { animation-delay:calc(1080ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(6) .ai-home-card-p { animation-delay:calc(1170ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(7) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(1100ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(7) .ai-home-card-t { animation-delay:calc(1220ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(7) .ai-home-card-p { animation-delay:calc(1310ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(8) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(1240ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(8) .ai-home-card-t { animation-delay:calc(1360ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(8) .ai-home-card-p { animation-delay:calc(1450ms - var(--elapsed, 0ms)); }\n'
+    + '@media (prefers-reduced-motion: reduce) { .ai-home .ai-home-card, .ai-home .ai-home-card-t, .ai-home .ai-home-card-p { animation:none !important; } }\n'
+    + 'body.ai-nofx .ai-home .ai-home-card, body.ai-nofx .ai-home .ai-home-card-t, body.ai-nofx .ai-home .ai-home-card-p { animation:none !important; }\n'
     /* CARD ARRIVAL — B7 "cascade then draw" (user 2026-10-29, picked from agent-panel-motion.html). Two beats:
        the card builds in reading order (headline → sub → strip → caption → rows), then after --gap the strip and
        bars measure out from zero, and the decision lands with the last bar. The agent states the finding, pauses,
@@ -70856,39 +70954,58 @@ Object.assign(window.__SECURITI_ICONS, {
        follow-up line, the quick-prompt dock) lost the rest of its arrival and simply appeared. Now the card carries
        --elapsed, the ms since it was first laid out, and every delay subtracts it: a re-render resumes the sequence
        at the point it had reached instead of replaying or snapping. Past the end, aiacCardHtml drops the class. */
+    /* CARD ARRIVAL — D (user 2026-12-11, picked from agent-card-arrival-proto.html): a status line, then typeset, then the figures compute.
+       The card frame is there from the first frame at its FINAL size (the thread never resizes under the reader's eye); a one-line status
+       names the work for ~0.6s where the title will be, then the title is typed in, the body lines are typed one after another, the bars
+       fill and the figures count up (vdcCountUps), and the decision lands last. Still --elapsed-resumable: every delay subtracts it, so a
+       rebuild of #aiBody picks the sequence up where it had got to. No skeleton, no edge, no halo. */
     + '@keyframes aiTaskRise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }\n'
     + '@keyframes aiacDrawBar { from { transform:scaleX(0); } to { transform:scaleX(1); } }\n'
     + '@keyframes aiacStripGrow { from { transform:scaleX(0); } to { transform:scaleX(1); } }\n'
-    + '.aiac.is-arriving { --cascade-end:640ms; --gap:160ms; --elapsed:0ms; animation:aiTaskRise 220ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(0ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-headline, .aiac.is-arriving .aiac-headsub, .aiac.is-arriving .aiac-strip,\n'
-    + '.aiac.is-arriving .aiac-vcap, .aiac.is-arriving .aiac-vrow, .aiac.is-arriving .aiac-decide,\n'
-    + '.aiac.is-arriving .aiac-sec { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    + '.aiac.is-arriving .aiac-headline { animation-delay:calc(50ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-headsub { animation-delay:calc(110ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-strip { animation-delay:calc(180ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vcap { animation-delay:calc(250ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) { animation-delay:calc(300ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) { animation-delay:calc(350ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) { animation-delay:calc(400ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) { animation-delay:calc(450ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-sec { animation-delay:calc(var(--cascade-end) + var(--gap) + 240ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-decide { animation-delay:calc(var(--cascade-end) + var(--gap) + 300ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-strip span { transform-origin:left center; animation:aiacStripGrow 500ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--cascade-end) + var(--gap) - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow .track span { transform-origin:left center; animation:aiacDrawBar 420ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 80ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 150ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 220ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 290ms - var(--elapsed)); }\n'
-    + '@media (prefers-reduced-motion: reduce) { .aiac.is-arriving, .aiac.is-arriving * { animation:none !important; } }\n'
-    + 'body.ai-nofx .aiac.is-arriving, body.ai-nofx .aiac.is-arriving * { animation:none !important; }\n'
-    /* APPROVAL / QUESTION ARRIVAL — the same cascade, one beat shorter. The block rises, then its labelled rows
-       build in reading order and the decision buttons land last, so the user reads the proposal before the
-       controls for it appear. --elapsed works exactly as it does on .aiac above. */
+    + '@keyframes aiWipe { from { clip-path:inset(-2px 100% -2px 0); } to { clip-path:inset(-2px -2px -2px 0); } }\n'
+    + '@keyframes aiSheen { from { background-position:200% 0; } to { background-position:-100% 0; } }\n'
+    + '@keyframes aiStatusOut { 0%, 70% { opacity:1; } 100% { opacity:0; } }\n'
+    + '@keyframes aiPopIn { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:none; } }\n'
+    + '.aiac.is-arriving, .vdc-appr.is-arriving { --elapsed:0ms; --lead:0ms; position:relative; animation:aiTaskRise 220ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--lead, 0ms) + 0ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving::before, .vdc-appr.is-arriving::before { content:var(--st, none); position:absolute; left:16px; top:12px; z-index:1; font-size:14px; line-height:20px; color:transparent; pointer-events:none; background:linear-gradient(100deg, var(--black-60) 40%, var(--black-30) 50%, var(--black-60) 60%) 0 0 / 300% 100%; -webkit-background-clip:text; background-clip:text; animation:aiSheen 600ms linear both, aiStatusOut 600ms ease-out forwards; animation-delay:calc(var(--lead, 0ms) + 0ms - var(--elapsed)), calc(var(--lead, 0ms) + 0ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-headline, .aiac.is-arriving .aiac-headsub, .aiac.is-arriving .aiac-insightx, .aiac.is-arriving .aiac-legend,\n'
+    + '.aiac.is-arriving .aiac-vcap, .aiac.is-arriving .aiac-sec, .aiac.is-arriving .aiac-decide { animation:aiWipe 380ms ease-out both; }\n'
+    + '.aiac.is-arriving .aiac-headline { animation-delay:calc(500ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-headsub { animation-delay:calc(590ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-legend { animation-delay:calc(740ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vcap { animation-delay:calc(800ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(1) .val { animation-delay:calc(800ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .track { animation-delay:calc(800ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(2) .val { animation-delay:calc(890ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .track { animation-delay:calc(890ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(3) .val { animation-delay:calc(980ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .track { animation-delay:calc(980ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .val { animation-delay:calc(1070ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .track { animation-delay:calc(1070ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow .lbl, .aiac.is-arriving .aiac-vrow .val { animation:aiWipe 380ms ease-out both; }\n'
+    + '.aiac.is-arriving .aiac-vrow .track { animation:aiWipe 350ms ease-out both; }\n'
+    + '.aiac.is-arriving .aiac-vrow .track span { transform-origin:left center; animation:aiacDrawBar 500ms cubic-bezier(.2,.7,.3,1) both; }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .track span { animation-delay:calc(1180ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .track span { animation-delay:calc(1270ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .track span { animation-delay:calc(1360ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .track span { animation-delay:calc(1450ms - var(--elapsed)); }\n'
+    + '@keyframes aiTrk { 0% { clip-path:inset(0 100% 0 0); opacity:1; } 20%, 99% { clip-path:inset(0 0 0 0); opacity:1; } 100% { clip-path:inset(0 0 0 0); opacity:0; } }\n'
+    + '.aiac.is-arriving .aiac-strip { position:relative; animation:none; }\n'
+    + '.aiac.is-arriving .aiac-strip::before { content:\'\'; position:absolute; inset:0; border-radius:2px; background:var(--trk, transparent); pointer-events:none; animation:aiTrk 1900ms linear both; animation-delay:calc(680ms - var(--elapsed)); }\n'
+    /* The value segments load as ONE left-to-right sweep (green, then orange, then red): each segment starts where the one before it ended and takes time in proportion to its width. --w0 / --wf are its start and width as fractions of the strip, set by vdcCountUps' sweep. */
+    + '.aiac.is-arriving .aiac-strip span { position:relative; z-index:1; animation:aiWipe calc(var(--wf, 1) * 900ms) linear both; animation-delay:calc(1150ms + var(--w0, 0) * 900ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-sec { animation-delay:calc(1700ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-act-vis .track { animation:aiWipe 350ms ease-out both; animation-delay:calc(1750ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-act-vis .track span { transform-origin:left center; animation:aiacDrawBar 500ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(2130ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-act-vis .val { animation:aiWipe 380ms ease-out both; animation-delay:calc(1750ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-decide { animation-delay:calc(2300ms - var(--elapsed)); }\n'
+    + '@media (prefers-reduced-motion: reduce) { .aiac.is-arriving, .aiac.is-arriving *, .aiac.is-arriving::before { animation:none !important; } .aiac.is-arriving::before { display:none; } }\n'
+    + 'body.ai-nofx .aiac.is-arriving, body.ai-nofx .aiac.is-arriving * { animation:none !important; } body.ai-nofx .aiac.is-arriving::before { display:none; }\n'
+    /* APPROVAL / QUESTION ARRIVAL — typeset too. A gate (a question and its buttons) has no status line and stays brief; the ROT approval (.vdc-appr) gets the
+       status beat and then the same order as the answer card: name, rows, ask, decision last. --lead still holds everything until the sentence above has been said. */
     + '.ai-approval.is-arriving, .ai-gate.is-arriving { --elapsed:0ms; --lead:0ms; animation:aiTaskRise 220ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--lead, 0ms) + 0ms - var(--elapsed)); }\n'
-    + '.ai-approval.is-arriving .ai-approval-row, .ai-approval.is-arriving .ai-appr-trail-hd, .ai-approval.is-arriving .ai-gate-btns,\n'
-    + '.ai-gate.is-arriving .ai-gate-q, .ai-gate.is-arriving .ai-gate-btns { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    /* Counted with sibling chains, not :nth-of-type — the rows are divs preceded by .ai-approval-hd, which is also
-       a div, so nth-of-type would start the cascade at 2 and collapse the first two rows onto one beat. */
+    + '.ai-approval.is-arriving .ai-approval-row, .ai-approval.is-arriving .ai-appr-trail-hd, .ai-gate.is-arriving .ai-gate-q { animation:aiWipe 340ms ease-out both; }\n'
+    + '.ai-approval.is-arriving .ai-gate-btns, .ai-gate.is-arriving .ai-gate-btns { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
     + '.ai-approval.is-arriving .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 120ms - var(--elapsed)); }\n'
     + '.ai-approval.is-arriving .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 190ms - var(--elapsed)); }\n'
     + '.ai-approval.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 260ms - var(--elapsed)); }\n'
@@ -70897,8 +71014,8 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.ai-approval.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 470ms - var(--elapsed)); }\n'
     + '.ai-gate.is-arriving .ai-gate-q { animation-delay:calc(var(--lead, 0ms) + 120ms - var(--elapsed)); }\n'
     + '.ai-gate.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 260ms - var(--elapsed)); }\n'
-    + '@media (prefers-reduced-motion: reduce) { .ai-approval.is-arriving, .ai-approval.is-arriving *, .ai-gate.is-arriving, .ai-gate.is-arriving * { animation:none !important; } }\n'
-    + 'body.ai-nofx .ai-approval.is-arriving, body.ai-nofx .ai-approval.is-arriving *, body.ai-nofx .ai-gate.is-arriving, body.ai-nofx .ai-gate.is-arriving * { animation:none !important; }\n'
+    + '@media (prefers-reduced-motion: reduce) { .ai-approval.is-arriving, .ai-approval.is-arriving *, .ai-gate.is-arriving, .ai-gate.is-arriving *, .vdc-appr.is-arriving::before { animation:none !important; } .vdc-appr.is-arriving::before { display:none; } }\n'
+    + 'body.ai-nofx .ai-approval.is-arriving, body.ai-nofx .ai-approval.is-arriving *, body.ai-nofx .ai-gate.is-arriving, body.ai-nofx .ai-gate.is-arriving * { animation:none !important; } body.ai-nofx .vdc-appr.is-arriving::before { display:none; }\n'
     + '.ai-reason-head span.vdc-tick { --elapsed:0ms; display:inline-block; animation:vdcWordIn 300ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(0ms - var(--elapsed)); }\n'
     + '@media (prefers-reduced-motion: reduce) { .ai-reason-head span.vdc-tick { animation:none !important; } }\n'
     + 'body.ai-nofx .ai-reason-head span.vdc-tick { animation:none !important; }\n'
@@ -70930,13 +71047,20 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.vdc-appr-ask { margin:8px 0 12px; font-size:14px; line-height:20px; color:var(--black-100,#1f2229); }\n'
     + '.vdc-appr-decide { container-type:inline-size; }\n'
     + '.vdc-appr-decide .ai-gate-btns { margin-top:0; }\n'
+    + '.ai-gate-btn.ai-decline { border-color:transparent; background:transparent; color:var(--em-green); }   /* DECLINE IS TEXT ONLY (user 2026-12-11): review is the solid primary, approve the outlined secondary, decline the flat tertiary */\n'
+    + '.ai-gate-btn.ai-decline:hover { background:var(--em-green-tint); border-color:transparent; color:var(--em-green); }\n'
     + '.ai-gate-pair { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }   /* the two answers, together on the right; wraps as one unit */\n'
     + '@container (max-width: 303px) { .vdc-appr-decide .ai-gate-pair { margin-left:0; } }   /* row wrapped: the pair is left-aligned on its own line */\n'
     + '.vdc-appr-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* a row with no review verb and three buttons: the decline still sits apart */\n'
-    + '.vdc-appr.is-arriving .vdc-appr-chip, .vdc-appr.is-arriving .vdc-appr-top, .vdc-appr.is-arriving .vdc-appr-ask { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    + '.vdc-appr.is-arriving .vdc-appr-chip { animation-delay:calc(var(--lead, 0ms) + 40ms - var(--elapsed)); }\n'
-    + '.vdc-appr.is-arriving .vdc-appr-top { animation-delay:calc(var(--lead, 0ms) + 80ms - var(--elapsed)); }\n'
-    + '.vdc-appr.is-arriving .vdc-appr-ask { animation-delay:calc(var(--lead, 0ms) + 400ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-chip, .vdc-appr.is-arriving .vdc-appr-top, .vdc-appr.is-arriving .vdc-appr-ask { animation:aiWipe 340ms ease-out both; }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-chip { animation-delay:calc(var(--lead, 0ms) + 500ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-top { animation-delay:calc(var(--lead, 0ms) + 580ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 670ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 760ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 850ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 940ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-ask { animation-delay:calc(var(--lead, 0ms) + 1030ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 1180ms - var(--elapsed)); }\n'
     + '.aiac-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* the decline sits apart from the two actions that move the recommendation forward */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-btns [data-dismiss] { margin-left:0; } }   /* row wrapped: left-aligned on its own line */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
@@ -72635,8 +72759,7 @@ function aiRenderHome(){
     var _arr = window.vdcNotifArrivalHtml(glyphSrc ? glyphSrc.innerHTML : '');
     if (_arr){ body.innerHTML = _arr; return; }
   }
-  body.innerHTML = '<div class="ai-home">'
-    + '<span class="ai-home-glyph" aria-hidden="true">' + (glyphSrc ? glyphSrc.innerHTML : '') + '</span>'
+  body.innerHTML = '<div class="ai-home' + (typeof window.vdcHomeFresh === 'function' ? window.vdcHomeFresh() : '') + '">'
     + '<div class="ai-home-title">How can I help with your protected data?</div>'
     + '<div class="ai-home-sub">I run restores in the background and summarize what happened \u2014 or work on screen while you watch. I also answer questions about your estate.</div>'
     + (guided.length ? '<div class="ai-home-label">Guided restore</div>' + guided.map(function(c){ return card(c[0], c[1], c[2]); }).join('') : '')
@@ -73517,7 +73640,7 @@ function aiRender(){
         // (Deny/secondary choices keep their label at any width).
       // LOOK FIRST, THEN DECIDE (user 2026-11-29): when the card offers Show me, that is the solid primary and it leads; Approve follows as a secondary (it keeps the check, and is the verb that goes icon-only when the panel is narrow); Decline stays last. With no Show me on the card (a carried approval with no run behind it) there is nothing to look at first, so Approve keeps the primary. See vdcGateLayout in vdc-notifications.js, which the other pages' cards use.
       var _revMode = false;
-      var _apBtnHtml = function(b, i){ var appr = !!b.primary; return '<button type="button" class="ai-gate-btn'+(appr?' ai-approve':'')+(appr && !_revMode?' primary':'')+'" onclick="aiGateClick('+i+')"'+(appr?' data-tooltip="'+_aiEsc(b.label)+'"':'')+'>'+(appr?apApproveIc:'')+'<span class="ai-gate-btn-label">'+_aiEsc(b.label)+'</span></button>'; };
+      var _apBtnHtml = function(b, i){ var appr = !!b.primary; return '<button type="button" class="ai-gate-btn'+(appr?' ai-approve':'')+(appr && !_revMode?' primary':'')+(!appr?' ai-decline':'')+'" onclick="aiGateClick('+i+')"'+(appr?' data-tooltip="'+_aiEsc(b.label)+'"':'')+'>'+(appr?apApproveIc:'')+'<span class="ai-gate-btn-label">'+_aiEsc(b.label)+'</span></button>'; };
       // THE CARD KEEPS ALL ITS BUTTONS (user 2026-11-12): a request carried over from the Agent Hub shows Approve · Show me · Decline in that order, before, during and after the walk-through.
       // Only the Show me slot changes — to "Showing…" while the agent works (_hubStaging covers the instant before the replay starts).
       var _showSlot = m.gate._hubStaging ? ' <span class="ai-showing" role="status" aria-live="polite"><span class="disc-spinner"></span>Showing\u2026</span>' : (m.gate.carry ? '' : apShowMe);   /* a carried approval with no run behind it has no Show me */

@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent panel: how cards arrive</title>
+<style>
+:root {
+  --white: #ffffff; --page: #edf0f0; --black-100: #1f2229; --black-60: #626469; --black-30: #bcbdbf; --black-10: #e9e9ea; --black-5: #f4f6f8; --border: #d9dcdf;
+  --green: #01804a; --green-5: #f6fbf9; --green-10: #e4f6ee; --focus: #008436;
+  --ai-stops: #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg;
+  --ai-grad: conic-gradient(from 90deg, var(--ai-stops));
+  --spark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z'/%3E%3C/svg%3E");
+  --shadow-bar: 0 2px 8px rgba(31, 34, 41, .08);
+  --k: 1;               /* time scale: the Slow motion toggle sets 3 */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+body.slow { --k: 3; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--black-100); font-family: 'Circular Pro', -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 22px; font-weight: 450; }
+.wrap { max-width: 1500px; margin: 0 auto; padding: 24px; }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 500; }
+h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+.lede { margin: 0 0 16px; color: var(--black-60); max-width: 880px; }
+.rules { margin: 0 0 16px; padding-left: 20px; color: var(--black-60); max-width: 880px; font-size: 14px; line-height: 20px; }
+.bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: var(--white); border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; box-shadow: var(--shadow-bar); }
+.ghost { height: 28px; padding: 0 12px; border: 1px solid var(--black-10); border-radius: 4px; background: var(--white); font: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; }
+.ghost[aria-pressed="true"] { background: var(--green-5); border-color: var(--green); }
+.ghost:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--focus); }
+.row { background: var(--white); border-radius: 8px; padding: 16px; margin-bottom: 24px; }
+.row-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 24px; margin-bottom: 16px; align-items: start; }
+.row-head p { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--black-60); max-width: 820px; }
+.row-head b { color: var(--black-100); font-weight: 500; }
+.stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.cap { font-size: 14px; line-height: 20px; color: var(--black-60); margin-bottom: 8px; }
+
+/* ── The panel slice: header, thread, composer. No glyph (the hero was retired). ── */
+.pn { height: 470px; border: 1px solid var(--border); border-radius: 8px; display: flex; flex-direction: column; overflow: hidden; background: var(--white); }
+.pn-h { padding: 12px; text-align: center; font-weight: 500; border-bottom: 1px solid var(--black-10); }
+.th { flex: 1; min-height: 0; overflow: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.cmp { margin: 12px; height: 44px; border: 1px solid var(--border); border-radius: 4px; padding: 0 12px; display: flex; align-items: center; color: var(--black-60); }
+.t { font-size: 16px; font-weight: 500; line-height: 22px; }
+.sub { font-size: 14px; line-height: 20px; color: var(--black-60); }
+.lbl { font-size: 14px; font-weight: 500; color: var(--black-60); margin-top: 4px; }
+.say { font-size: 14px; line-height: 20px; }
+.ub { align-self: flex-end; max-width: 80%; background: var(--black-5); border-radius: 8px; padding: 8px 12px; font-size: 14px; line-height: 20px; }
+
+/* ── Cards ── */
+.cd { position: relative; border: 1px solid var(--border); border-radius: 8px; background: var(--white); }
+.cd > .hd { position: relative; padding: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cd .ttl { font-size: 14px; font-weight: 500; line-height: 20px; }
+.cd .stx { position: absolute; left: 12px; top: 12px; font-size: 14px; line-height: 20px; color: var(--black-60); display: none; }
+.cd > .bd { display: grid; grid-template-rows: 1fr; }
+.cd > .bd > .in { min-height: 0; overflow: hidden; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.cd.pr { padding: 12px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 20px; }
+.cd.pr b { font-weight: 500; } .cd.pr span { color: var(--black-60); }
+.cd.rot { border-color: var(--green); background: var(--green-5); }
+.chip { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 2px; font-size: 12px; line-height: 16px; font-weight: 500; background: var(--green-10); color: var(--green); white-space: nowrap; }
+.chip.n { background: var(--black-5); color: var(--black-60); }
+.fig { font-size: 24px; line-height: 32px; font-weight: 500; display: flex; align-items: baseline; gap: 8px; }
+.ev { display: grid; grid-template-columns: 96px 1fr 48px; gap: 8px; align-items: center; font-size: 12px; line-height: 16px; color: var(--black-60); }
+.ev .tr { height: 8px; border-radius: 2px; background: var(--black-5); overflow: hidden; }
+.ev .fl { display: block; height: 100%; width: var(--w); background: var(--green); transform-origin: left center; }
+.ev .v { text-align: right; color: var(--black-100); }
+.kv { display: grid; grid-template-columns: 72px 1fr; gap: 4px 8px; font-size: 14px; line-height: 20px; }
+.kv dt { color: var(--black-60); } .kv dd { margin: 0; }
+.src { font-size: 12px; line-height: 16px; color: var(--black-60); }
+.btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.bt { height: 36px; padding: 0 12px; border-radius: 4px; border: 1px solid transparent; font: inherit; font-weight: 500; font-size: 14px; cursor: default; }
+.bt.p { background: var(--green); color: var(--white); }
+.bt.s { background: var(--white); border-color: var(--green); color: var(--green); }
+.bt.t { background: transparent; color: var(--green); }
+
+/* ── Arrival patterns. Rules for every one: the final layout is there from the first frame
+   (nothing waits behind a skeleton, nothing resizes the thread), no edge, beam or rail,
+   motion lives on the content itself and ends inside ~1s. ── */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes wipe { from { clip-path: inset(-2px 100% -2px 0); } to { clip-path: inset(-2px -2px -2px 0); } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes pop { from { opacity: 0; transform: scale(.8); } to { opacity: 1; transform: none; } }
+@keyframes unfurl { from { grid-template-rows: 0fr; opacity: 0; } to { grid-template-rows: 1fr; opacity: 1; } }
+@keyframes statusOut { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes sheen { from { background-position: 200% 0; } to { background-position: -100% 0; } }
+
+/* T: Today. Blocks rise in a cascade, bars draw after. */
+.row[data-o="t"].go [data-r="shell"], .row[data-o="t"].go [data-r="line"], .row[data-o="t"].go [data-r="btn"] { animation: rise calc(380ms * var(--k)) var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms * var(--k)); }
+.row[data-o="t"].go [data-r="bar"] { animation: grow calc(600ms * var(--k)) var(--ease) both; animation-delay: calc((var(--i, 0) * 60ms + 250ms) * var(--k)); }
+
+
+/* A: Typeset. The card is already there; its words are set left to right, line by line. */
+.row[data-o="b"].go [data-r="line"] { animation: wipe calc(420ms * var(--k)) ease-out both; animation-delay: calc(var(--i, 0) * 110ms * var(--k)); }
+.row[data-o="b"].go [data-r="bar"] { animation: grow calc(500ms * var(--k)) var(--ease) both; animation-delay: calc(var(--i, 0) * 110ms * var(--k)); }
+.row[data-o="b"].go [data-r="btn"] { animation: fade calc(300ms * var(--k)) ease-out both; animation-delay: calc(var(--i, 0) * 110ms * var(--k)); }
+
+
+/* B: The figures compute. The card is instant; only the evidence moves (numbers count, bars fill, deltas land). */
+.row[data-o="d"].go [data-r="bar"] { animation: grow calc(900ms * var(--k)) var(--ease) both; animation-delay: calc(120ms * var(--k)); }
+.row[data-o="d"].go .chip { animation: pop calc(300ms * var(--k)) var(--ease) both; animation-delay: calc(800ms * var(--k)); }
+
+
+/* C: A status line becomes the card. It names what it is working on, then that line is the title and the body opens beneath it. */
+.row[data-o="f"] .cd.has-st .stx { display: block; }
+.row[data-o="f"].go .cd.has-st .stx { background: linear-gradient(100deg, var(--black-60) 40%, var(--black-30) 50%, var(--black-60) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen calc(700ms * var(--k)) linear 1, statusOut calc(700ms * var(--k)) ease-out forwards; }
+.row[data-o="f"].go .cd.has-st .ttl { animation: fade calc(250ms * var(--k)) ease-out both; animation-delay: calc(550ms * var(--k)); }
+.row[data-o="f"].go .cd.has-st > .bd { animation: unfurl calc(450ms * var(--k)) var(--ease) both; animation-delay: calc(650ms * var(--k)); }
+.row[data-o="f"].go .cd.has-st [data-r="bar"] { animation: grow calc(500ms * var(--k)) var(--ease) both; animation-delay: calc(900ms * var(--k)); }
+.row[data-o="f"].go .cd.has-st [data-r="btn"] { animation: fade calc(300ms * var(--k)) ease-out both; animation-delay: calc(1000ms * var(--k)); }
+.row[data-o="f"].go .cd:not(.has-st) { animation: rise calc(380ms * var(--k)) var(--ease) both; animation-delay: calc(var(--si, 0) * 70ms * var(--k)); }
+.row[data-o="f"].go [data-r="line"]:not(.ttl):not(.t):not(.stx) { animation: fade calc(300ms * var(--k)) ease-out both; }
+
+/* D: A + B + C. Status line (C) turns into a typed title (A); the body opens and types while the figures count and the bars fill (B). Everything ends in about 1.7s. */
+.row[data-o="g"] .cd.has-st .stx { display: block; }
+.row[data-o="g"].go .cd.has-st .stx { background: linear-gradient(100deg, var(--black-60) 40%, var(--black-30) 50%, var(--black-60) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen calc(600ms * var(--k)) linear 1, statusOut calc(600ms * var(--k)) ease-out forwards; }
+.row[data-o="g"].go .cd.has-st .ttl { animation: wipe calc(380ms * var(--k)) ease-out both; animation-delay: calc(500ms * var(--k)); }
+.row[data-o="g"].go .cd.has-st > .bd { animation: unfurl calc(420ms * var(--k)) var(--ease) both; animation-delay: calc(600ms * var(--k)); }
+.row[data-o="g"].go .cd [data-r="line"]:not(.ttl) { animation: wipe calc(380ms * var(--k)) ease-out both; animation-delay: calc((800ms + var(--si, 0) * 120ms + var(--j, 0) * 90ms) * var(--k)); }
+.row[data-o="g"].go .cd [data-r="bar"] { animation: grow calc(800ms * var(--k)) var(--ease) both; animation-delay: calc((850ms + var(--j, 0) * 90ms) * var(--k)); }
+.row[data-o="g"].go .cd [data-r="btn"] { animation: fade calc(300ms * var(--k)) ease-out both; animation-delay: calc((1250ms + var(--j, 0) * 60ms) * var(--k)); }
+.row[data-o="g"].go .chip { animation: pop calc(300ms * var(--k)) var(--ease) both; animation-delay: calc(1100ms * var(--k)); }
+.row[data-o="g"].go .th > [data-r="line"], .row[data-o="g"].go .th > .say { animation: wipe calc(400ms * var(--k)) ease-out both; }
+.row[data-o="g"].go .th > .lbl { animation: wipe calc(380ms * var(--k)) ease-out both; animation-delay: calc(750ms * var(--k)); }
+
+body.paused .row *, body.paused .row *::before, body.paused .row *::after { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .row *, .row *::before, .row *::after { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Agent panel: how cards arrive</h1>
+  <p class="lede">Three ways, and a fourth that combines them, for the ROT recommendation, the prompt cards, a summary and an action card to appear, plus today’s for comparison. Each row plays the same three moments: the home screen, a summary in the thread, an action card in the thread.</p>
+  <ul class="rules">
+    <li>Content is never held back: the first frame already has the final layout, so no skeleton and no spinner stand in front of it.</li>
+    <li>No edge, beam, rail or halo around cards. The motion lives on the content itself and finishes inside about a second.</li>
+    <li>Each option is a different idea of what intelligence arriving looks like: setting type, computing, or a status that turns into the result.</li>
+  </ul>
+  <div class="bar">
+    <button class="ghost" id="ra" type="button">Replay all</button>
+    <button class="ghost" id="sl" type="button" aria-pressed="false">Slow motion (3×)</button>
+    <button class="ghost" id="pz" type="button" aria-pressed="false">Show settled (no motion)</button>
+  </div>
+  <div id="rows"></div>
+</div>
+<script>
+var OPTS = [
+  ['t', 'Today', 'Blocks rise and fade in as a cascade; bars draw after. Included as the yardstick.'],
+  ['b', 'A. Typeset', 'The card is already there at full size. Its text is set line by line, left to right, like the agent writing it. Reads as the same voice as the typed replies.'],
+  ['d', 'B. The figures compute', 'The card is simply present. Only the evidence moves: numbers count up, bars fill, the delta lands last. The motion is the proof of work, so it only appears on cards that carry data.'],
+  ['f', 'C. A status becomes the card', 'It starts as one line naming the work ("Reviewing Retail Division…"); that line turns into the card’s title and the body opens beneath it. The status is real text, not a placeholder shape, and lasts well under a second.'],
+  ['g', 'D. A + B + C together', 'A status line names the work, then becomes the card\u2019s title as it is typed. The body opens beneath it and its lines are typed one after another while the numbers count up and the bars fill. Buttons arrive last.']
+];
+function homeStage(){ return '<div class="pn"><div class="pn-h">Veeam Intelligence</div><div class="th" data-n="3">'
+  + '<div class="t" data-r="line">How can I help with your protected data?</div>'
+  + '<div class="cd rot has-st" data-r="shell"><div class="hd"><span class="stx">Reviewing Retail Division…</span><span class="ttl" data-r="line">Review the ROT gap you found in Retail Division</span></div>'
+  + '<div class="bd"><div class="in"><div class="sub" data-r="line">412 TB of redundant, obsolete or trivial data across 6 sites.</div>'
+  + '<div class="ev" data-r="line"><span>Retail East</span><span class="tr"><i class="fl" data-r="bar" style="--w:86%"></i></span><span class="v">142 TB</span></div>'
+  + '<div class="ev" data-r="line"><span>Retail West</span><span class="tr"><i class="fl" data-r="bar" style="--w:62%"></i></span><span class="v">103 TB</span></div>'
+  + '<div class="btns"><button class="bt p" data-r="btn" type="button">Review</button></div></div></div></div>'
+  + '<div class="lbl" data-r="line">Staged scenarios</div>'
+  + '<div class="cd pr" data-r="shell"><b data-r="line">Backup volume</b><span data-r="line">How much total space am I consuming?</span></div>'
+  + '<div class="cd pr" data-r="shell"><b data-r="line">Live job states</b><span data-r="line">What’s running right now, and what’s queued or finished?</span></div>'
+  + '</div><div class="cmp">Type your message</div></div>'; }
+function summaryStage(){ return '<div class="pn"><div class="pn-h">Veeam Intelligence</div><div class="th st-thread" data-n="1">'
+  + '<div class="ub">How much total space am I consuming?</div>'
+  + '<div class="say" data-r="line">You’re consuming 184 TB across everything backed up, up 6 TB this week.</div>'
+  + '<div class="cd has-st" data-r="shell"><div class="hd"><span class="stx">Adding up repositories…</span><span class="ttl" data-r="line">Backup volume</span><span class="chip">+6 TB this week</span></div>'
+  + '<div class="bd"><div class="in"><div class="fig" data-r="line"><span data-count="184">184</span><span>TB</span></div>'
+  + '<div class="ev" data-r="line"><span>Microsoft 365</span><span class="tr"><i class="fl" data-r="bar" style="--w:100%"></i></span><span class="v">96 TB</span></div>'
+  + '<div class="ev" data-r="line"><span>Okta</span><span class="tr"><i class="fl" data-r="bar" style="--w:49%"></i></span><span class="v">47 TB</span></div>'
+  + '<div class="ev" data-r="line"><span>Entra ID</span><span class="tr"><i class="fl" data-r="bar" style="--w:43%"></i></span><span class="v">41 TB</span></div>'
+  + '<div class="src" data-r="line">Repository inventory, as of 9:42 AM</div></div></div></div>'
+  + '</div><div class="cmp">Type your message</div></div>'; }
+function actionStage(){ return '<div class="pn"><div class="pn-h">Veeam Intelligence</div><div class="th st-thread" data-n="1">'
+  + '<div class="ub">Clean up the ROT gap in Retail Division.</div>'
+  + '<div class="say" data-r="line">I’d like to make one change. You can review it first.</div>'
+  + '<div class="cd has-st" data-r="shell"><div class="hd"><span class="stx">Preparing the change…</span><span class="ttl" data-r="line">Exclude ROT data from Retail Division</span><span class="chip n">Needs approval</span></div>'
+  + '<div class="bd"><div class="in"><dl class="kv" data-r="line" style="margin:0"><dt>Scope</dt><dd>6 sites, 3 workloads</dd><dt>Frees</dt><dd><span data-count="38">38</span> TB</dd><dt>Reversal</dt><dd>One step restores the prior policy</dd></dl>'
+  + '<div class="btns"><button class="bt p" data-r="btn" type="button">Review</button><button class="bt s" data-r="btn" type="button">Approve</button><button class="bt t" data-r="btn" type="button">Decline</button></div></div></div></div>'
+  + '</div><div class="cmp">Type your message</div></div>'; }
+function build(){
+  var h = '';
+  OPTS.forEach(function(o){
+    h += '<section class="row" data-o="' + o[0] + '"><div class="row-head"><div><h2>' + o[1] + '</h2><p>' + o[2] + '</p></div><button class="ghost rp" type="button">Replay</button></div>'
+      + '<div class="stages"><div><div class="cap">Home: ROT card and prompts</div>' + homeStage() + '</div>'
+      + '<div><div class="cap">Summary in the thread</div>' + summaryStage() + '</div>'
+      + '<div><div class="cap">Action card in the thread</div>' + actionStage() + '</div></div></section>';
+  });
+  document.getElementById('rows').innerHTML = h;
+  document.querySelectorAll('.th').forEach(function(th){
+    var i = 0, si = 0;
+    th.style.setProperty('--n', th.getAttribute('data-n'));
+    th.querySelectorAll('[data-r]').forEach(function(el){
+      if (el.getAttribute('data-r') === 'shell') { el.style.setProperty('--si', si++); } else { el.style.setProperty('--i', i++); }
+    });
+    th.querySelectorAll('.cd [data-r="shell"], .cd').forEach(function(){});
+  });
+  document.querySelectorAll('.cd').forEach(function(c){ var j = 0; c.querySelectorAll('[data-r="line"], [data-r="bar"], [data-r="btn"]').forEach(function(el){ if (!el.classList.contains('ttl')) el.style.setProperty('--j', j++); }); });
+  document.querySelectorAll('.cd.pr, .cd.rot').forEach(function(c){ if (!c.style.getPropertyValue('--si')) c.style.setProperty('--si', 0); });
+}
+function ease(t){ return 1 - Math.pow(1 - t, 3); }
+function play(row){
+  row.classList.remove('go');
+  var cnt = row.querySelectorAll('[data-count]');
+  cnt.forEach(function(c){ c.textContent = c.getAttribute('data-count'); });
+  void row.offsetWidth;
+  row.classList.add('go');
+  var _o = row.getAttribute('data-o');
+  if ((_o === 'd' || _o === 'g') && !document.body.classList.contains('paused')) {
+    var k = document.body.classList.contains('slow') ? 3 : 1, t0 = performance.now() + (_o === 'g' ? 850 * k : 0), dur = (_o === 'g' ? 800 : 900) * k;
+    cnt.forEach(function(c){ c.textContent = '0'; });
+    (function step(now){ var p = Math.max(0, Math.min(1, (now - t0) / dur)); cnt.forEach(function(c){ c.textContent = Math.round(parseInt(c.getAttribute('data-count'), 10) * ease(p)); }); if (p < 1) requestAnimationFrame(step); })(t0);
+  }
+}
+build();
+var rows = document.querySelectorAll('.row');
+rows.forEach(function(r){ r.querySelector('.rp').addEventListener('click', function(){ play(r); }); });
+document.getElementById('ra').addEventListener('click', function(){ rows.forEach(play); });
+function tog(id, cls){ var b = document.getElementById(id); b.addEventListener('click', function(){ var on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); document.body.classList.toggle(cls, on); }); }
+tog('sl', 'slow'); tog('pz', 'paused');
+var seen = new IntersectionObserver(function(es){ es.forEach(function(e){ if (e.isIntersecting && !e.target._done) { e.target._done = true; play(e.target); } }); }, { threshold: .35 });
+rows.forEach(function(r){ seen.observe(r); });
+</script>
+</body>
+</html>

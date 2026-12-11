@@ -2975,7 +2975,7 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-reason.quiet .ai-tr2-kv .v { font-size: 11px; line-height: 17px; }
 .ai-reason.quiet .ai-tr2-kv.res { margin-top: 2px; }
 .ai-reason.quiet .ai-tr2-kv.res .v { color: var(--black-80); }
-.aiac-strip, .aiac-legend, .aiac-vrows, .aiac-act-vis { --chart-soft-green: var(--em-green); --chart-soft-gold: var(--orange); --chart-soft-red: var(--red); --chart-soft-blue: var(--blue); }
+.aiac-strip, .aiac-legend, .aiac-vrows, .aiac-act-vis { --chart-soft-green: var(--em-green); --chart-soft-gold: var(--orange); --chart-soft-red: var(--red); --chart-soft-blue: var(--status-blue); }   /* the real blue: var(--blue) is the brand green now, which made a 'blue' segment a second green next to the green one */
 .aiac-strip { display: flex; gap: 2px; height: 8px; margin-top: 10px; }
 .aiac-strip span { height: 100%; border-radius: 2px; }
 .aiac-vrows { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
@@ -7167,7 +7167,7 @@ renderHub();
       ms.slice(-2).forEach(function(m){
         if (!m) return;
         var parts = [];
-        if (m.role === 'card') parts.push([m, (m.card && m.card.approval) ? GATE_ARRIVAL_MS + sayMs(approvalLeadHtml(m.card.approval)) : AIAC_ARRIVAL_MS]);
+        if (m.role === 'card') parts.push([m, (m.card && m.card.approval) ? APPR_ARRIVAL_MS + sayMs(approvalLeadHtml(m.card.approval)) : AIAC_ARRIVAL_MS]);
         if (m.gate) parts.push([m.gate, GATE_ARRIVAL_MS + ((!m._noSay && !m._arrival) ? sayMs(m.html) : 0)]);
         parts.forEach(function(p){
           var o = p[0]; if (!o || o._arrived) return;
@@ -7327,9 +7327,10 @@ renderHub();
   // hand it. Lives here so the four copies of the renderer cannot drift on the timing. Returns a fragment spliced
   // INSIDE the class attribute — it closes the class and opens style — so a call site reads
   //   '<div class="aiac' + arrive + '" data-aiac=…'
-  var AIAC_ARRIVAL_MS = 1260;   // --cascade-end 640 + --gap 160 + 300 slowest delay + ~160 tail
+  var AIAC_ARRIVAL_MS = 2900;   // --cascade-end 640 + --gap 160 + 300 slowest delay + ~160 tail
   var GATE_ARRIVAL_MS = 760;
-  function arrival(o, total, lead){
+  var APPR_ARRIVAL_MS = 1700;   // the ROT approval: status beat + typeset rows + decision (see the CSS block below)
+  function arrival(o, total, lead, st){
     try {
       if (!o) return '';
       if (o._arrived) return '';                                   // carried/restored: renders settled
@@ -7338,10 +7339,65 @@ renderHub();
       if (!o._arriveAt) o._arriveAt = Date.now();
       var el = Date.now() - o._arriveAt;
       if (el > total + (lead || 0)){ o._arrived = true; return ''; }
-      return ' is-arriving" style="--elapsed:' + el + 'ms' + (lead ? ';--lead:' + lead + 'ms' : '');
+      return ' is-arriving" style="--elapsed:' + el + 'ms' + (lead ? ';--lead:' + lead + 'ms' : '') + (st ? ";--st:'" + st + "'" : '');
     } catch(e){ return ''; }
   }
-  window.vdcCardArrival = function(m){ return arrival(m, AIAC_ARRIVAL_MS); };
+  window.vdcCardArrival = function(m){ return arrival(m, AIAC_ARRIVAL_MS, 0, 'Gathering the figures\u2026'); };
+  // THE FIGURES COUNT UP (user 2026-12-11, part of card arrival D). A card that is arriving carries --elapsed; its row values
+  // count from 0 to their figure from 1180ms to 1780ms into the sequence, resuming from --elapsed when #aiBody is rebuilt. Only
+  // the first number of a value moves ("142/200 TB": the 142), with its separators, decimals, prefix and unit untouched.
+  (function(){
+    var NUM = /^(\D*?)(\d[\d,]*(?:\.\d+)?)(.*)$/, START = 1180, DUR = 600;
+    function ease(t){ return 1 - Math.pow(1 - t, 3); }
+    function fmt(n, dec, commas){ var s = n.toFixed(dec); if (commas){ var p = s.split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ','); s = p.join('.'); } return s; }
+    function sweep(){
+      try {
+        var body = document.getElementById('aiBody'); if (!body) return;
+        body.querySelectorAll('.aiac.is-arriving .aiac-strip').forEach(function(st){
+          // The grey segment is the container the value segment is measured against: lay it down full width first (the ::before track), then the value segment loads into it.
+          if (st._vdcTrk) return;
+          var sr = st.getBoundingClientRect(); if (!sr.width){ setTimeout(schedule, 60); return; }   // not laid out yet (the panel is still opening): measure again shortly
+          st._vdcTrk = true;
+          st.querySelectorAll('span').forEach(function(sp){
+            if (sr.width){ var pr = sp.getBoundingClientRect(); sp.style.setProperty('--w0', Math.max(0, (pr.left - sr.left) / sr.width).toFixed(3)); sp.style.setProperty('--wf', Math.max(0.02, pr.width / sr.width).toFixed(3)); }
+            var c = getComputedStyle(sp).backgroundColor, m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(c);
+            if (m && Math.max(+m[1], +m[2], +m[3]) - Math.min(+m[1], +m[2], +m[3]) < 12 && +m[1] < 250) st.style.setProperty('--trk', c);
+          });
+        });
+        body.querySelectorAll('.aiac.is-arriving .aiac-vrow .val, .aiac.is-arriving .aiac-act-vis .val').forEach(function(v){
+          if (v._vdcCu) return; v._vdcCu = true;
+          var m = NUM.exec(v.textContent || ''); if (!m) return;
+          var raw = m[2], target = parseFloat(raw.replace(/,/g, '')); if (!isFinite(target)) return;
+          var dec = (raw.split('.')[1] || '').length, commas = raw.indexOf(',') >= 0;
+          var card = v.closest('.aiac'), el0 = parseFloat((card && card.style.getPropertyValue('--elapsed')) || '0') || 0, t0 = performance.now();
+          (function step(now){
+            if (!v.isConnected) return;
+            var p = Math.max(0, Math.min(1, (el0 + (now - t0) - (v.closest('.aiac-act-vis') ? 2130 : START)) / DUR));
+            v.textContent = m[1] + fmt(target * ease(p), dec, commas) + m[3];
+            if (p < 1) requestAnimationFrame(step);
+          })(t0);
+        });
+      } catch(e){}
+    }
+    var pending = false;
+    function schedule(){ if (pending) return; pending = true; requestAnimationFrame(function(){ pending = false; sweep(); }); }
+    function arm(){ var b = document.getElementById('aiBody'); if (!b){ setTimeout(arm, 400); return; } new MutationObserver(schedule).observe(b, { childList: true }); schedule(); }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arm); else arm();
+  })();
+
+  // The menu home (staged scenarios) types its card text in ONCE per arrival, not on every rebuild: aiRender rewrites #aiBody wholesale (on any
+  // click, any message), and a rule keyed only on .ai-home-card would replay each time. Returns ' is-fresh' while the first render's window
+  // (2s) is open, and starts a new window only after the home has been off screen for 4s (a new chat, a reopened panel).
+  window.vdcHomeFresh = function(){
+    try {
+      if (!window.aiAgent) return '';
+      var n = Date.now(); if (!aiAgent._homeLast || n - aiAgent._homeLast > 4000) aiAgent._homeAt = n; aiAgent._homeLast = n;
+      var el = n - aiAgent._homeAt;
+      // --elapsed: a rebuild inside the window (the panel renders the home more than once as it opens) resumes the cascade where it had got to, instead of starting over.
+      return (el < 2000) ? ' is-fresh" style="--elapsed:' + el + 'ms' : '';
+    } catch(e){ return ''; }
+  };
+
   // THE APPROVAL ARRIVES TOO (user 2026-10-29: "when i click the Mark Aldridge left the company scenario… the
   // card appears immediately without animating in"). The card in that flow is the APPROVAL block, not an .aiac
   // answer card, and only .aiac had ever been given the B7 treatment — so whether a scenario's centrepiece
@@ -7425,6 +7481,8 @@ renderHub();
       var appr = !rev && (defaultPrimary ? b.primary !== false : !!b.primary);
       return { b:b, i:i, review:rev, approve:appr, primary:false };
     });
+    var _any = L.some(function(x){ return x.review || x.approve; });
+    L.forEach(function(x){ x.decline = _any && !x.review && !x.approve; });   // the answer that turns the proposal down: flat text, last
     if (!L.some(function(x){ return x.review; })){ L.forEach(function(x){ x.primary = x.approve; }); return L; }
     L.forEach(function(x){ x.primary = x.review; });
     return L.filter(function(x){ return x.review; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return !x.review && !x.approve; }));
@@ -7445,7 +7503,7 @@ renderHub();
   window.vdcGateBtnsHtml = function(buttons){
     return '<div class="ai-gate-btns">' + gateRow(window.vdcGateLayout(buttons, false), function(x){
       var b = x.b;
-      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + (x.decline ? ' ai-decline' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
         + (x.approve ? CHECK_IC : '') + (b.nav ? dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ') : '')
         + '<span class="ai-gate-btn-label">' + esc(b.label) + '</span>' + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
     }) + '</div>';
@@ -7454,7 +7512,7 @@ renderHub();
   window.vdcDecisionBtnsHtml = function(btns){
     return '<div class="ai-gate-btns">' + gateRow(window.vdcGateLayout(btns, true), function(x){
       var b = x.b;
-      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + '"' + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + esc(b.label)
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.decline ? ' ai-decline' : '') + '"' + (b.attr ? ' ' + b.attr : '') + ' onclick="' + b.onclick + '">' + esc(b.label)
         + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
     }) + '</div>';
   };
@@ -7551,7 +7609,7 @@ renderHub();
     var settled = !!m._arrived;   // carried from another page: history, not an arrival
     var leadHtml = approvalLeadHtml(ap);
     var say = (leadHtml && !settled && typeof window.vdcSayHtml === 'function') ? window.vdcSayHtml(leadHtml, m) : leadHtml;
-    var arrive = settled ? '' : arrival(m, GATE_ARRIVAL_MS + sayMs(leadHtml), sayMs(leadHtml));
+    var arrive = settled ? '' : arrival(m, APPR_ARRIVAL_MS + sayMs(leadHtml), sayMs(leadHtml), 'Reviewing the proposal\u2026');
     var btns = window.vdcDecisionBtnsHtml(ap.btns || []);   // the row, in look-first order (see vdcGateLayout)
     if (ap.strip){   // THE DECISION STRIP (user 2026-11-11): the same approval, reduced to its ask and its verbs, for the foot of a follow-up answer. Same data-decide key, so the one sync seals it with the card above.
       var arriveS = settled ? '' : arrival(m, GATE_ARRIVAL_MS);
@@ -7698,7 +7756,7 @@ renderHub();
     var titleHtml = say('Welcome back.', 0);
     var subHtml = say(subTxt, 60);
     var cardFrom = 60 + tEnd * step + 260 + 40;   // the concerns follow the sentence that introduces them: after its LAST word has finished fading in, not when it starts
-    var inner = '<span class="ai-home-glyph" aria-hidden="true">' + (glyphHtml || '') + '</span>'
+    var inner = ''
       + '<div class="ai-home-title' + (typed ? ' vdc-typing' : '') + '">' + titleHtml + '</div>'
       + '<div class="ai-home-sub' + (typed ? ' vdc-typing' : '') + '">' + subHtml + '</div>'
       // Travel is marked: a concern that LEAVES for Activity carries the open-in-new glyph, one that speaks into
@@ -7999,6 +8057,17 @@ renderHub();
     + '.ai-home .vdc-arrive { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; }\n'
     + '@media (prefers-reduced-motion: reduce) { .vdc-typing .vdc-w, .ai-home .vdc-arrive { animation:none !important; } }\n'
     + 'body.ai-nofx .vdc-typing .vdc-w, body.ai-nofx .ai-home .vdc-arrive { animation:none !important; }\n'
+    + '.ai-home.is-fresh .ai-home-card-t, .ai-home.is-fresh .ai-home-card-p { animation:aiWipe 380ms ease-out both; }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(1) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(260ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(1) .ai-home-card-t { animation-delay:calc(380ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(1) .ai-home-card-p { animation-delay:calc(470ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(2) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(400ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(2) .ai-home-card-t { animation-delay:calc(520ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(2) .ai-home-card-p { animation-delay:calc(610ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(3) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(540ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(3) .ai-home-card-t { animation-delay:calc(660ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(3) .ai-home-card-p { animation-delay:calc(750ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(4) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(680ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(4) .ai-home-card-t { animation-delay:calc(800ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(4) .ai-home-card-p { animation-delay:calc(890ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(5) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(820ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(5) .ai-home-card-t { animation-delay:calc(940ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(5) .ai-home-card-p { animation-delay:calc(1030ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(6) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(960ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(6) .ai-home-card-t { animation-delay:calc(1080ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(6) .ai-home-card-p { animation-delay:calc(1170ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(7) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(1100ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(7) .ai-home-card-t { animation-delay:calc(1220ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(7) .ai-home-card-p { animation-delay:calc(1310ms - var(--elapsed, 0ms)); }\n'
+    + '.ai-home.is-fresh .ai-home-card:nth-of-type(8) { animation:aiTaskRise 260ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(1240ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(8) .ai-home-card-t { animation-delay:calc(1360ms - var(--elapsed, 0ms)); } .ai-home.is-fresh .ai-home-card:nth-of-type(8) .ai-home-card-p { animation-delay:calc(1450ms - var(--elapsed, 0ms)); }\n'
+    + '@media (prefers-reduced-motion: reduce) { .ai-home .ai-home-card, .ai-home .ai-home-card-t, .ai-home .ai-home-card-p { animation:none !important; } }\n'
+    + 'body.ai-nofx .ai-home .ai-home-card, body.ai-nofx .ai-home .ai-home-card-t, body.ai-nofx .ai-home .ai-home-card-p { animation:none !important; }\n'
     /* CARD ARRIVAL — B7 "cascade then draw" (user 2026-10-29, picked from agent-panel-motion.html). Two beats:
        the card builds in reading order (headline → sub → strip → caption → rows), then after --gap the strip and
        bars measure out from zero, and the decision lands with the last bar. The agent states the finding, pauses,
@@ -8009,39 +8078,58 @@ renderHub();
        follow-up line, the quick-prompt dock) lost the rest of its arrival and simply appeared. Now the card carries
        --elapsed, the ms since it was first laid out, and every delay subtracts it: a re-render resumes the sequence
        at the point it had reached instead of replaying or snapping. Past the end, aiacCardHtml drops the class. */
+    /* CARD ARRIVAL — D (user 2026-12-11, picked from agent-card-arrival-proto.html): a status line, then typeset, then the figures compute.
+       The card frame is there from the first frame at its FINAL size (the thread never resizes under the reader's eye); a one-line status
+       names the work for ~0.6s where the title will be, then the title is typed in, the body lines are typed one after another, the bars
+       fill and the figures count up (vdcCountUps), and the decision lands last. Still --elapsed-resumable: every delay subtracts it, so a
+       rebuild of #aiBody picks the sequence up where it had got to. No skeleton, no edge, no halo. */
     + '@keyframes aiTaskRise { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }\n'
     + '@keyframes aiacDrawBar { from { transform:scaleX(0); } to { transform:scaleX(1); } }\n'
     + '@keyframes aiacStripGrow { from { transform:scaleX(0); } to { transform:scaleX(1); } }\n'
-    + '.aiac.is-arriving { --cascade-end:640ms; --gap:160ms; --elapsed:0ms; animation:aiTaskRise 220ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(0ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-headline, .aiac.is-arriving .aiac-headsub, .aiac.is-arriving .aiac-strip,\n'
-    + '.aiac.is-arriving .aiac-vcap, .aiac.is-arriving .aiac-vrow, .aiac.is-arriving .aiac-decide,\n'
-    + '.aiac.is-arriving .aiac-sec { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    + '.aiac.is-arriving .aiac-headline { animation-delay:calc(50ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-headsub { animation-delay:calc(110ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-strip { animation-delay:calc(180ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vcap { animation-delay:calc(250ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) { animation-delay:calc(300ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) { animation-delay:calc(350ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) { animation-delay:calc(400ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) { animation-delay:calc(450ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-sec { animation-delay:calc(var(--cascade-end) + var(--gap) + 240ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-decide { animation-delay:calc(var(--cascade-end) + var(--gap) + 300ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-strip span { transform-origin:left center; animation:aiacStripGrow 500ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--cascade-end) + var(--gap) - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow .track span { transform-origin:left center; animation:aiacDrawBar 420ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 80ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 150ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 220ms - var(--elapsed)); }\n'
-    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .track span { animation-delay:calc(var(--cascade-end) + var(--gap) + 290ms - var(--elapsed)); }\n'
-    + '@media (prefers-reduced-motion: reduce) { .aiac.is-arriving, .aiac.is-arriving * { animation:none !important; } }\n'
-    + 'body.ai-nofx .aiac.is-arriving, body.ai-nofx .aiac.is-arriving * { animation:none !important; }\n'
-    /* APPROVAL / QUESTION ARRIVAL — the same cascade, one beat shorter. The block rises, then its labelled rows
-       build in reading order and the decision buttons land last, so the user reads the proposal before the
-       controls for it appear. --elapsed works exactly as it does on .aiac above. */
+    + '@keyframes aiWipe { from { clip-path:inset(-2px 100% -2px 0); } to { clip-path:inset(-2px -2px -2px 0); } }\n'
+    + '@keyframes aiSheen { from { background-position:200% 0; } to { background-position:-100% 0; } }\n'
+    + '@keyframes aiStatusOut { 0%, 70% { opacity:1; } 100% { opacity:0; } }\n'
+    + '@keyframes aiPopIn { from { opacity:0; transform:scale(.8); } to { opacity:1; transform:none; } }\n'
+    + '.aiac.is-arriving, .vdc-appr.is-arriving { --elapsed:0ms; --lead:0ms; position:relative; animation:aiTaskRise 220ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--lead, 0ms) + 0ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving::before, .vdc-appr.is-arriving::before { content:var(--st, none); position:absolute; left:16px; top:12px; z-index:1; font-size:14px; line-height:20px; color:transparent; pointer-events:none; background:linear-gradient(100deg, var(--black-60) 40%, var(--black-30) 50%, var(--black-60) 60%) 0 0 / 300% 100%; -webkit-background-clip:text; background-clip:text; animation:aiSheen 600ms linear both, aiStatusOut 600ms ease-out forwards; animation-delay:calc(var(--lead, 0ms) + 0ms - var(--elapsed)), calc(var(--lead, 0ms) + 0ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-headline, .aiac.is-arriving .aiac-headsub, .aiac.is-arriving .aiac-insightx, .aiac.is-arriving .aiac-legend,\n'
+    + '.aiac.is-arriving .aiac-vcap, .aiac.is-arriving .aiac-sec, .aiac.is-arriving .aiac-decide { animation:aiWipe 380ms ease-out both; }\n'
+    + '.aiac.is-arriving .aiac-headline { animation-delay:calc(500ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-headsub { animation-delay:calc(590ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-legend { animation-delay:calc(740ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vcap { animation-delay:calc(800ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(1) .val { animation-delay:calc(800ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .track { animation-delay:calc(800ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(2) .val { animation-delay:calc(890ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .track { animation-delay:calc(890ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(3) .val { animation-delay:calc(980ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .track { animation-delay:calc(980ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .lbl, .aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .val { animation-delay:calc(1070ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .track { animation-delay:calc(1070ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow .lbl, .aiac.is-arriving .aiac-vrow .val { animation:aiWipe 380ms ease-out both; }\n'
+    + '.aiac.is-arriving .aiac-vrow .track { animation:aiWipe 350ms ease-out both; }\n'
+    + '.aiac.is-arriving .aiac-vrow .track span { transform-origin:left center; animation:aiacDrawBar 500ms cubic-bezier(.2,.7,.3,1) both; }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(1) .track span { animation-delay:calc(1180ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(2) .track span { animation-delay:calc(1270ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(3) .track span { animation-delay:calc(1360ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-vrow:nth-of-type(n+4) .track span { animation-delay:calc(1450ms - var(--elapsed)); }\n'
+    + '@keyframes aiTrk { 0% { clip-path:inset(0 100% 0 0); opacity:1; } 20%, 99% { clip-path:inset(0 0 0 0); opacity:1; } 100% { clip-path:inset(0 0 0 0); opacity:0; } }\n'
+    + '.aiac.is-arriving .aiac-strip { position:relative; animation:none; }\n'
+    + '.aiac.is-arriving .aiac-strip::before { content:\'\'; position:absolute; inset:0; border-radius:2px; background:var(--trk, transparent); pointer-events:none; animation:aiTrk 1900ms linear both; animation-delay:calc(680ms - var(--elapsed)); }\n'
+    /* The value segments load as ONE left-to-right sweep (green, then orange, then red): each segment starts where the one before it ended and takes time in proportion to its width. --w0 / --wf are its start and width as fractions of the strip, set by vdcCountUps' sweep. */
+    + '.aiac.is-arriving .aiac-strip span { position:relative; z-index:1; animation:aiWipe calc(var(--wf, 1) * 900ms) linear both; animation-delay:calc(1150ms + var(--w0, 0) * 900ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-sec { animation-delay:calc(1700ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-act-vis .track { animation:aiWipe 350ms ease-out both; animation-delay:calc(1750ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-act-vis .track span { transform-origin:left center; animation:aiacDrawBar 500ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(2130ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-act-vis .val { animation:aiWipe 380ms ease-out both; animation-delay:calc(1750ms - var(--elapsed)); }\n'
+    + '.aiac.is-arriving .aiac-decide { animation-delay:calc(2300ms - var(--elapsed)); }\n'
+    + '@media (prefers-reduced-motion: reduce) { .aiac.is-arriving, .aiac.is-arriving *, .aiac.is-arriving::before { animation:none !important; } .aiac.is-arriving::before { display:none; } }\n'
+    + 'body.ai-nofx .aiac.is-arriving, body.ai-nofx .aiac.is-arriving * { animation:none !important; } body.ai-nofx .aiac.is-arriving::before { display:none; }\n'
+    /* APPROVAL / QUESTION ARRIVAL — typeset too. A gate (a question and its buttons) has no status line and stays brief; the ROT approval (.vdc-appr) gets the
+       status beat and then the same order as the answer card: name, rows, ask, decision last. --lead still holds everything until the sentence above has been said. */
     + '.ai-approval.is-arriving, .ai-gate.is-arriving { --elapsed:0ms; --lead:0ms; animation:aiTaskRise 220ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(var(--lead, 0ms) + 0ms - var(--elapsed)); }\n'
-    + '.ai-approval.is-arriving .ai-approval-row, .ai-approval.is-arriving .ai-appr-trail-hd, .ai-approval.is-arriving .ai-gate-btns,\n'
-    + '.ai-gate.is-arriving .ai-gate-q, .ai-gate.is-arriving .ai-gate-btns { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    /* Counted with sibling chains, not :nth-of-type — the rows are divs preceded by .ai-approval-hd, which is also
-       a div, so nth-of-type would start the cascade at 2 and collapse the first two rows onto one beat. */
+    + '.ai-approval.is-arriving .ai-approval-row, .ai-approval.is-arriving .ai-appr-trail-hd, .ai-gate.is-arriving .ai-gate-q { animation:aiWipe 340ms ease-out both; }\n'
+    + '.ai-approval.is-arriving .ai-gate-btns, .ai-gate.is-arriving .ai-gate-btns { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
     + '.ai-approval.is-arriving .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 120ms - var(--elapsed)); }\n'
     + '.ai-approval.is-arriving .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 190ms - var(--elapsed)); }\n'
     + '.ai-approval.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 260ms - var(--elapsed)); }\n'
@@ -8050,8 +8138,8 @@ renderHub();
     + '.ai-approval.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 470ms - var(--elapsed)); }\n'
     + '.ai-gate.is-arriving .ai-gate-q { animation-delay:calc(var(--lead, 0ms) + 120ms - var(--elapsed)); }\n'
     + '.ai-gate.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 260ms - var(--elapsed)); }\n'
-    + '@media (prefers-reduced-motion: reduce) { .ai-approval.is-arriving, .ai-approval.is-arriving *, .ai-gate.is-arriving, .ai-gate.is-arriving * { animation:none !important; } }\n'
-    + 'body.ai-nofx .ai-approval.is-arriving, body.ai-nofx .ai-approval.is-arriving *, body.ai-nofx .ai-gate.is-arriving, body.ai-nofx .ai-gate.is-arriving * { animation:none !important; }\n'
+    + '@media (prefers-reduced-motion: reduce) { .ai-approval.is-arriving, .ai-approval.is-arriving *, .ai-gate.is-arriving, .ai-gate.is-arriving *, .vdc-appr.is-arriving::before { animation:none !important; } .vdc-appr.is-arriving::before { display:none; } }\n'
+    + 'body.ai-nofx .ai-approval.is-arriving, body.ai-nofx .ai-approval.is-arriving *, body.ai-nofx .ai-gate.is-arriving, body.ai-nofx .ai-gate.is-arriving * { animation:none !important; } body.ai-nofx .vdc-appr.is-arriving::before { display:none; }\n'
     + '.ai-reason-head span.vdc-tick { --elapsed:0ms; display:inline-block; animation:vdcWordIn 300ms cubic-bezier(.2,.7,.3,1) both; animation-delay:calc(0ms - var(--elapsed)); }\n'
     + '@media (prefers-reduced-motion: reduce) { .ai-reason-head span.vdc-tick { animation:none !important; } }\n'
     + 'body.ai-nofx .ai-reason-head span.vdc-tick { animation:none !important; }\n'
@@ -8083,13 +8171,20 @@ renderHub();
     + '.vdc-appr-ask { margin:8px 0 12px; font-size:14px; line-height:20px; color:var(--black-100,#1f2229); }\n'
     + '.vdc-appr-decide { container-type:inline-size; }\n'
     + '.vdc-appr-decide .ai-gate-btns { margin-top:0; }\n'
+    + '.ai-gate-btn.ai-decline { border-color:transparent; background:transparent; color:var(--em-green); }   /* DECLINE IS TEXT ONLY (user 2026-12-11): review is the solid primary, approve the outlined secondary, decline the flat tertiary */\n'
+    + '.ai-gate-btn.ai-decline:hover { background:var(--em-green-tint); border-color:transparent; color:var(--em-green); }\n'
     + '.ai-gate-pair { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }   /* the two answers, together on the right; wraps as one unit */\n'
     + '@container (max-width: 303px) { .vdc-appr-decide .ai-gate-pair { margin-left:0; } }   /* row wrapped: the pair is left-aligned on its own line */\n'
     + '.vdc-appr-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* a row with no review verb and three buttons: the decline still sits apart */\n'
-    + '.vdc-appr.is-arriving .vdc-appr-chip, .vdc-appr.is-arriving .vdc-appr-top, .vdc-appr.is-arriving .vdc-appr-ask { animation:aiTaskRise 240ms cubic-bezier(.2,.7,.3,1) both; }\n'
-    + '.vdc-appr.is-arriving .vdc-appr-chip { animation-delay:calc(var(--lead, 0ms) + 40ms - var(--elapsed)); }\n'
-    + '.vdc-appr.is-arriving .vdc-appr-top { animation-delay:calc(var(--lead, 0ms) + 80ms - var(--elapsed)); }\n'
-    + '.vdc-appr.is-arriving .vdc-appr-ask { animation-delay:calc(var(--lead, 0ms) + 400ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-chip, .vdc-appr.is-arriving .vdc-appr-top, .vdc-appr.is-arriving .vdc-appr-ask { animation:aiWipe 340ms ease-out both; }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-chip { animation-delay:calc(var(--lead, 0ms) + 500ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-top { animation-delay:calc(var(--lead, 0ms) + 580ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 670ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 760ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 850ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 940ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .vdc-appr-ask { animation-delay:calc(var(--lead, 0ms) + 1030ms - var(--elapsed)); }\n'
+    + '.vdc-appr.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 1180ms - var(--elapsed)); }\n'
     + '.aiac-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* the decline sits apart from the two actions that move the recommendation forward */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-btns [data-dismiss] { margin-left:0; } }   /* row wrapped: left-aligned on its own line */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
@@ -8458,8 +8553,7 @@ function aiRenderHome(){
     var _arr = window.vdcNotifArrivalHtml(glyphSrc ? glyphSrc.innerHTML : '');
     if (_arr){ body.innerHTML = _arr; return; }
   }
-  body.innerHTML = '<div class="ai-home">'
-    + '<span class="ai-home-glyph" aria-hidden="true">' + (glyphSrc ? glyphSrc.innerHTML : '') + '</span>'
+  body.innerHTML = '<div class="ai-home' + (typeof window.vdcHomeFresh === 'function' ? window.vdcHomeFresh() : '') + '">'
     + '<div class="ai-home-title">Veeam Intelligence</div>'
     + '<div class="ai-home-sub">This panel picks up a conversation carried from Protected Data — open the assistant there and click through to the Agent Hub to see it in context here.</div>'
     + '</div>';
