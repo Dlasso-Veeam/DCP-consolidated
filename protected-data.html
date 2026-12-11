@@ -86,9 +86,8 @@
   --grey-100: #5f767c;
 
   /* Veeam AI brand gradient — single source; all AI chrome reads this var */
-  --ai-grad: conic-gradient(from 90deg,
-    #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg,
-    #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg);
+  --ai-grad: conic-gradient(from 90deg, var(--ai-stops));
+  --ai-stops: #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg;   /* the same stops as --ai-grad as a bare list, so the lit buttons can set a start angle */
   --blue: #1ca8dd;
   --blue-60: #49b9e4;     /* lighter blue — button hover state */
   --blue-light: #f3fafd;
@@ -250,29 +249,33 @@ a.vn-fly-title:hover { color: var(--blue); }
    being clearly larger/softer than round 1's tightly-clipped version.
    Sparkle stays at 12px (that ratio read correctly in round 2). Still
    inline SVG + CSS, no raster asset, per the DS icon rule. */
-.vn-ai-launcher { position: relative; width: 40px; height: 40px; padding: 0; margin-bottom: 16px; border: none; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.vn-ai-launcher::before { content: ""; position: absolute; inset: -6px; background: var(--ai-grad); filter: blur(14px); opacity: 0.85; animation: vnAiSpin 6s linear infinite; }
-/* The sparkle glyph itself animates too (user 2026-09-29, missed in
-   rounds 1-2) — not just the background glow. It pulses in size while
-   rotating, on its own shorter loop distinct from the glow's 6s spin. */
-.vn-ai-launcher svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; animation: vnAiSparklePulse 2.4s ease-in-out infinite; }
-@keyframes vnAiSpin { to { transform: rotate(360deg); } }
+/* Rail AI launcher, bordered tile (user 2026-12-11, built and approved in rail-agent-button-proto.html).
+   Figma: Veeam Vision Button, icon-only, with the AI gradient border (the in-page ask button's recipe, on the dark rail).
+   The button is a transparent 40px frame: its ::before is the glow and .vn-ai-tile inside is the bordered tile
+   (2px rainbow border, 8px corner, 14px glow reach). Quiet by default, as before: the border is still and there is no glow.
+   It glows, turns, breathes and takes on the glass wash only while the assistant has something to say (.has-voice, set by
+   paintDot). Hover previews the glow without the motion. The turn is the angle --vdc-a, eased by a small script at the end
+   of the page so hover can change its speed without a jump. */
+.vn-ai-launcher { --vn-reach: 14px; --vn-grain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E"); position: relative; isolation: isolate; width: 40px; height: 40px; padding: 0; margin-bottom: 16px; border: none; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.vn-ai-launcher::before { content: ""; position: absolute; inset: calc(var(--vn-reach) * -0.35); border-radius: calc(8px + var(--vn-reach) * 0.35); background: conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)); filter: blur(calc(var(--vn-reach) * 0.55)); opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.vn-ai-launcher:hover::before { opacity: .45; }
+.vn-ai-launcher.has-voice::before { opacity: .9; }
+.vn-ai-tile { position: relative; z-index: 1; width: 40px; height: 40px; border: 2px solid transparent; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(var(--nav-dark), var(--nav-dark)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)) border-box; }
+.vn-ai-tile::before, .vn-ai-tile::after { content: ""; position: absolute; inset: -12px; pointer-events: none; clip-path: inset(12px round 6px); opacity: 0; transition: opacity .4s ease; }
+.vn-ai-tile::before { background: conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)); filter: blur(10px); }   /* glass wash: blurred so the gradient's center point never shows */
+.vn-ai-tile::after { background-image: var(--vn-grain); background-size: 64px 64px; }   /* a little grain so the soft wash does not band */
+.vn-ai-launcher.has-voice .vn-ai-tile::before { opacity: .6; }
+.vn-ai-launcher.has-voice .vn-ai-tile::after { opacity: .05; }
+.vn-ai-launcher svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; }
+.vn-ai-launcher.has-voice svg { animation: vnAiSparklePulse 2.4s ease-in-out infinite; }
+.vn-ai-launcher:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @keyframes vnAiSparklePulse {
   0% { transform: scale(0.85) rotate(0deg); }
   50% { transform: scale(1.2) rotate(180deg); }
   100% { transform: scale(0.85) rotate(360deg); }
 }
-/* The file-wide prefers-reduced-motion rule (below, "*, *::before,
-   *::after { animation-duration: 0.01ms !important }") was freezing both
-   loops outright for anyone with that OS preference on — plausible reason
-   the animation read as "not animating." These are purely decorative
-   ambient loops (not information-bearing motion), so they're exempted
-   here rather than left silently frozen; flag if you'd rather they fully
-   respect the preference like everything else does. */
-@media (prefers-reduced-motion: reduce) {
-  .vn-ai-launcher::before { animation-duration: 6s !important; animation-iteration-count: infinite !important; }
-  .vn-ai-launcher svg { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; }
-}
+@media (prefers-reduced-motion: reduce) { .vn-ai-launcher.has-voice svg { animation: none; } }
 
 .vn-more-menu { position: fixed; z-index: 1300; width: 300px; background: var(--white); border: 1px solid #bcbdbf; border-radius: 4px; padding: 8px; box-shadow: 0 8px 24px rgba(31,34,41,0.25); display: none; }
 .vn-more-menu.open { display: block; }
@@ -2867,28 +2870,39 @@ body.ai-open #aiWorkingGlow { right: var(--ai-w); }
 #aiWorkingGlow.paused::before, #aiWorkingGlow.paused::after { animation-play-state: paused; opacity: .45; }
 @keyframes aiEdgeRun { to { --ang: 360deg; } }
 /* ANCHORED IN THE WORKING AREA'S BOTTOM-LEFT CORNER (user 2026-11-29): centred at the bottom it sat over controls people use; the left edge carries the fewest. #aiWorkingGlow already starts after the 72px rail, so 16px in from its left edge keeps the pill inside the highlighted area and clear of the rail and the 4px running edge. was: left: 50%; bottom: 20px; translateX(-50%). */
-.ai-pill { position: absolute; left: 16px; bottom: 16px; width: min(340px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 8px; border: 2px solid transparent; border-radius: 28px; pointer-events: auto;
-  background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-grad) border-box; box-shadow: 0 6px 20px rgba(31,34,41,.16);
+.ai-pill { position: absolute; left: 16px; bottom: 16px; width: min(408px, calc(100% - 32px)); display: flex; align-items: center; gap: 12px; padding: 8px; border: 2px solid var(--black-10); border-radius: 32px; pointer-events: auto;
+  background: var(--white); box-shadow: 0 6px 20px rgba(31,34,41,.16);
+  --ai-spark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z'/%3E%3C/svg%3E");
   transition: opacity .22s ease, transform .3s cubic-bezier(.34,1.3,.64,1); }
 #aiWorkingGlow:not(.on) .ai-pill { transform: translateY(14px) scale(.97); }
 #aiWorkingGlow.pill-off .ai-pill { opacity: 0; transform: translateY(18px) scale(.94); pointer-events: none; transition: opacity .2s ease, transform .24s cubic-bezier(.4,0,1,1); }
-.ai-pill-tile { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--ai-grad); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 36px; }
-.ai-pill-tile svg { width: 30px; height: 30px; display: block; }
-.ai-pill-tile::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: var(--ai-grad);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)), conic-gradient(#000 var(--p, 0deg), transparent 0); -webkit-mask-composite: source-in;
-          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)), conic-gradient(#000 var(--p, 0deg), transparent 0); mask-composite: intersect; }
-.ai-pill-tile::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--black-10); }
+/* POLISHED PILL (user 2026-12-11, option A of agent-pill-polish-proto.html). A plain grey border in every state: the rainbow lives in the mark and in the
+   running edge, not in the pill's own outline. One line of caption keeps it a capsule (64px tall); the full text is the current row of the step list.
+   The mark is a white disc with a rainbow sparkle (the same glyph as the page's ask button) inside a progress ring that has a visible track. The pill's
+   --f (0 to 1) is the step's progress, set by _aiPillSync. was: a rainbow border, a rainbow disc with a white sparkle, a hairline outer ring, a dark 1x tag. */
+@property --ai-r { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes aiGlyphTurn { 0% { --ai-r: 0deg; } 50% { --ai-r: 180deg; } 100% { --ai-r: 360deg; } }
+@keyframes aiGlyphBreathe { 0%, 100% { scale: .85; } 50% { scale: 1.2; } }
+.ai-pill-tile { --rw: 3px; position: relative; width: 44px; height: 44px; border-radius: 50%; background: var(--white); display: grid; place-items: center; flex: 0 0 44px; transition: background-color .15s ease; }
+.ai-pill-tile::before, .ai-pill-tile::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.ai-pill-tile::before { background: var(--black-10); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)); mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)); }
+.ai-pill-tile::after { background: conic-gradient(var(--ai-stops));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)), conic-gradient(#000 calc(var(--f, 0) * 360deg), transparent 0); -webkit-mask-composite: source-in;
+          mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)), conic-gradient(#000 calc(var(--f, 0) * 360deg), transparent 0); mask-composite: intersect; }
+.ai-gl { position: relative; display: block; width: 40px; height: 40px; transform-origin: center; rotate: var(--ai-r);
+  -webkit-mask: var(--ai-spark-mask) center / 100% 100% no-repeat; mask: var(--ai-spark-mask) center / 100% 100% no-repeat; animation: aiGlyphTurn 2.4s ease-in-out infinite, aiGlyphBreathe 2.4s ease-in-out infinite; }
+.ai-gl::before { content: ""; position: absolute; inset: -8px; background: conic-gradient(from calc(90deg - var(--ai-r)), var(--ai-stops)); filter: blur(2px); }
 .ai-pill.land .ai-pill-tile { animation: aiPillPop .45s cubic-bezier(.34,1.56,.64,1); }
 @keyframes aiPillPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
-.ai-pill { gap: 4px; padding: 6px 8px 6px 6px; }
-.ai-pill-mark { position: relative; width: 44px; height: 44px; padding: 4px; border: none; background: transparent; border-radius: 50%; cursor: pointer; flex: 0 0 44px; }
-.ai-pill-mark:hover .ai-pill-tile { box-shadow: 0 0 0 4px rgba(17,158,231,.18); }
-.ai-pill-spd { position: absolute; right: -11px; bottom: -7px; min-width: 24px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--black-100); color: #fff; font-size: 11px; line-height: 16px; font-weight: 500; text-align: center; }
-.ai-pill-tx { display: flex; flex-direction: column; flex: 1; min-width: 0; border: none; background: transparent; text-align: left; font: inherit; padding: 2px 8px; border-radius: 12px; cursor: pointer; }
+.ai-pill-mark { position: relative; width: 44px; height: 44px; padding: 0; border: none; background: transparent; border-radius: 50%; cursor: pointer; flex: 0 0 44px; }
+.ai-pill-mark:hover .ai-pill-tile { background: var(--black-5); }
+.ai-pill-spd { position: absolute; right: -6px; bottom: -4px; min-width: 24px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--black-5); color: var(--black-100); box-shadow: 0 0 0 2px var(--white); font-size: 12px; line-height: 18px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.ai-pill-tx { display: flex; flex-direction: column; flex: 1; min-width: 0; border: none; background: transparent; text-align: left; font: inherit; padding: 4px 8px; margin: -4px 0; border-radius: 8px; cursor: pointer; }
 .ai-pill-tx:hover { background: var(--black-5); }
-.ai-pill-tx b { display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--black-100); }
-.ai-pill-tx b svg { width: 12px; height: 12px; color: var(--black-60); }
-.ai-pill-tx > span { font-size: 14px; line-height: 18px; color: var(--black-60); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px; }
+.ai-pill-eb { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--black-60); }
+.ai-pill-eb svg { width: 10px; height: 10px; margin-left: 2px; vertical-align: -1px; }
+.ai-pill-tx > #aiPillA { font-size: 14px; line-height: 20px; color: var(--black-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 20px; }
+.ai-pill button:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
 .ai-pop { position: absolute; bottom: calc(100% + 10px); background: var(--white); border: 1px solid var(--black-10); border-radius: 8px; box-shadow: 0 8px 24px rgba(31,34,41,.16); padding: 4px; display: none; z-index: 2; }
 .ai-pop.open { display: block; }
 #aiSpdPop { left: 4px; width: 200px; }
@@ -2906,18 +2920,16 @@ body.ai-open #aiWorkingGlow { right: var(--ai-w); }
 /* finished: nothing is running, so the edge stops; the pill stays as a status until dismissed, touched past, or the plan is approved */
 #aiWorkingGlow.done::before, #aiWorkingGlow.done::after { opacity: 0; transition: opacity .4s ease; }
 #aiWorkingGlow.done #aiPillGo { display: none; }
-#aiWorkingGlow.done .ai-pill-tx { margin-right: 40px; }   /* the text's hover area stops short of the x */
-#aiWorkingGlow.done #aiPillX { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; }
-#aiWorkingGlow.done .ai-pill-tile { animation: aiPillBreathe 3s ease-in-out infinite; }
-@keyframes aiPillBreathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
-#aiWorkingGlow.paused .ai-pill-tx span { opacity: .55; }
-#aiPillGo { flex: 0 0 auto; min-width: 84px; height: 32px; padding: 0 16px; border-radius: 16px; border: none; background: var(--em-green); color: #fff; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: margin-right .26s cubic-bezier(.4,0,.2,1); }
-#aiWorkingGlow.paused #aiPillGo { margin-right: 32px; }
+#aiWorkingGlow.paused .ai-gl { animation: none; --ai-r: 0deg; scale: 1; }
+#aiWorkingGlow.done .ai-gl { animation: aiGlyphBreathe 3s ease-in-out infinite; --ai-r: 0deg; }
+#aiWorkingGlow.paused #aiPillA { color: var(--black-60); }
+#aiPillGo { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; padding: 0 12px; border-radius: 4px; border: 1px solid transparent; background: var(--em-green); color: #fff; font: inherit; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; cursor: pointer; }
+#aiPillGo svg { width: 14px; height: 14px; flex: none; }
+#aiPillGo:hover { filter: brightness(1.08); }
 #aiPillGo[hidden] { display: none; }
-#aiPillX { position: absolute; right: 8px; top: 50%; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--black-60); font: inherit; font-size: 20px; line-height: 26px; cursor: pointer; opacity: 0; transform: translateY(-50%) scale(.6); pointer-events: none;
-  transition: opacity .18s ease .06s, transform .26s cubic-bezier(.34,1.56,.64,1) .04s; }
-#aiWorkingGlow.paused:not(.done) #aiPillX { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; }
-#aiWorkingGlow.paused #aiPillX:hover,#aiWorkingGlow.done #aiPillX:hover { background: var(--black-5); color: var(--black-100); }
+#aiPillX { flex: 0 0 28px; width: 28px; height: 28px; padding: 0; border: none; border-radius: 4px; background: transparent; color: var(--black-60); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+#aiPillX svg { width: 16px; height: 16px; }
+#aiPillX:hover { background: var(--black-5); color: var(--black-100); }
 @media (prefers-reduced-motion: reduce) {
   #aiWorkingGlow::before, #aiWorkingGlow::after { animation: none; }
   .ai-pill, .ai-pill *, #aiPillGo, #aiPillX { transition: none !important; animation: none !important; }
@@ -8811,7 +8823,7 @@ try { var _eh = sessionStorage.getItem('vdc-ai-handoff'), _ep = (location.pathna
       <div style="flex:1"></div>
       <!-- Rail AI launcher (QA parity, 2026-09-29) — Gencore Assistant tile,
            sits directly above the system nav cluster like the QA env. -->
-      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></button>
+      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
       <!-- System nav (production reference 2026-07-13): help videos,
            what's-new gift w/ badge, feedback chat — real Unified Icons
            assets (Help Videos 4774:1119, What's New set, Message 4774:877). -->
@@ -43550,7 +43562,7 @@ function wsGetSteps() {
   // number (see the cfg.oktaDest === 'export' branch in wsRenderReviewOkta).
   var steps = [
     { id: 1, label: 'Select' },
-    { id: 2, label: 'Restore options' },   // renamed from Destination (user 2026-07-15); sentence case per mock 9303:90374 (2026-09-04)
+    { id: 2, label: 'Destination' },   // 'Restore options' (2026-07-15) renamed back to Destination (user 2026-12-11)
     { id: 3, label: 'Configure' },
     { id: 4, label: 'Summary' }
   ];
@@ -43561,9 +43573,9 @@ function wsGetSteps() {
   if (typeof planIsExportOnly === 'function' && planIsExportOnly()) {
     steps = steps.filter(function(s){ return s.id !== 2; });
   }
-  // Google Workspace: only a course asks anything at Restore options (who owns it). Every other kind has exactly one
+  // Google Workspace: only a course asks anything at Destination (who owns it). Every other kind has exactly one
   // place to land, so there is no decision to present \u2014 the step is dropped and the Summary states the destination.
-  // PM 2026-11-23: user content (mailbox, Drive, calendar, contacts, chats) can land in a DIFFERENT existing user's account of the same tenant, and a shared drive can land in another shared drive, so those two kinds ask where at Restore options.
+  // PM 2026-11-23: user content (mailbox, Drive, calendar, contacts, chats) can land in a DIFFERENT existing user's account of the same tenant, and a shared drive can land in another shared drive, so those two kinds ask where at Destination.
   // Chat spaces (export only, to be defined with engineering) and courses (their own owner question) are unchanged. A different tenant and download are out of scope for v1.
   if (typeof planActiveWorkload === 'function' && planActiveWorkload() === 'Google Workspace' && ['course', 'user', 'drive'].indexOf(planActiveGwsKind()) < 0) {
     steps = steps.filter(function(s){ return s.id !== 2; });
@@ -43642,7 +43654,7 @@ function wsTitleForStep() {
   var noun = _wsNounN(n);
   var _t1Exp = (typeof wsIsOktaExport === 'function') && wsIsOktaExport();
   if (ws.step === 1) return _t1Exp ? 'Select items to export' : 'Review restore items';
-  if (ws.step === 2) return 'Restore options';
+  if (ws.step === 2) return 'Destination';
   if (ws.step === 3) return _t1Exp ? 'Configure export options' : 'Configure restore options';
   if (ws.step === 4) {
     // Title reflects the summary's three real states: pre-run preview,
@@ -43819,10 +43831,10 @@ function wsGotoStep(n) {
   // Export-only carts have no Destination step — reroute any landing on 2:
   // moving forward (from Select) skips ahead to Configure; moving back
   // (from Configure/Summary) returns to Select.
-  if (n === 2 && !WS_STEPS.some(function(st){ return st.id === 2; })) {   // any cart whose Restore options step is dropped (export-only, or a Google Workspace kind with no decision there)
+  if (n === 2 && !WS_STEPS.some(function(st){ return st.id === 2; })) {   // any cart whose Destination step is dropped (export-only, or a Google Workspace kind with no decision there)
     n = ws.step >= 3 ? 1 : 3;
   }
-  if (_relB()) { if (n === 1 && ws.step > 1) ws.relView = !_relForceSelect; else if (n !== 1) ws.relView = false; }   // Back from Restore options lands on the Related records step
+  if (_relB()) { if (n === 1 && ws.step > 1) ws.relView = !_relForceSelect; else if (n !== 1) ws.relView = false; }   // Back from Destination lands on the Related records step
   ws.step = n;
   ws.reachedStep = Math.max(ws.reachedStep, n);
   ws.expandedItemId = null;
@@ -45305,7 +45317,7 @@ function wsIsOktaExport(){
   if (wl === 'Power Platform') return !!(ws.config && ws.config.ppDest === 'export');
   // D365's Export card: the same flip.
   if (wl === 'Dynamics 365') return !!(ws.config && ws.config.d365TargetEnv === 'export');
-  // Active Directory's Export card (3rd peer card on Restore options).
+  // Active Directory's Export card (3rd peer card on Destination).
   if (wl === 'Active Directory') return !!(ws.config && ws.config.adDest === 'export');
   if (wl !== 'Okta WIC') return false;
   // A pinned-by-cart 'export' that outlived its export cart is stale state,
@@ -45658,14 +45670,14 @@ function wsRenderReviewOkta(n, noun, cfg, part) {
     + _okRadio('wsOktaSetConflict(\'override\')', cfg.oktaConflict === 'override', _wsConflictCopy('object').overLabel, _wsConflictCopy('object').overBody)
   + '</div></div></div>');
 
-  // Restore options — settings ROWS (approved prototype 2026-07-20, Option 1):
+  // Destination — settings ROWS (approved prototype 2026-07-20, Option 1):
   // the old Relationships toggle-card + embedded Merge/Override sub-condition
   // collapse into ONE three-way segmented row (Merge | Override | Standalone —
   // default first; Standalone = the old toggle-OFF state, renamed, NOT new
   // behavior). The activation-email card joins as a second row (when users are
   // in the cart), replacing the separate Recovery options section. Section
   // titled "Restore behavior" — the wizard's DESTINATION step already owns
-  // the name "Restore Options" (collision caught in verification). Caption
+  // the name "Destination" (collision caught in verification). Caption
   // reserves its 2-line form so switching modes never reflows the step.
   var relMode = !cfg.oktaRestoreRels ? 'standalone' : (cfg.oktaRelConflict === 'override' ? 'override' : 'merge');
   var _relCaps = {
@@ -45716,7 +45728,7 @@ function wsRenderReviewOkta(n, noun, cfg, part) {
   }
 
   // [retired 2026-07-20 — approved prototype Option 1] The Recovery options
-  // toggle-card section moved into the "Restore options" rows group above
+  // toggle-card section moved into the "Destination" rows group above
   // (activation-email row, still gated on hasUsers). Card markup kept in git
   // history; ws-toggle-card styles remain (other workloads use them).
 
@@ -45865,9 +45877,9 @@ function wsAdvancedSectionHtml(stateKey, toggleFn, desc, items) {
 }
 // ═══ Active Directory forest recovery (user 2026-10-20) ═══════════════════════════════════════════════════════════
 // Source: Veeam Backup & Replication 13 user guide, "Restoring Active Directory Forest" (ten-step wizard) mapped onto OUR four steps
-// (Select · Restore options · Configure · Summary) instead of replicating it:
+// (Select · Destination · Configure · Summary) instead of replicating it:
 //   VBR 2 forest + point in time → Select · prerequisites → Select pre-flight checks · 3 authoritative DCs → Configure "Domain controllers"
-//   VBR 5–8 hosts/datastores/folder/network → Restore options (Isolated card) + Configure "Recovery environment"
+//   VBR 5–8 hosts/datastores/folder/network → Destination (Isolated card) + Configure "Recovery environment"
 //   VBR 4 credentials + 9 re-IP + VM tags → Configure ▸ Advanced settings (collapsed) · 10 summary + overwrite confirm → Summary
 //   post-restore actions → Summary ("When it finishes").
 // It is an EXPRESS job (never in the cart) launched from the Forest row; every renderer below is reached only through wsIsForest(),
@@ -46311,7 +46323,7 @@ function _frPlacePop() {
   var f = ws.forest; if (!f) return;
   var place = function(el, a, right, fit){
     if (!el || !a) return;
-    if (fit) el.style.width = a.offsetWidth + 'px';   // a field on Restore options: the list is as wide as the field it opens from
+    if (fit) el.style.width = a.offsetWidth + 'px';   // a field on Destination: the list is as wide as the field it opens from
     var r = a.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
     var left = Math.max(16, Math.min(right ? r.right - w : r.left, window.innerWidth - w - 16)), top = r.bottom + 4;
     if (top + h > window.innerHeight - 16) top = Math.max(16, r.top - h - 4);
@@ -46359,7 +46371,7 @@ function wsRenderForestConfig() {
       + (isOpen ? '<div class="fr-rec-ip">' + ((f.target === 'windows' || _frNics(d) > 1 || _frKind() === 'vm') ? '' : field('ip')) + '</div>' : (_frDcReady(d) ? sumHtml() : '<span class="fr-tag">Needs input</span>')) + '</div>'
       + (isOpen ? '<div class="fr-rec-g">' + (f.target === 'windows' ? winField() : _frGridKeys(d).map(field).join('')) + '</div>' + _frCoverage(d) : '') + '</div>';
   }).join('');
-  var table = ''   // the original / new location decision is made on Restore options
+  var table = ''   // the original / new location decision is made on Destination
     + '<div class="fr-rec-list">' + cards + '</div>'
     + (ro || !vm ? '' : '<div class="fr-dtr-hint" style="margin-top:8px"><span style="color:var(--black-60)">Grey</span> is the value the ' + _frNoun() + ' was backed up with; <span style="color:var(--em-green);font-weight:500">green</span> has been changed.</div>');
 
@@ -46509,7 +46521,7 @@ function _frField(label, hint, tgt, key, type, ph) {   // the wizard's standard 
   var v = ws.forest.tInfo[tgt][key] || '', id = 'fr-ti-' + tgt + '-' + key;
   return '<div class="ws-field"><label class="ws-field-label" for="' + id + '">' + label + '</label><input id="' + id + '" class="ws-field-input" type="' + (type || 'text') + '" value="' + wsEscape(v) + '" placeholder="' + wsEscape(ph || '') + '" oninput="wsFrInfo(\'' + tgt + '\',\'' + key + '\',this.value)" autocomplete="off">' + (hint ? '<div class="ws-field-hint">' + hint + '</div>' : '') + '</div>';
 }
-// A choice from a list on the Restore options step (the connected vCenter, or a Hyper-V host, path or switch): the same dropdown the Configure cards use.
+// A choice from a list on the Destination step (the connected vCenter, or a Hyper-V host, path or switch): the same dropdown the Configure cards use.
 
 function _frTargetSection() {   // what the chosen destination needs before Configure: a second section of the same card, titled like the Reason section below Configure
   var f = ws.forest, t = f.target, title, sub, fields;
@@ -46518,7 +46530,7 @@ function _frTargetSection() {   // what the chosen destination needs before Conf
     fields = _frField('Administrator user name', 'Recovery signs in to every machine with this account to install Active Directory Domain Services and restore the domain controller.', 'windows', 'user', 'text', 'Administrator') + _frField('Password', '', 'windows', 'pass', 'password', ''); }
   return '<div class="ws-cfg-section"><div class="ws-cfg-section-hdr"><div class="ws-cfg-section-title">' + title + '</div><div class="ws-cfg-section-sub">' + sub + '</div></div><div class="ws-cfg-section-body"><div class="fr-tfields">' + fields + '</div></div></div>';
 }
-// Restore options: the job-wide decision first, as the other workloads ask it: Original location (replace in place) or New location (create new; any change counts, the platform included). The platform list lives inside the New location card.
+// Destination: the job-wide decision first, as the other workloads ask it: Original location (replace in place) or New location (create new; any change counts, the platform included). The platform list lives inside the New location card.
 var FR_PLAT_ROWS = { vmware: ['VMware', 'vCenter Server or ESXi host', 'A vCenter Server or ESXi host.'], hyperv: ['Microsoft Hyper-V', 'Hyper-V host or cluster', 'A Hyper-V host or cluster.'], windows: ['New Windows Server', 'Clean Windows Server machine', 'A clean Windows Server machine.'] };
 function _frPlatName(p) { return p === 'hyperv' ? 'Hyper-V' : 'VMware'; }
 function _frMode3() { var f = ws.forest; return (f.target !== f.srcPlatform || f.dest === 'different') ? 'new' : 'orig'; }   // two outcomes: replace in place, or create new (any change at all, the platform included)
@@ -46551,7 +46563,7 @@ function wsRenderForestDest() {
     + '</div>';
 
   setTimeout(_frPlacePop, 0);
-  return '<div class="ws-step-pad"><div class="ws-step-header"><div class="ws-step-title">Restore Options</div><div class="ws-step-description">Choose where the ' + _frNoun(true) + ' are restored.</div></div>'
+  return '<div class="ws-step-pad"><div class="ws-step-header"><div class="ws-step-title">Destination</div><div class="ws-step-description">Choose where the ' + _frNoun(true) + ' are restored.</div></div>'
     + '<div class="ws-cfg-card"><div class="ws-cfg-sections"><div class="ws-cfg-section"><div class="ws-cfg-section-body">' + cards + '</div></div>' + _frTargetSection() + _frModeSection() + '</div></div></div>' + pop;
 }
 function wsFrSetTarget(t) {
@@ -46576,7 +46588,7 @@ function wsFrWin(id, v) {
   if (!String(v).trim()) return;
   f.winT[id] = setTimeout(function(){ if (ws.forest !== f) return; f.winChk[id] = 'checking'; paint(); f.winT[id] = setTimeout(function(){ if (ws.forest !== f) return; f.winChk[id] = _frWinCheck(v) || 'ok'; paint(); }, 700); }, 500);
 }
-function _frTargetReady() {   // Restore options only needs the platform, and the administrator account for a clean Windows Server; servers are chosen on Configure
+function _frTargetReady() {   // Destination only needs the platform, and the administrator account for a clean Windows Server; servers are chosen on Configure
   var f = ws.forest, ok = function(x){ return String(x || '').trim() !== ''; };
   return f.target === 'windows' ? (ok(f.tInfo.windows.user) && ok(f.tInfo.windows.pass)) : true;
 }
@@ -46717,7 +46729,7 @@ function wsFrFooter(inner) {
   else if (ws.step === 3) inner.innerHTML = back + '<button class="ws-cta ws-cta-primary" type="button" onclick="wsGotoStep(4)"' + (_frConfigReady() ? '' : ' disabled aria-disabled="true"') + '>Review →</button>';
 }
 // ── Active Directory restore bodies ────────────────────────────────────
-// Restore options (step 2): Original location | Export — the Okta pattern (AD restores always land in the
+// Destination (step 2): Original location | Export — the Okta pattern (AD restores always land in the
 // source domain, so there is no destination picker). Configure (step 3): Conflict handling (Overwrite | Skip),
 // Advanced options (Keep relationships, Restore from AD Recycle Bin) and the shared reason/ticket block; an
 // Export pick swaps step 3 for the shared export body.
@@ -47037,7 +47049,7 @@ document.addEventListener('keydown', function(e){ if (e.key !== 'Escape') return
 // Common to every restorable category: Conflict handling (VDC calls it Restore mode; Skip | Overwrite · full object restore), Advanced (Reason, Keep relationships + Merge | Overwrite, Restore from Entra ID Recycle Bin).
 // Users add a Password block (one default password for all, or unique temporary passwords, and force a change at first sign-in). Applications add "Application certificates"
 // (a certificate file per selected app). Groups, administrative units, conditional access and Intune policies use the common options; their wizards were not reachable in the
-// reference tenant (no data), so the common set is INFERRED for them. Destination stays our own Restore options step (original tenant | different tenant).
+// reference tenant (no data), so the common set is INFERRED for them. Destination stays our own Destination step (original tenant | different tenant).
 function _entraCartResources() { var a = []; state.restorePlan.forEach(function(_, k){ var r = _resById(k); if (r) a.push(r); }); return a; }
 function _entraCfgOk() {
   var cfg = ws.config || {};
@@ -47250,7 +47262,7 @@ function wsExportChoiceHtml(selected, onclickCall) {
 function wsDestStepHtml(destBodyHtml, bannerHtml, belowHtml) {
   return '<div class="ws-step-pad">'
     + '<div class="ws-step-header">'
-      + '<div class="ws-step-title">Restore Options</div>'
+      + '<div class="ws-step-title">Destination</div>'
       + '<div class="ws-step-description">Choose where the restored items will land.</div>'
     + '</div>'
     + (bannerHtml || '')   // restore-mode card sits above the destination cards
@@ -47378,7 +47390,7 @@ function wsRenderReview(part) {
   // environment-target-spec.md) ──────────────────────────────────────────
   // PP no longer routes through the shared GitHub-shaped target-cards block
   // below — tenant-level destination was the wrong scope for PP. Its
-  // Restore Options step is a dedicated environment-cards body cloned from
+  // Destination step is a dedicated environment-cards body cloned from
   // the D365 sibling, plus an Export card. The cross-TENANT machinery below
   // (containerNoun='tenant', the Contoso Recovery DR shell) is PARKED for
   // PP — still live for the GitHub-shaped workloads and Confluence.
@@ -48479,7 +48491,7 @@ var REL_OPT = 'T';
 // Is the dedicated Related records step part of the wizard right now? Only in B, where it is always there.
 function _relStepOn() { return REL_OPT === 'B' && typeof wsIsD365Cart === 'function' && wsIsD365Cart(); }
 function _relB() { return _relStepOn(); }
-// B: a dedicated Related records step, between Select and Restore options. It is a view inside step 1 (ws.relView), so the wizard's numbered steps (and every hard-coded 2/3/4) stay as they are.
+// B: a dedicated Related records step, between Select and Destination. It is a view inside step 1 (ws.relView), so the wizard's numbered steps (and every hard-coded 2/3/4) stay as they are.
 function wsRelViewGo(on) { ws.relView = !!on; wsRenderAll(); var b = document.getElementById('wsBody'); if (b) b.scrollTop = 0; }
 function _relStepsList() { var a = WS_STEPS.slice(); if (_relB()) a.splice(1, 0, { id: 1.5, label: 'Related records', sub: true }); return a; }
 var _relForceSelect = false;
@@ -48858,7 +48870,7 @@ function wsRelDrwPaint() {
   if (!el) { el = document.createElement('div'); el.id = 'wsRelDrw'; document.body.appendChild(el); }
   el.innerHTML = html;
 }
-// Restore options: when the destination is a different environment, say which parents are missing there (advice only; nothing is added unless the user chooses)
+// Destination: when the destination is a different environment, say which parents are missing there (advice only; nothing is added unless the user chooses)
 function _d365RelDepAlert() {
   var cfg = ws.config || {}; if (cfg.d365TargetEnv !== 'cross' || !cfg.d365TargetEnvName) return '';   // there is nothing to check against until a destination environment is chosen
   var roots = _d365RelRoots(); if (!roots.length) return '';
@@ -48967,7 +48979,7 @@ function wsRenderD365Destination() {
   var crossEnvMetaCls = crossSelected && cfg.d365TargetEnvName ? '' : 'ws-target-card-meta';
   var html = '<div class="ws-step-pad">';
   html += '<div class="ws-step-header">'
-    + '<div class="ws-step-title">Restore Options</div>'
+    + '<div class="ws-step-title">Destination</div>'
     + '<div class="ws-step-description">Where the restored items will land. By default the records go back into the environment they came from.</div>'
   + '</div>';
   // Destination cards
@@ -52053,7 +52065,7 @@ function wsBuildConfigSummary() {
       destValue = 'Different environment — ' + cfg.ppTargetEnvName
         + (_sumTgt ? ' (' + _invItemSubType(_sumTgt) + ')' : '');
       var _sumMM = (typeof _ppCrossTypeMismatch === 'function') ? _ppCrossTypeMismatch() : null;
-      if (_sumMM) destValue += ' \u00b7 cross-type restore, confirmed at Restore Options';
+      if (_sumMM) destValue += ' \u00b7 cross-type restore, confirmed at Destination';
     } else {
       destValue = _sumEnvs.length > 1
         ? 'Original locations \u2014 each item\u2019s own environment'
@@ -68950,7 +68962,7 @@ window.__devJumpResolve = function(h) {
      overlay/modal by var(--ai-w) when body.ai-open. The agent narrates +
      gates here while DRIVING the real on-screen UI (search, select, cart,
      wizard) — we don't rebuild restore inside the chat. -->
-<div id="aiWorkingGlow"><div class="ai-pill" role="status" aria-live="polite"><div class="ai-pop" id="aiSpdPop" role="menu"></div><div class="ai-pop" id="aiListPop" role="listbox"></div><button type="button" class="ai-pill-mark" id="aiPillMark" onclick="aiPillSpeedMenu(event)" aria-label="Playback speed" title="Speed"><span class="ai-pill-tile"><svg viewBox="0 0 36 36"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span><span class="ai-pill-spd" id="aiPillSpd">1×</span></button><button type="button" class="ai-pill-tx" id="aiPillTx" onclick="aiPillListMenu(event)" aria-label="Show the steps"><b><span id="aiPillT">Agent is working</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></b><span id="aiPillA"></span></button><button type="button" id="aiPillGo" onclick="aiPillToggle()">Pause</button><button type="button" id="aiPillX" aria-label="Dismiss" title="Dismiss" onclick="aiPillDismiss()">×</button></div></div>
+<div id="aiWorkingGlow"><div class="ai-pill" role="status" aria-live="polite"><div class="ai-pop" id="aiSpdPop" role="menu"></div><div class="ai-pop" id="aiListPop" role="listbox"></div><button type="button" class="ai-pill-mark" id="aiPillMark" onclick="aiPillSpeedMenu(event)" aria-label="Playback speed"><span class="ai-pill-tile"><span class="ai-gl"></span></span><span class="ai-pill-spd" id="aiPillSpd">1×</span></button><button type="button" class="ai-pill-tx" id="aiPillTx" onclick="aiPillListMenu(event)" aria-label="Show the steps"><span class="ai-pill-eb"><span id="aiPillT">Agent is working</span><span><span id="aiPillN"></span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg></span></span><span id="aiPillA"></span></button><button type="button" id="aiPillGo" onclick="aiPillToggle()">Pause</button><button type="button" id="aiPillX" aria-label="Dismiss" onclick="aiPillDismiss()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <aside class="ai-panel" id="aiPanel" aria-label="Veeam assistant" aria-hidden="true">
   <!-- Header restored (user 2026-08-13, same day): white bg matching the
        panel, title + expand/close controls. Expand toggles a full-screen
@@ -69417,7 +69429,8 @@ Object.assign(window.__SECURITI_ICONS, {
   window.vdcAiAsk = function(o){
     o = o || {}; var tip = o.tip || 'Ask Veeam Intelligence';
     var lbl = (o.label === true);
-    return '<button type="button" class="vdc-ai-ask' + (lbl ? '' : ' is-ico') + (o.cls ? ' ' + o.cls : '') + '"' + (lbl ? '' : ' data-tooltip="' + esc(tip) + '"') + ' aria-label="' + esc(tip) + '"' + (o.onclick ? ' onclick="' + esc(o.onclick) + '"' : '') + (o.attrs || '') + '>' + window.vdcAiGlyph(20) + (lbl ? '<span>' + esc(tip) + '</span>' : '') + '</button>';
+    // Icon-only (the form every page uses): the bordered tile with the gradient-filled sparkle. The label form keeps the older glyph tile.
+    return '<button type="button" class="vdc-ai-ask' + (lbl ? '' : ' is-ico') + (o.cls ? ' ' + o.cls : '') + '"' + (lbl ? '' : ' data-tooltip="' + esc(tip) + '"') + ' aria-label="' + esc(tip) + '"' + (o.onclick ? ' onclick="' + esc(o.onclick) + '"' : '') + (o.attrs || '') + '>' + (lbl ? window.vdcAiGlyph(20) + '<span>' + esc(tip) + '</span>' : '<span class="vdc-ask-tile"><span class="vdc-ask-spark"></span></span>') + '</button>';
   };
   // THE PAGE-LEVEL ASSISTANT BUTTON (user 2026-12-09, placement option C; extended to every page 2026-12-10): one lit icon button in the page header,
   // leftmost in the header actions (left of Save View where there is one). Unlike the rail launcher (arrival screen) it opens the panel on the per-workload
@@ -70822,12 +70835,6 @@ Object.assign(window.__SECURITI_ICONS, {
   // ── styles ──────────────────────────────────────────────────────────────────────────────────────────────────
   var css = ''
     + '.vdc-nb { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--red, #ed2c3d); color:var(--white, #fff); font-size:11px; font-weight:500; line-height:16px; text-align:center; box-sizing:border-box; pointer-events:none; }\n'
-    + '/* The assistant\'s rail icon is quiet by default: a plain sparkle. It glows and turns only when it has something to tell the user (an approval or recommendation waiting: .has-voice, set by paintDot). Hover previews the glow without the motion. */\n'
-    + '.vn-ai-launcher::before { opacity:0; animation:none; transition:opacity .4s ease; }\n'
-    + '.vn-ai-launcher svg { animation:none; }\n'
-    + '.vn-ai-launcher:hover::before { opacity:.45; }\n'
-    + '.vn-ai-launcher.has-voice::before { opacity:.85; animation:vnAiSpin 6s linear infinite; }\n'
-    + '.vn-ai-launcher.has-voice svg { animation:vnAiSparklePulse 2.4s ease-in-out infinite; }\n'
     /* Row holding the catch-up's travel control. The button itself is the host page's .aiac-btn (secondary + glyph,
        the LOOK-HERE grammar) — not restyled here, so it matches every other navigate-away control on the page.
        was: .vdc-voice-more, an inline green text link — see the comment at its call site. */
@@ -71008,7 +71015,7 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.ai-home-card-st .vdc-decide { min-height:24px; font-size:14px; line-height:20px; }   /* the panel text is 14px: at the page chip size (16px) the chip outranked the card title below it */\n'
     + '.vdc-ai-glyph { flex-shrink:0; width:var(--g,16px); height:var(--g,16px); border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-ai-glyph svg { width:calc(var(--g,16px) * 1.5); height:calc(var(--g,16px) * 1.5); margin:calc(var(--g,16px) * -0.25); display:block; flex-shrink:0; }\n'
-    + '@property --vdc-a { syntax:"<angle>"; inherits:false; initial-value:0deg; }\n'
+    + '@property --vdc-a { syntax:"<angle>"; inherits:true; initial-value:0deg; }\n'
     + '@keyframes vdcAskRot { to { --vdc-a:360deg; } }\n'
     + '@keyframes vdcAskPulse { 0% { transform:scale(.85) rotate(0deg); } 50% { transform:scale(1.2) rotate(180deg); } 100% { transform:scale(.85) rotate(360deg); } }\n'
     + '.vdc-ai-ask { --fill:var(--white, #fff); --spd:4s; position:relative; isolation:isolate; overflow:hidden; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; padding:0 12px 0 8px; white-space:nowrap; font:inherit; font-size:16px; line-height:22px; font-weight:500; color:var(--black-100, #1f2229); border:1px solid transparent; border-radius:4px; cursor:pointer; background:linear-gradient(var(--fill), var(--fill)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a)), #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg) border-box; animation:vdcAskRot var(--spd) linear infinite; }   /* the rainbow runs round the edge */\n'
@@ -71016,11 +71023,35 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.vdc-ai-ask .vdc-ai-glyph { border-radius:4px; }\n'
     + '.vdc-ai-ask .vdc-ai-glyph svg { animation:vdcAskPulse 2.4s ease-in-out infinite; transform-origin:center; }\n'
     + '.vdc-ai-ask:hover { --spd:2.5s; box-shadow:0 1px 4px rgba(31,34,41,.16); }\n'
-    + '.vdc-ask-host { display:inline-flex; flex-shrink:0; }\n'
+    + '.vdc-ask-host { display:inline-flex; flex-shrink:0; position:relative; z-index:0; }\n'
+    + '/* The ask button\'s glow reaches 14px past its edge. Controls beside it sit above that glow, so it never tints a neighbor. */\n'
+    + ':is(:has(> .vdc-ask-host), :has(> .vdc-ai-ask)) > :not(.vdc-ask-host, .vdc-ai-ask, script, style) { position:relative; z-index:1; }   /* the host form and the bare button (session headers, row actions); wrappers like menu hosts are covered too */\n'
     + 'body.ai-open .vdc-ai-ask { --fill:var(--black-5, #f8f8f9); }   /* the panel is open: the button reads as pressed */\n'
     + '.vdc-ai-ask:focus-visible { outline:none; box-shadow:0 0 0 2px #fff, 0 0 0 4px #008436; }\n'
     + '@media (prefers-reduced-motion: reduce) { .vdc-ai-ask, .vdc-ai-ask .vdc-ai-glyph svg { animation:none !important; } }\n'
     + 'body.ai-nofx .vdc-ai-ask, body.ai-nofx .vdc-ai-ask .vdc-ai-glyph svg { animation:none !important; }\n'
+    + '/* THE LIT BUTTON, icon-only form (user 2026-12-11, option F of rail-agent-button-proto.html). Figma: Veeam Vision Button, icon-only, with the AI gradient border.\n'
+    + '   A 36px frame whose ::before is the glow (14px reach, passing under its neighbors); .vdc-ask-tile inside is the bordered tile (2px rainbow border, 4px corner, white inside).\n'
+    + '   The sparkle is filled with the gradient, and its fill stays put while the shape turns and breathes (the fill counter-turns by exactly the turn of the shape).\n'
+    + '   On hover or keyboard focus the glass wash fades in at 85% and the sparkle fades to white so it stays legible. The label form below keeps the older look. */\n'
+    + '.vdc-ai-ask.is-ico { --fill:var(--white); --vdc-reach:14px; --vdc-spark:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Cpath d=%22M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z%22/%3E%3C/svg%3E"); --vdc-grain:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E"); width:36px; height:36px; padding:0; gap:0; overflow:visible; border:none; background:none; animation:vdcAskRot 4s linear infinite; }\n'
+    + '.vdc-ai-ask.is-ico:hover:not(:focus-visible) { box-shadow:none; }\n'
+    + '.vdc-ai-ask.is-ico::before { content:""; position:absolute; inset:calc(var(--vdc-reach) * -.35); border-radius:calc(4px + var(--vdc-reach) * .35); background:conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)); filter:blur(calc(var(--vdc-reach) * .55)); opacity:0; transition:opacity .3s ease; pointer-events:none; }\n'
+    + '.vdc-ask-tile { position:relative; z-index:1; width:36px; height:36px; border:2px solid transparent; border-radius:4px; display:flex; align-items:center; justify-content:center; background:linear-gradient(var(--fill), var(--fill)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)) border-box; }\n'
+    + '.vdc-ask-tile::before, .vdc-ask-tile::after { content:""; position:absolute; inset:-12px; pointer-events:none; clip-path:inset(12px round 2px); opacity:0; transition:opacity .25s ease; }\n'
+    + '.vdc-ask-tile::before { background:conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)); filter:blur(10px); }\n'
+    + '.vdc-ask-tile::after { background-image:var(--vdc-grain); background-size:64px 64px; }\n'
+    + '.vdc-ask-spark { position:relative; z-index:1; display:block; width:32px; height:32px; transform-origin:center; rotate:var(--vdc-r); background-color:var(--white); animation:vdcSparkTurn 2.4s ease-in-out infinite, vdcSparkBreathe 2.4s ease-in-out infinite; -webkit-mask:var(--vdc-spark) center / 100% 100% no-repeat; mask:var(--vdc-spark) center / 100% 100% no-repeat; }\n'
+    + '.vdc-ask-spark::before { content:""; position:absolute; inset:-8px; background:conic-gradient(from calc(90deg - var(--vdc-r)), var(--ai-stops)); filter:blur(2px); transition:opacity .25s ease; }\n'
+    + '/* Quiet by default (user 2026-12-11): only the glyph moves. Hover and keyboard focus show what used to be the resting look, the glow and the turning border (no wash, the sparkle stays rainbow); leaving freezes the border where it is, so nothing snaps. */\n'
+    + '.vdc-ai-ask.is-ico { animation-play-state:paused; }\n'
+    + '.vdc-ai-ask.is-ico:hover, .vdc-ai-ask.is-ico:focus-visible { animation-play-state:running; }\n'
+    + '.vdc-ai-ask.is-ico:hover::before, .vdc-ai-ask.is-ico:focus-visible::before { opacity:.75; }\n'
+    + '@property --vdc-r { syntax:"<angle>"; inherits:true; initial-value:0deg; }\n'
+    + '@keyframes vdcSparkTurn { 0% { --vdc-r:0deg; } 50% { --vdc-r:180deg; } 100% { --vdc-r:360deg; } }\n'
+    + '@keyframes vdcSparkBreathe { 0%, 100% { scale:.85; } 50% { scale:1.2; } }\n'
+    + '@media (prefers-reduced-motion: reduce) { .vdc-ai-ask.is-ico, .vdc-ask-spark { animation:none !important; } }\n'
+    + 'body.ai-nofx .vdc-ai-ask.is-ico, body.ai-nofx .vdc-ask-spark { animation:none !important; }\n'
     + '.vdc-decide-ai { flex-shrink:0; width:16px; height:16px; border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-decide-ai svg { width:24px; height:24px; margin:-4px; display:block; flex-shrink:0; }   /* glyph fills only the middle of its viewBox: oversized to read at 16px */\n'
     + '.vdc-np-empty { padding:48px 0; text-align:center; font-size:16px; color:var(--black-60, #62656b); }\n'
@@ -75602,10 +75633,12 @@ function aiGlow(on){
   if (on) _aiPillSync();
 }
 // The agent pill: current action (typed in), a ring that fills over the step at the scrubber's own pace, Pause / Resume that mirror the scrubber.
+var _AI_PILL_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+var _AI_PILL_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
 var _aiPillCap = '', _aiPillIdx = -2, _aiPillTypeT = null, _aiPillLandT = null, _aiPillLast = 0;
 function _aiPillType(text){
   var el = document.getElementById('aiPillA'); if (!el) return;
-  clearTimeout(_aiPillTypeT); el.title = text; el.textContent = ''; var i = 0;
+  clearTimeout(_aiPillTypeT); el.textContent = ''; var i = 0;
   (function n(){ el.textContent = text.slice(0, ++i); if (i < text.length) _aiPillTypeT = setTimeout(n, 34); })();
 }
 function _aiPillSync(){
@@ -75618,12 +75651,13 @@ function _aiPillSync(){
     else if (L.playing) frac = _aiPillLast = _aiLiveFrac(a);                      // the scrubber's own clock
     else frac = (idx === _aiPillIdx) ? _aiPillLast : 0;                           // paused: the ring holds where it was
   }
-  if (tile) tile.style.setProperty('--p', Math.min(1, Math.max(0, frac)) * 360 + 'deg');
-  if (done){ cap = 'The plan is ready in the panel'; frac = 1; if (tile) tile.style.setProperty('--p', '360deg'); }
+  if (pill) pill.style.setProperty('--f', Math.min(1, Math.max(0, frac)));
+  if (done){ cap = 'The plan is ready in the panel'; frac = 1; if (pill) pill.style.setProperty('--f', 1); }
   g.classList.toggle('paused', paused); g.classList.toggle('done', done);
   if (title) title.textContent = done ? 'Waiting for your approval' : (paused ? 'Paused' : 'Agent is working');
+  var nEl = document.getElementById('aiPillN'); if (nEl) nEl.textContent = !hasL ? '' : (done ? L.all.length + ' steps done' : 'Step ' + (idx + 1) + ' of ' + L.all.length);
   var spd = document.getElementById('aiPillSpd'); if (spd) spd.textContent = (_aiWatchSpeed || 1) + '\u00d7';
-  if (btn){ btn.hidden = !hasL || done; btn.textContent = paused ? 'Resume' : 'Pause'; }
+  if (btn){ btn.hidden = !hasL || done; var lab = paused ? 'Resume' : 'Pause'; if (btn.dataset.l !== lab){ btn.dataset.l = lab; btn.innerHTML = (paused ? _AI_PILL_PLAY : _AI_PILL_PAUSE) + lab; } }
   if (idx !== _aiPillIdx || cap !== _aiPillCap){
     var landed = _aiPillIdx >= 0 && idx !== _aiPillIdx;
     _aiPillIdx = idx; _aiPillCap = cap; _aiPillType(cap);
@@ -77438,7 +77472,7 @@ function aiStepsAdDcRestore(){
           ['Why non-authoritative?', 'The database on DC-02 is corrupted, not the directory. Restoring it non-authoritatively brings the machine back and lets replication supply every change made since the backup.'] ],
     destStep: {
       run: function(){ if(typeof wsFrSetMode3==='function' && ws && ws.forest){ wsFrSetMode3('orig'); if(typeof wsFrSetMode==='function') wsFrSetMode('non-authoritative'); } },
-      say: function(){ return "Restore point locked. On <strong>Restore options</strong> I chose <strong>Original location</strong> \u2014 <strong>DC-02</strong> goes back to the host, datastore and network it was backed up from, replacing the existing virtual machine \u2014 with the <strong>non-authoritative</strong> mode, since the other domain controllers are working." + aiAction('Restore options \u00b7 Original location \u00b7 non-authoritative'); }
+      say: function(){ return "Restore point locked. On <strong>Destination</strong> I chose <strong>Original location</strong> \u2014 <strong>DC-02</strong> goes back to the host, datastore and network it was backed up from, replacing the existing virtual machine \u2014 with the <strong>non-authoritative</strong> mode, since the other domain controllers are working." + aiAction('Destination \u00b7 Original location \u00b7 non-authoritative'); }
     },
     configSay: function(){ return "On <strong>Configure</strong> DC-02's settings are read only at its original location \u2014 nothing to change. I left the reason and ticket blank." + aiAction('Configure \u00b7 read only \u00b7 no changes'); }
   }));
@@ -78688,14 +78722,14 @@ function aiWizardTailSteps(noun, opts){
         gate: rpGate
       };
     })(),
-    // A scenario whose Restore options step carries a real decision visits it (opts.destStep = { run, say }); the others keep going straight to Configure.
+    // A scenario whose Destination step carries a real decision visits it (opts.destStep = { run, say }); the others keep going straight to Configure.
     (opts.destStep ? { run: function(){ if(typeof wsGotoStep==='function') wsGotoStep(2); if (opts.destStep.run) opts.destStep.run(); },
       show: function(){ _wsReveal(); if(typeof wsGotoStep==='function') wsGotoStep(2); },
       say: function(){ return opts.destStep.say(); }, delay: 900 } : null),
     { run: function(){
         // The wizard is universally 4 steps now (Configure = 3, Summary = 4)
         // — was: a stale d365?3:2 fork that landed non-D365 carts on
-        // Restore Options and later called step 3 "the Summary" (user caught
+        // Destination and later called step 3 "the Summary" (user caught
         // the left pane never reaching Summary, 2026-09-02)
         if(typeof wsGotoStep==='function') wsGotoStep(3);
       },
@@ -81741,6 +81775,35 @@ window.cpRemeasure = function (list) {
   for (var i = ys.length - 1, next = list.scrollHeight; i >= 0; i--) { if (ys[i] == null) ys[i] = next; else next = ys[i]; }
   list._goff = heads.map(function (g, i) { return { k: g.getAttribute('data-daykey'), y: ys[i] }; });
 };
+</script>
+<script>
+/* Rail AI launcher: turns the border, glow and wash (rail-agent-button-proto.html). The turning angle (--vdc-a) is driven here instead of by a
+   CSS animation so a hover can speed it up smoothly: changing an animation's duration mid-turn rescales its progress and the colors jump.
+   It turns once every 4s while the assistant has something to say (.has-voice), and every 2.5s while hovered; otherwise it rests. */
+(function () {
+  var l = document.querySelector('.vn-ai-launcher'); if (!l) return;
+  var BASE = 90, HOT = 144, EASE_S = 0.22, angle = 0, speed = 0, last = null, raf = 0, hot = false;
+  var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function target() {
+    if (!l.classList.contains('has-voice') || document.body.classList.contains('ai-nofx') || (mq && mq.matches)) return 0;
+    return hot ? HOT : BASE;
+  }
+  function frame(t) {
+    var dt = last === null ? 0 : Math.min((t - last) / 1000, 0.1); last = t;
+    var tg = target(); speed += (tg - speed) * (1 - Math.exp(-dt / EASE_S));
+    if (tg === 0 && speed < 0.5) { speed = 0; raf = 0; last = null; return; }
+    angle = (angle + speed * dt) % 360;
+    l.style.setProperty('--vdc-a', angle.toFixed(2) + 'deg');
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  l.addEventListener('mouseenter', function () { hot = true; kick(); });
+  l.addEventListener('mouseleave', function () { hot = false; kick(); });
+  l.addEventListener('focus', function () { if (l.matches(':focus-visible')) { hot = true; kick(); } });
+  l.addEventListener('blur', function () { hot = false; kick(); });
+  if (window.MutationObserver) new MutationObserver(kick).observe(l, { attributes: true, attributeFilter: ['class'] });
+  kick();
+})();
 </script>
 </body>
 </html>

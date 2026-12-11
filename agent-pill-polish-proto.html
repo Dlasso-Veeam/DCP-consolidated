@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agent pill: polish options for the Show me module</title>
+<style>
+/* ── Tokens (declared once; nothing below uses raw hex) ───────────────── */
+:root {
+  --white: #ffffff;
+  --page: #edf0f0;
+  --black-100: #1f2229;
+  --black-60: #626469;
+  --black-30: #bcbdbf;
+  --black-10: #e9e9ea;
+  --black-5: #f4f6f8;
+  --green: #01804a;
+  --green-5: #f6fbf9;
+  --green-10: #e4f6ee;
+  --focus: #008436;
+  --shadow-pill: 0 6px 20px rgba(31, 34, 41, 0.16);
+  --shadow-pop: 0 8px 24px rgba(31, 34, 41, 0.16);
+  --ai-stops: #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg;
+  --ai-grad: conic-gradient(from 90deg, var(--ai-stops));
+  --spark-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cpath d='M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z'/%3E%3C/svg%3E");
+}
+@property --ang { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@property --g-rot { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes aiEdgeRun { to { --ang: 360deg; } }
+@keyframes glyphTurn { 0% { --g-rot: 0deg; } 50% { --g-rot: 180deg; } 100% { --g-rot: 360deg; } }
+@keyframes glyphBreathe { 0%, 100% { scale: .85; } 50% { scale: 1.2; } }
+@keyframes breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes popIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--black-100); font-family: 'Circular Pro', -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 22px; font-weight: 450; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 24px; }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 500; }
+h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+.lede { margin: 0 0 24px; color: var(--black-60); max-width: 800px; }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: var(--white); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.bar .lbl { font-weight: 500; }
+.grow { margin-left: auto; }
+.ghost { height: 28px; padding: 0 12px; border: 1px solid var(--black-10); border-radius: 4px; background: var(--white); font: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; }
+.ghost[aria-pressed="true"] { background: var(--green-5); border-color: var(--green); }
+.ghost:focus-visible, .pill button:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--focus); }
+
+.sec { background: var(--white); border-radius: 8px; padding: 16px; margin-top: 24px; }
+.sec-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-bottom: 16px; }
+.sec-head p { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.sec-head b { color: var(--black-100); font-weight: 500; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.cell h3 { font-size: 14px; line-height: 20px; margin-bottom: 8px; color: var(--black-60); }
+.cell { display: flex; flex-direction: column; }
+.cell .stage { flex: 1; min-height: 320px; }
+.cell .stage[data-st="steps"] { min-height: 440px; }
+
+/* ── Stage: a slice of workspace with the running edge, the pill sits bottom-left like the shipped one ── */
+.stage { position: relative; height: 320px; background: var(--page); border-radius: 8px; overflow: hidden; }
+.stage.live { height: 440px; }
+.stage .sk { position: absolute; left: 24px; right: 24px; height: 12px; border-radius: 4px; background: var(--black-10); }
+.stage::after { content: ""; position: absolute; inset: 0; padding: 4px; pointer-events: none; border-radius: 8px;
+  background: conic-gradient(from var(--ang), transparent 0deg, #5bbc7b 40deg, #119ee7 105deg, #d83dcf 170deg, #ee6b36 235deg, #8fd131 290deg, transparent 340deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: aiEdgeRun 3.2s linear infinite; opacity: .9; }
+.stage.is-paused::after { animation-play-state: paused; opacity: .45; }
+.stage.is-done::after { opacity: 0; transition: opacity .4s ease; }
+.host { position: absolute; left: 16px; bottom: 16px; z-index: 2; }
+
+/* ── Shared: the mark. White disc, progress as a ring that fills, a rainbow sparkle inside ── */
+.mk { --sz: 44px; --rw: 3px; position: relative; flex: 0 0 var(--sz); width: var(--sz); height: var(--sz); border-radius: 50%; background: var(--white); display: grid; place-items: center; }
+.mk::before, .mk::after { content: ""; position: absolute; inset: 0; border-radius: 50%; }
+.mk::before { background: var(--black-10); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)); mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)); }
+.mk::after { background: conic-gradient(var(--ai-stops));
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)), conic-gradient(#000 calc(var(--f, 0) * 360deg), transparent 0); -webkit-mask-composite: source-in;
+          mask: radial-gradient(farthest-side, transparent calc(100% - var(--rw)), #000 calc(100% - var(--rw) + .5px)), conic-gradient(#000 calc(var(--f, 0) * 360deg), transparent 0); mask-composite: intersect; }
+.gl { position: relative; display: block; width: calc(var(--sz) * .9); height: calc(var(--sz) * .9); transform-origin: center; rotate: var(--g-rot);
+  -webkit-mask: var(--spark-mask) center / 100% 100% no-repeat; mask: var(--spark-mask) center / 100% 100% no-repeat; animation: glyphTurn 2.4s ease-in-out infinite, glyphBreathe 2.4s ease-in-out infinite; }
+.gl::before { content: ""; position: absolute; inset: -8px; background: conic-gradient(from calc(90deg - var(--g-rot)), var(--ai-stops)); filter: blur(2px); }
+.is-paused .gl { animation: none; --g-rot: 0deg; scale: 1; }
+.is-done .gl { animation: glyphBreathe 3s ease-in-out infinite; --g-rot: 0deg; }
+
+/* ── Shared: buttons (Vision Small, 28px, 4px radius) and the menus ── */
+.pill button { font: inherit; cursor: pointer; }
+.sbtn { display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 28px; padding: 0 12px; border-radius: 4px; border: 1px solid transparent; font-size: 14px; line-height: 20px; font-weight: 500; white-space: nowrap; }
+.sbtn svg { width: 14px; height: 14px; flex: none; }
+.sbtn.primary { background: var(--green); color: var(--white); }
+.sbtn.secondary { background: var(--white); color: var(--black-100); border-color: var(--black-30); }
+.sbtn.tertiary { background: none; color: var(--black-100); padding: 0 8px; }
+.sbtn.tertiary:hover, .sbtn.secondary:hover { background: var(--black-5); }
+.sbtn.primary:hover { filter: brightness(1.08); }
+.ibtn { width: 28px; height: 28px; padding: 0; border: none; border-radius: 4px; background: none; color: var(--black-60); display: inline-flex; align-items: center; justify-content: center; }
+.ibtn svg { width: 16px; height: 16px; }
+.ibtn:hover { background: var(--black-5); color: var(--black-100); }
+.pop { position: absolute; z-index: 5; bottom: calc(100% + 8px); background: var(--white); border: 1px solid var(--black-10); border-radius: 8px; box-shadow: var(--shadow-pop); padding: 4px; animation: popIn .16s ease-out both; }
+.pop.spd { left: 4px; width: 200px; }
+.pop.lst { left: 0; width: 100%; min-width: 320px; max-height: 232px; overflow-y: auto; }
+.li { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: none; border-radius: 4px; background: transparent; font: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); text-align: left; cursor: pointer; }
+.li:hover { background: var(--green-5); }
+.li.on { background: var(--green-5); box-shadow: inset 2px 0 0 var(--green); border-radius: 0; color: var(--green); font-weight: 500; }
+.li.up { color: var(--black-60); cursor: default; }
+.li.up:hover { background: transparent; }
+.li small { margin-left: auto; font-size: 14px; color: var(--black-60); font-weight: 450; }
+.li .ic { width: 16px; height: 16px; flex: 0 0 16px; display: inline-flex; align-items: center; justify-content: center; color: var(--green); }
+.li .dt { width: 6px; height: 6px; border-radius: 50%; background: var(--black-30); }
+.li .sp { width: 12px; height: 12px; border: 2px solid var(--green-10); border-top-color: var(--green); border-radius: 50%; animation: spin .8s linear infinite; }
+
+/* ═══ CURRENT (ported from the shipped CSS, prefixed cur-) ═══ */
+.cur { position: relative; width: 340px; display: flex; align-items: center; gap: 4px; padding: 6px 8px 6px 6px; border: 2px solid transparent; border-radius: 28px;
+  background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-grad) border-box; box-shadow: var(--shadow-pill); }
+.cur-mark { position: relative; width: 44px; height: 44px; padding: 4px; border: none; background: transparent; border-radius: 50%; flex: 0 0 44px; }
+.cur-tile { position: relative; width: 36px; height: 36px; border-radius: 50%; background: var(--ai-grad); display: inline-flex; align-items: center; justify-content: center; color: var(--white); }
+.cur-tile svg { width: 30px; height: 30px; display: block; }
+.cur-tile::before { content: ""; position: absolute; inset: -5px; border-radius: 50%; background: var(--ai-grad);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)), conic-gradient(#000 calc(var(--f, 0) * 360deg), transparent 0); -webkit-mask-composite: source-in;
+          mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)), conic-gradient(#000 calc(var(--f, 0) * 360deg), transparent 0); mask-composite: intersect; }
+.cur-tile::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 1px solid var(--black-10); }
+.cur-spd { position: absolute; right: -11px; bottom: -7px; min-width: 24px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--black-100); color: var(--white); font-size: 11px; line-height: 16px; font-weight: 500; text-align: center; }
+.cur-tx { display: flex; flex-direction: column; flex: 1; min-width: 0; border: none; background: transparent; text-align: left; padding: 2px 8px; border-radius: 12px; }
+.cur-tx:hover { background: var(--black-5); }
+.cur-tx b { display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 18px; font-weight: 500; color: var(--black-100); }
+.cur-tx b svg { width: 12px; height: 12px; color: var(--black-60); }
+.cur-tx > span { font-size: 14px; line-height: 18px; color: var(--black-60); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 18px; }
+.cur-go { flex: 0 0 auto; min-width: 84px; height: 32px; padding: 0 16px; border-radius: 16px; border: none; background: var(--green); color: var(--white); font-size: 14px; font-weight: 500; transition: margin-right .26s cubic-bezier(.4,0,.2,1); }
+.cur.is-paused .cur-go { margin-right: 32px; }
+.cur-x { position: absolute; right: 8px; top: 50%; width: 28px; height: 28px; padding: 0; border: none; border-radius: 50%; background: transparent; color: var(--black-60); font-size: 20px; line-height: 26px; opacity: 0; transform: translateY(-50%) scale(.6); pointer-events: none; transition: opacity .18s ease .06s, transform .26s cubic-bezier(.34,1.56,.64,1) .04s; }
+.cur.is-paused .cur-x, .cur.is-done .cur-x { opacity: 1; transform: translateY(-50%) scale(1); pointer-events: auto; }
+.cur.is-done .cur-go { display: none; }
+.cur.is-done .cur-tx { margin-right: 40px; }
+.cur.is-done .cur-tile { animation: breathe 3s ease-in-out infinite; }
+.cur.is-paused .cur-tx > span { opacity: .55; }
+
+/* ═══ A. Refined capsule ═══ */
+.pa { position: relative; width: 408px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 8px; border: 2px solid var(--black-10); border-radius: 32px;
+  background: var(--white); box-shadow: var(--shadow-pill); }
+.pa-mark { position: relative; padding: 0; border: none; background: none; border-radius: 50%; flex: none; }
+.pa-mark:hover .mk { background: var(--black-5); }
+.pa-spd { position: absolute; right: -6px; bottom: -4px; min-width: 24px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--black-5); color: var(--black-100); box-shadow: 0 0 0 2px var(--white); font-size: 12px; line-height: 18px; font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+.pa-tx { display: flex; flex-direction: column; flex: 1; min-width: 0; border: none; background: transparent; text-align: left; padding: 4px 8px; margin: -4px 0; border-radius: 8px; }
+.pa-tx:hover { background: var(--black-5); }
+.pa-eb { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--black-60); }
+.pa-eb svg { width: 10px; height: 10px; margin-left: 2px; vertical-align: -1px; }
+.pa-cap { font-size: 14px; line-height: 20px; color: var(--black-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 20px; }
+.pa.is-paused .pa-cap { color: var(--black-60); }
+
+/* ═══ B. Card ═══ */
+.pb { position: relative; width: 408px; padding: 16px; background: var(--white); border: 1px solid var(--black-10); border-radius: 8px; box-shadow: var(--shadow-pill); display: flex; flex-direction: column; gap: 12px; }
+.pb-h { display: flex; align-items: center; gap: 8px; }
+.pb-h .mk { --sz: 28px; --rw: 2px; }
+.pb-t { font-size: 16px; line-height: 22px; font-weight: 500; }
+.pb-n { margin-left: auto; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--black-60); }
+.pb-cap { font-size: 16px; line-height: 22px; min-height: 44px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pb.is-paused .pb-cap { color: var(--black-60); }
+.pb-seg { display: flex; gap: 4px; }
+.seg { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--black-10); overflow: hidden; }
+.seg i { position: absolute; inset: 0; width: 0; border-radius: 2px; background: var(--green); }
+.seg.dn i { width: 100%; }
+.seg.cu i { width: calc(var(--f, 0) * 100%); background: linear-gradient(90deg, var(--ai-stops-lin, var(--green)), var(--green)); background: conic-gradient(from 90deg at 0 50%, var(--ai-stops)); }
+.pb-ac { display: flex; align-items: center; gap: 8px; position: relative; }
+.pb-ac .push { margin-left: auto; }
+.pb-list { margin: -4px -8px -8px; max-height: 188px; overflow-y: auto; border-top: 1px solid var(--black-10); padding-top: 4px; }
+.pb-x { position: absolute; top: 12px; right: 12px; }
+.pb-h .pb-n { margin-right: 28px; }
+
+/* ═══ C. Dock (compact, opens on hover or focus) ═══ */
+.pc { position: relative; width: 320px; background: var(--white); border: 2px solid transparent; border-radius: 28px; box-shadow: var(--shadow-pill); padding: 4px 8px 4px 4px; transition: width .22s cubic-bezier(.4,0,.2,1), border-radius .22s ease;
+  background: linear-gradient(var(--white), var(--white)) padding-box, conic-gradient(from 90deg, var(--ai-stops)) border-box; }
+.pc.is-paused, .pc.is-done { border-color: var(--black-10); background: var(--white); }
+.pc-row { display: flex; align-items: center; gap: 8px; }
+.pc-cap { flex: 1; min-width: 0; font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc.is-paused .pc-cap { color: var(--black-60); }
+.pc-pp { flex: none; width: 36px; height: 36px; border-radius: 50%; border: none; background: var(--green); color: var(--white); display: inline-flex; align-items: center; justify-content: center; }
+.pc-pp svg { width: 16px; height: 16px; }
+.pc-pp:hover { filter: brightness(1.08); }
+.pc-more { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .22s cubic-bezier(.4,0,.2,1); }
+.pc-more > div { overflow: hidden; min-height: 0; }
+.pc:hover, .pc:focus-within, .pc.is-x { width: 408px; border-radius: 24px; }
+.pc:hover .pc-more, .pc:focus-within .pc-more, .pc.is-x .pc-more { grid-template-rows: 1fr; }
+.pc-in { display: flex; align-items: center; gap: 4px; padding: 4px 4px 4px 4px; border-top: 1px solid var(--black-10); margin-top: 4px; }
+.pc-st { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--black-60); margin-right: auto; padding-left: 4px; }
+
+/* ── Notes ── */
+.notes { margin-top: 24px; background: var(--white); border-radius: 8px; padding: 16px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.notes strong { color: var(--black-100); font-weight: 500; }
+.notes ul { margin: 8px 0 0; padding-left: 16px; }
+.notes li + li { margin-top: 4px; }
+.noted { columns: 2; column-gap: 32px; }
+.noted li { break-inside: avoid; }
+
+.paused-all *, .paused-all *::before, .paused-all *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .gl, .stage::after, .li .sp, .cur-tile { animation: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <h1>Agent pill: polish options for the Show me module</h1>
+  <p class="lede">The pill that appears while the agent drives the screen. The first section is the shipped pill, ported unchanged. The three options below it keep every function it has (speed, step list, pause and resume, dismiss) and differ in how much they ask of the screen.</p>
+
+  <div class="bar" role="group" aria-label="View aids">
+    <span class="lbl">Motion</span>
+    <button type="button" class="ghost" id="pause" aria-pressed="false">Pause motion</button>
+    <span class="grow" style="color:var(--black-60);font-size:14px">Every pill below is the same engine with a different face, so the behavior cannot drift between options.</span>
+  </div>
+
+  <div class="notes" style="margin-top:0">
+    <strong>What looks unfinished in the shipped pill</strong>
+    <ul class="noted">
+      <li>The caption truncates at about 26 characters ("Destination = source ... co"), and the only way to read the rest is to open the step list.</li>
+      <li>The speed control is a dark "1×" tag stuck on the mark's corner. Nothing says it is a control, and its hover ring is a raw blue that belongs to the old brand.</li>
+      <li>Two rings sit around the mark: a rainbow disc with a hairline outer ring, and the progress arc between them. The arc has no visible track, so progress reads as a clipped edge.</li>
+      <li>The mark is a rainbow disc with a white sparkle. Every other agent button now has a white interior and a rainbow sparkle.</li>
+      <li>Pause is a 32px pill, a size and radius the button scale does not have (44, 36, 28 with a 4px radius). The dismiss is a text "×" glyph.</li>
+      <li>The dismiss appears only when paused or done, and Pause slides 32px left to make room, so the row shifts under the pointer.</li>
+      <li>The chevron beside "Agent is working" is the only hint that the step list exists, and it points up while the list opens above.</li>
+      <li>Nothing says how far through the run it is except the ring. There is no step count.</li>
+    </ul>
+  </div>
+
+  <div id="sections"></div>
+
+  <h2 style="margin-top:32px">Live</h2>
+  <p class="lede" style="margin:4px 0 16px">A seven step run. Pause, change the speed, open the steps, jump to a step, dismiss. The done state waits for approval, as it does today.</p>
+  <div class="bar" role="group" aria-label="Live controls">
+    <span class="lbl">Option</span><span id="chips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+    <span class="grow"><button type="button" class="ghost" id="restart">Show me again</button></span>
+  </div>
+  <div class="stage live" id="liveStage"><div class="sk" style="top:32px;width:220px"></div><div class="sk" style="top:64px"></div><div class="sk" style="top:88px;right:200px"></div><div class="sk" style="top:112px;right:120px"></div><div class="host" id="liveHost"></div></div>
+</div>
+
+<script>
+(function () {
+  var SPARK = '<svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg>';
+  var CHEV_UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>';
+  var CHEV_DN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+  var PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>';
+  var PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></svg>';
+  var XICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  var LISTIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>';
+  var CHK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+
+  var STEPS = ['Opening the restore wizard', 'Choosing Contoso Dataverse as the source', 'Setting the destination to the source environment and copying all columns', 'Selecting 214 restore points from last week', 'Checking the restore options', 'Reviewing what will be overwritten', 'Preparing the plan'];
+  var SPEEDS = [[0.5, 'Slower'], [1, 'Normal'], [1.5, 'Faster'], [2, 'Fastest']];
+  var DWELL = 3400;
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+  function derived(s) {
+    var done = s.done, paused = !s.playing && !done;
+    return { done: done, paused: paused, cls: done ? 'is-done' : (paused ? 'is-paused' : 'is-working'),
+      title: done ? 'Waiting for your approval' : (paused ? 'Paused' : 'Agent is working'),
+      cap: done ? 'The plan is ready in the panel' : STEPS[s.i],
+      step: done ? STEPS.length + ' steps done' : 'Step ' + (s.i + 1) + ' of ' + STEPS.length,
+      f: done ? 1 : s.f };
+  }
+  function mark(s, sz) { return '<span class="mk" style="--sz:' + (sz || 44) + 'px"><span class="gl"></span></span>'; }
+  function speedPop(s) { return s.spd ? '<div class="pop spd" role="menu">' + SPEEDS.map(function (x) { return '<button type="button" class="li' + (x[0] === s.speed ? ' on' : '') + '" role="menuitem" data-act="setspd" data-v="' + x[0] + '">' + x[0] + '×<small>' + x[1] + '</small></button>'; }).join('') + '</div>' : ''; }
+  function listItems(s) {
+    return STEPS.map(function (c, i) {
+      var allDone = s.done, dn = allDone || i < s.i, now = i === s.i && !allDone;
+      var ic = (dn && !now) ? '<span class="ic">' + CHK + '</span>' : (now ? '<span class="ic"><span class="sp"></span></span>' : '<span class="ic"><span class="dt"></span></span>');
+      var go = i <= s.reach;
+      return '<button type="button" class="li' + (now ? ' on' : (!go ? ' up' : '')) + '" role="option"' + (go ? ' data-act="jump" data-v="' + i + '"' : ' disabled') + '>' + ic + '<span>' + esc(c) + '</span></button>';
+    }).join('');
+  }
+  function listPop(s) { return s.list ? '<div class="pop lst" role="listbox">' + listItems(s) + '</div>' : ''; }
+
+  var V = {
+    cur: function (s) { var d = derived(s);
+      return '<div class="pill cur ' + d.cls + '" style="--f:' + d.f + '" role="status">' + speedPop(s) + listPop(s)
+        + '<button type="button" class="cur-mark" data-act="spd" aria-label="Playback speed"><span class="cur-tile">' + SPARK + '</span><span class="cur-spd">' + s.speed + '×</span></button>'
+        + '<button type="button" class="cur-tx" data-act="list" aria-label="Show the steps"><b><span>' + d.title + '</span> ' + CHEV_UP + '</b><span class="cap">' + esc(d.cap) + '</span></button>'
+        + (d.done ? '' : '<button type="button" class="cur-go" data-act="toggle">' + (d.paused ? 'Resume' : 'Pause') + '</button>')
+        + '<button type="button" class="cur-x" data-act="dismiss" aria-label="Dismiss">×</button></div>'; },
+    a: function (s) { var d = derived(s);
+      return '<div class="pill pa ' + d.cls + '" style="--f:' + d.f + '" role="status">' + speedPop(s) + listPop(s)
+        + '<button type="button" class="pa-mark" data-act="spd" aria-label="Playback speed, ' + s.speed + '×">' + mark(s, 44) + '<span class="pa-spd">' + s.speed + '×</span></button>'
+        + '<button type="button" class="pa-tx" data-act="list" aria-label="Show the steps"><span class="pa-eb"><span>' + d.title + '</span><span>' + d.step + ' ' + CHEV_UP + '</span></span><span class="pa-cap cap">' + esc(d.cap) + '</span></button>'
+        + (d.done ? '' : '<button type="button" class="sbtn primary" data-act="toggle">' + (d.paused ? PLAY + 'Resume' : PAUSE + 'Pause') + '</button>')
+        + '<button type="button" class="ibtn" data-act="dismiss" aria-label="Dismiss">' + XICON + '</button></div>'; },
+    b: function (s) { var d = derived(s);
+      var segs = STEPS.map(function (c, i) { var k = (d.done || i < s.i) ? 'dn' : (i === s.i ? 'cu' : ''); return '<span class="seg ' + k + '"><i></i></span>'; }).join('');
+      return '<div class="pill pb ' + d.cls + '" style="--f:' + d.f + '" role="status">'
+        + '<div class="pb-h">' + mark(s, 28) + '<span class="pb-t">' + d.title + '</span><span class="pb-n">' + d.step + '</span></div>'
+        + '<button type="button" class="ibtn pb-x" data-act="dismiss" aria-label="Dismiss">' + XICON + '</button>'
+        + '<div class="pb-cap cap">' + esc(d.cap) + '</div><div class="pb-seg" aria-hidden="true">' + segs + '</div>'
+        + '<div class="pb-ac">' + speedPop(s).replace('pop spd', 'pop spd" style="left:auto;right:auto;bottom:calc(100% + 8px)')
+        + (d.done ? '' : '<button type="button" class="sbtn primary" data-act="toggle">' + (d.paused ? PLAY + 'Resume' : PAUSE + 'Pause') + '</button>')
+        + '<button type="button" class="sbtn secondary" data-act="spd" aria-label="Playback speed">' + s.speed + '×' + CHEV_DN + '</button>'
+        + '<button type="button" class="sbtn tertiary push" data-act="list" aria-expanded="' + !!s.list + '">' + LISTIC + 'Steps' + (s.list ? CHEV_UP : CHEV_DN) + '</button></div>'
+        + (s.list ? '<div class="pb-list" role="listbox">' + listItems(s) + '</div>' : '') + '</div>'; },
+    c: function (s) { var d = derived(s);
+      return '<div class="pill pc ' + d.cls + (s.exp ? ' is-x' : '') + '" style="--f:' + d.f + '" role="status">' + speedPop(s).replace('pop spd', 'pop spd" style="left:auto;right:56px;bottom:calc(100% + 8px)') + listPop(s)
+        + '<div class="pc-row">' + mark(s, 44) + '<span class="pc-cap cap">' + esc(d.cap) + '</span>'
+        + (d.done ? '' : '<button type="button" class="pc-pp" data-act="toggle" aria-label="' + (d.paused ? 'Resume' : 'Pause') + '">' + (d.paused ? PLAY : PAUSE) + '</button>') + '</div>'
+        + '<div class="pc-more"><div><div class="pc-in"><span class="pc-st">' + d.title + ', ' + d.step.toLowerCase().replace('step', 'step') + '</span>'
+        + '<button type="button" class="sbtn tertiary" data-act="spd" aria-label="Playback speed">' + s.speed + '×' + CHEV_DN + '</button>'
+        + '<button type="button" class="sbtn tertiary" data-act="list">' + LISTIC + 'Steps</button>'
+        + '<button type="button" class="ibtn" data-act="dismiss" aria-label="Dismiss">' + XICON + '</button></div></div></div></div>'; }
+  };
+
+  /* ── Instances ── */
+  var DEF = { working: { i: 2, f: .45, playing: true, done: false }, paused: { i: 2, f: .45, playing: false, done: false }, done: { i: 6, f: 1, playing: false, done: true }, steps: { i: 2, f: .45, playing: true, done: false, list: true, exp: true, reach: 4 } };
+  function inst(host, v, st, live) {
+    var s = { i: 0, f: 0, playing: true, done: false, speed: 1, list: false, spd: false, exp: false, reach: 0 };
+    for (var k in st) s[k] = st[k]; if (s.reach < s.i) s.reach = s.i;
+    var o = { host: host, v: v, s: s, live: !!live };
+    o.draw = function () { host.innerHTML = V[o.v](o.s); var st2 = host.closest('.stage'); if (st2) { var d = derived(o.s); st2.classList.toggle('is-paused', d.paused); st2.classList.toggle('is-done', d.done); } };
+    host.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act]'); if (!b) return; e.stopPropagation(); var a = b.dataset.act, S = o.s;
+      if (a === 'spd') { S.spd = !S.spd; S.list = false; }
+      else if (a === 'list') { S.list = !S.list; S.spd = false; }
+      else if (a === 'setspd') { S.speed = +b.dataset.v; S.spd = false; }
+      else if (a === 'toggle') { S.playing = !S.playing; }
+      else if (a === 'jump') { S.i = +b.dataset.v; S.f = 0; S.done = false; S.list = false; S.playing = true; if (o.live) o.type(); }
+      else if (a === 'dismiss') { host.innerHTML = ''; o.gone = true; return; }
+      o.draw();
+    });
+    document.addEventListener('click', function (e) { if (!host.contains(e.target) && (o.s.spd || o.s.list) && o.live) { o.s.spd = o.s.list = false; o.draw(); } });
+    o.type = function () { var el = host.querySelector('.cap'); if (!el) return; var t = STEPS[o.s.i], n = 0; clearInterval(o.tt); o.tt = setInterval(function () { var c = host.querySelector('.cap'); if (!c) return clearInterval(o.tt); c.textContent = t.slice(0, ++n); if (n >= t.length) clearInterval(o.tt); }, 28); };
+    o.draw(); return o;
+  }
+
+  /* ── Matrix ── */
+  var NAMES = { cur: 'Current', a: 'A. Refined capsule', b: 'B. Card', c: 'C. Dock' };
+  var COPY = {
+    cur: ['The shipped pill, ported unchanged.', 'Use it as the baseline: the long caption in the first cell shows the truncation.'],
+    a: ['Same shape and same places for everything, with the details fixed. A plain grey border in every state, so the rainbow lives only in the mark and the running edge. White disc and rainbow sparkle, a ring with a visible track, the speed tag redrawn as a chip, a status line with a step count, a one line caption, Pause as a Small button, and a dismiss that is always there.',
+        'Widens from 340px to 408px and stays a true capsule at 64px tall. The caption still truncates, though later than before (about 30 characters instead of 26); the full text is the current row of the step list. The speed control is still only discoverable by trying the mark.'],
+    b: ['A card in the page\'s own language: 8px corners, 16px type, a bar of seven segments for the seven steps. Speed and the step list become labeled buttons, and the steps open inside the card instead of in a floating menu.',
+        'The tallest option, 20px more than the capsule when it is closed and far more when the steps are open. It is the most legible and the most in the way. The edge-running glow around the workspace stays.'],
+    c: ['A one-line dock: mark, what it is doing, one round Pause button. It is the quietest, so it covers the least. Hover or focus opens a second row with the status, step count, speed, steps and dismiss.',
+        'Everything except Pause is one step away, and on a touch screen there is no hover. The caption truncates to one line unless it is open. Needs a decision on what opens it for keyboard users (here, focus within).']
+  };
+  var COLS = [['Working', 'working'], ['Paused', 'paused'], ['Done, waiting for approval', 'done'], ['Steps open', 'steps']];
+  var SK = '<div class="sk" style="top:32px;width:220px"></div><div class="sk" style="top:64px"></div><div class="sk" style="top:88px;right:200px"></div>';
+  var sections = document.getElementById('sections');
+  ['cur', 'a', 'b', 'c'].forEach(function (v) {
+    var cells = COLS.map(function (c) { return '<div class="cell"><h3>' + c[0] + '</h3><div class="stage" data-v="' + v + '" data-st="' + c[1] + '">' + SK + '<div class="host"></div></div></div>'; }).join('');
+    sections.insertAdjacentHTML('beforeend', '<section class="sec"><div class="sec-head"><div><h2>' + NAMES[v] + '</h2><p>' + COPY[v][0] + '</p></div><div><p><b>Cost</b></p><p style="margin-top:0">' + COPY[v][1] + '</p></div></div><div class="grid">' + cells + '</div></section>');
+  });
+  [].forEach.call(document.querySelectorAll('.stage[data-v]'), function (el) { inst(el.querySelector('.host'), el.dataset.v, DEF[el.dataset.st], false); });
+
+  /* ── Live ── */
+  var liveHost = document.getElementById('liveHost'), live = null, curV = 'a';
+  function start(v) { curV = v; clearInterval(live && live.tt); liveHost.innerHTML = ''; live = inst(liveHost, v, { i: 0, f: 0, playing: true, done: false, reach: 0 }, true); live.type(); [].forEach.call(document.querySelectorAll('#chips .ghost'), function (b) { b.setAttribute('aria-pressed', b.dataset.v === v ? 'true' : 'false'); }); }
+  var chips = document.getElementById('chips');
+  Object.keys(NAMES).forEach(function (v) { chips.insertAdjacentHTML('beforeend', '<button type="button" class="ghost" data-v="' + v + '" aria-pressed="false">' + NAMES[v] + '</button>'); });
+  chips.addEventListener('click', function (e) { var b = e.target.closest('[data-v]'); if (b) start(b.dataset.v); });
+  document.getElementById('restart').addEventListener('click', function () { start(curV); });
+  start('a');
+
+  var root = document.getElementById('root'), pause = document.getElementById('pause');
+  pause.addEventListener('click', function () { var on = pause.getAttribute('aria-pressed') !== 'true'; pause.setAttribute('aria-pressed', on ? 'true' : 'false'); root.classList.toggle('paused-all', on); });
+  var last = null;
+  function frame(t) {
+    var dt = last === null ? 0 : Math.min(t - last, 100); last = t;
+    if (live && !live.gone && live.s.playing && !live.s.done && !root.classList.contains('paused-all')) {
+      var S = live.s; S.f += dt / (DWELL / S.speed);
+      if (S.f >= 1) {
+        if (S.i >= STEPS.length - 1) { S.done = true; S.f = 1; S.list = false; live.draw(); }
+        else { S.i++; S.f = 0; S.reach = Math.max(S.reach, S.i); live.draw(); live.type(); }
+      } else { var p = liveHost.querySelector('.pill'); if (p) p.style.setProperty('--f', S.f); }
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

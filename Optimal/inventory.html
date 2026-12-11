@@ -83,9 +83,8 @@
   --grey-100: #5f767c;
 
   /* Veeam AI brand gradient — single source; all AI chrome reads this var */
-  --ai-grad: conic-gradient(from 90deg,
-    #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg,
-    #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg);
+  --ai-grad: conic-gradient(from 90deg, var(--ai-stops));
+  --ai-stops: #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg;   /* the same stops as --ai-grad as a bare list, so the lit buttons can set a start angle */
   --blue: #1ca8dd;
   --blue-60: #49b9e4;     /* lighter blue — button hover state */
   --blue-light: #f3fafd;
@@ -246,29 +245,33 @@ a.vn-fly-title:hover { color: var(--blue); }
    being clearly larger/softer than round 1's tightly-clipped version.
    Sparkle stays at 12px (that ratio read correctly in round 2). Still
    inline SVG + CSS, no raster asset, per the DS icon rule. */
-.vn-ai-launcher { position: relative; width: 40px; height: 40px; padding: 0; margin-bottom: 16px; border: none; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.vn-ai-launcher::before { content: ""; position: absolute; inset: -6px; background: var(--ai-grad); filter: blur(14px); opacity: 0.85; animation: vnAiSpin 6s linear infinite; }
-/* The sparkle glyph itself animates too (user 2026-09-29, missed in
-   rounds 1-2) — not just the background glow. It pulses in size while
-   rotating, on its own shorter loop distinct from the glow's 6s spin. */
-.vn-ai-launcher svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; animation: vnAiSparklePulse 2.4s ease-in-out infinite; }
-@keyframes vnAiSpin { to { transform: rotate(360deg); } }
+/* Rail AI launcher, bordered tile (user 2026-12-11, built and approved in rail-agent-button-proto.html).
+   Figma: Veeam Vision Button, icon-only, with the AI gradient border (the in-page ask button's recipe, on the dark rail).
+   The button is a transparent 40px frame: its ::before is the glow and .vn-ai-tile inside is the bordered tile
+   (2px rainbow border, 8px corner, 14px glow reach). Quiet by default, as before: the border is still and there is no glow.
+   It glows, turns, breathes and takes on the glass wash only while the assistant has something to say (.has-voice, set by
+   paintDot). Hover previews the glow without the motion. The turn is the angle --vdc-a, eased by a small script at the end
+   of the page so hover can change its speed without a jump. */
+.vn-ai-launcher { --vn-reach: 14px; --vn-grain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E"); position: relative; isolation: isolate; width: 40px; height: 40px; padding: 0; margin-bottom: 16px; border: none; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.vn-ai-launcher::before { content: ""; position: absolute; inset: calc(var(--vn-reach) * -0.35); border-radius: calc(8px + var(--vn-reach) * 0.35); background: conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)); filter: blur(calc(var(--vn-reach) * 0.55)); opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.vn-ai-launcher:hover::before { opacity: .45; }
+.vn-ai-launcher.has-voice::before { opacity: .9; }
+.vn-ai-tile { position: relative; z-index: 1; width: 40px; height: 40px; border: 2px solid transparent; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(var(--nav-dark), var(--nav-dark)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)) border-box; }
+.vn-ai-tile::before, .vn-ai-tile::after { content: ""; position: absolute; inset: -12px; pointer-events: none; clip-path: inset(12px round 6px); opacity: 0; transition: opacity .4s ease; }
+.vn-ai-tile::before { background: conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)); filter: blur(10px); }   /* glass wash: blurred so the gradient's center point never shows */
+.vn-ai-tile::after { background-image: var(--vn-grain); background-size: 64px 64px; }   /* a little grain so the soft wash does not band */
+.vn-ai-launcher.has-voice .vn-ai-tile::before { opacity: .6; }
+.vn-ai-launcher.has-voice .vn-ai-tile::after { opacity: .05; }
+.vn-ai-launcher svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; }
+.vn-ai-launcher.has-voice svg { animation: vnAiSparklePulse 2.4s ease-in-out infinite; }
+.vn-ai-launcher:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @keyframes vnAiSparklePulse {
   0% { transform: scale(0.85) rotate(0deg); }
   50% { transform: scale(1.2) rotate(180deg); }
   100% { transform: scale(0.85) rotate(360deg); }
 }
-/* The file-wide prefers-reduced-motion rule (below, "*, *::before,
-   *::after { animation-duration: 0.01ms !important }") was freezing both
-   loops outright for anyone with that OS preference on — plausible reason
-   the animation read as "not animating." These are purely decorative
-   ambient loops (not information-bearing motion), so they're exempted
-   here rather than left silently frozen; flag if you'd rather they fully
-   respect the preference like everything else does. */
-@media (prefers-reduced-motion: reduce) {
-  .vn-ai-launcher::before { animation-duration: 6s !important; animation-iteration-count: infinite !important; }
-  .vn-ai-launcher svg { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; }
-}
+@media (prefers-reduced-motion: reduce) { .vn-ai-launcher.has-voice svg { animation: none; } }
 
 .vn-more-menu { position: fixed; z-index: 1300; width: 300px; background: var(--white); border: 1px solid #bcbdbf; border-radius: 4px; padding: 8px; box-shadow: 0 8px 24px rgba(31,34,41,0.25); display: none; }
 .vn-more-menu.open { display: block; }
@@ -7938,7 +7941,7 @@ input[type="checkbox"] { accent-color: var(--em-green); }
       <div style="flex:1"></div>
       <!-- Rail AI launcher (QA parity, 2026-09-29) — Gencore Assistant tile,
            sits directly above the system nav cluster like the QA env. -->
-      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></button>
+      <button class="vn-ai-launcher has-voice" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
       <!-- System nav (production reference 2026-07-13): help videos,
            what's-new gift w/ badge, feedback chat — real Unified Icons
            assets (Help Videos 4774:1119, What's New set, Message 4774:877). -->
@@ -41982,7 +41985,7 @@ function wsGetSteps() {
   // number (see the cfg.oktaDest === 'export' branch in wsRenderReviewOkta).
   var steps = [
     { id: 1, label: 'Select' },
-    { id: 2, label: 'Restore options' },   // renamed from Destination (user 2026-07-15); sentence case per mock 9303:90374 (2026-09-04)
+    { id: 2, label: 'Destination' },   // 'Restore options' (2026-07-15) renamed back to Destination (user 2026-12-11)
     { id: 3, label: 'Configure' },
     { id: 4, label: 'Summary' }
   ];
@@ -42048,7 +42051,7 @@ function wsTitleForStep() {
   var noun = n === 1 ? '1 item' : (n + ' items');
   var _t1Exp = (typeof wsIsOktaExport === 'function') && wsIsOktaExport();
   if (ws.step === 1) return _t1Exp ? 'Select items to export' : 'Review restore items';
-  if (ws.step === 2) return 'Restore options';
+  if (ws.step === 2) return 'Destination';
   if (ws.step === 3) return _t1Exp ? 'Configure export options' : 'Configure restore options';
   if (ws.step === 4) {
     // Title reflects the summary's three real states: pre-run preview,
@@ -43740,7 +43743,7 @@ function wsIsOktaExport(){
   // into export vocabulary — titles, step labels, CTAs, launch animation —
   // exactly the Okta treatment (this helper feeds all of them).
   if (wl === 'Power Platform') return !!(ws.config && ws.config.ppDest === 'export');
-  // Active Directory's Export card (3rd peer card on Restore options).
+  // Active Directory's Export card (3rd peer card on Destination).
   if (wl === 'Active Directory') return !!(ws.config && ws.config.adDest === 'export');
   if (wl !== 'Okta WIC') return false;
   // A pinned-by-cart 'export' that outlived its export cart is stale state,
@@ -44093,14 +44096,14 @@ function wsRenderReviewOkta(n, noun, cfg, part) {
     + _okRadio('wsOktaSetConflict(\'override\')', cfg.oktaConflict === 'override', 'Override', 'Replace the production object with the backed-up version, reverting changes since the backup.')
   + '</div></div></div>');
 
-  // Restore options — settings ROWS (approved prototype 2026-07-20, Option 1):
+  // Destination — settings ROWS (approved prototype 2026-07-20, Option 1):
   // the old Relationships toggle-card + embedded Merge/Override sub-condition
   // collapse into ONE three-way segmented row (Merge | Override | Standalone —
   // default first; Standalone = the old toggle-OFF state, renamed, NOT new
   // behavior). The activation-email card joins as a second row (when users are
   // in the cart), replacing the separate Recovery options section. Section
   // titled "Restore behavior" — the wizard's DESTINATION step already owns
-  // the name "Restore Options" (collision caught in verification). Caption
+  // the name "Destination" (collision caught in verification). Caption
   // reserves its 2-line form so switching modes never reflows the step.
   var relMode = !cfg.oktaRestoreRels ? 'standalone' : (cfg.oktaRelConflict === 'override' ? 'override' : 'merge');
   var _relCaps = {
@@ -44151,7 +44154,7 @@ function wsRenderReviewOkta(n, noun, cfg, part) {
   }
 
   // [retired 2026-07-20 — approved prototype Option 1] The Recovery options
-  // toggle-card section moved into the "Restore options" rows group above
+  // toggle-card section moved into the "Destination" rows group above
   // (activation-email row, still gated on hasUsers). Card markup kept in git
   // history; ws-toggle-card styles remain (other workloads use them).
 
@@ -44298,7 +44301,7 @@ function wsAdvancedSectionHtml(stateKey, toggleFn, desc, items) {
   return html + '</div>';
 }
 // ── Active Directory restore bodies ────────────────────────────────────
-// Restore options (step 2): Original location | Export — the Okta pattern (AD restores always land in the
+// Destination (step 2): Original location | Export — the Okta pattern (AD restores always land in the
 // source domain, so there is no destination picker). Configure (step 3): Conflict handling (Overwrite | Skip),
 // Advanced options (Keep relationships, Restore from AD Recycle Bin) and the shared reason/ticket block; an
 // Export pick swaps step 3 for the shared export body.
@@ -44360,7 +44363,7 @@ function wsJiraTogglePreserveDeps(){ if(!ws.config) ws.config={}; ws.config.jira
 function wsDestStepHtml(destBodyHtml, bannerHtml) {
   return '<div class="ws-step-pad">'
     + '<div class="ws-step-header">'
-      + '<div class="ws-step-title">Restore Options</div>'
+      + '<div class="ws-step-title">Destination</div>'
       + '<div class="ws-step-description">Choose where the restored items will land.</div>'
     + '</div>'
     + (bannerHtml || '')   // restore-mode card sits above the destination cards
@@ -44477,7 +44480,7 @@ function wsRenderReview(part) {
   // environment-target-spec.md) ──────────────────────────────────────────
   // PP no longer routes through the shared GitHub-shaped target-cards block
   // below — tenant-level destination was the wrong scope for PP. Its
-  // Restore Options step is a dedicated environment-cards body cloned from
+  // Destination step is a dedicated environment-cards body cloned from
   // the D365 sibling, plus an Export card. The cross-TENANT machinery below
   // (containerNoun='tenant', the Contoso Recovery DR shell) is PARKED for
   // PP — still live for the GitHub-shaped workloads and Confluence.
@@ -45460,7 +45463,7 @@ function wsRenderD365Destination() {
   var crossEnvMetaCls = crossSelected && cfg.d365TargetEnvName ? '' : 'ws-target-card-meta';
   var html = '<div class="ws-step-pad">';
   html += '<div class="ws-step-header">'
-    + '<div class="ws-step-title">Restore Options</div>'
+    + '<div class="ws-step-title">Destination</div>'
     + '<div class="ws-step-description">Where the restored items will land. By default the records go back into the environment they came from.</div>'
   + '</div>';
   // Destination cards
@@ -45891,7 +45894,7 @@ function wsRenderPpDestination(n, noun, cfg) {
   }
   var html = '<div class="ws-step-pad">';
   html += '<div class="ws-step-header">'
-    + '<div class="ws-step-title">Restore Options</div>'
+    + '<div class="ws-step-title">Destination</div>'
     + '<div class="ws-step-description">Choose where the restored items will land.</div>'
   + '</div>';
   html += '<div class="ws-cfg-section">'
@@ -48469,7 +48472,7 @@ function wsBuildConfigSummary() {
       destValue = 'Different environment — ' + cfg.ppTargetEnvName
         + (_sumTgt ? ' (' + _invItemSubType(_sumTgt) + ')' : '');
       var _sumMM = (typeof _ppCrossTypeMismatch === 'function') ? _ppCrossTypeMismatch() : null;
-      if (_sumMM) destValue += ' \u00b7 cross-type restore, confirmed at Restore Options';
+      if (_sumMM) destValue += ' \u00b7 cross-type restore, confirmed at Destination';
     } else {
       destValue = _sumEnvs.length > 1
         ? 'Original locations \u2014 each item\u2019s own environment'
@@ -72072,7 +72075,7 @@ function aiWizardTailSteps(noun, opts){
     { run: function(){
         // The wizard is universally 4 steps now (Configure = 3, Summary = 4)
         // — was: a stale d365?3:2 fork that landed non-D365 carts on
-        // Restore Options and later called step 3 "the Summary" (user caught
+        // Destination and later called step 3 "the Summary" (user caught
         // the left pane never reaching Summary, 2026-09-02)
         if(typeof wsGotoStep==='function') wsGotoStep(3);
       },
@@ -73888,6 +73891,35 @@ window.D365X.recChip = function (key, item) {
     '.dx-rs-tx { display: flex; flex-direction: column; text-align: left; line-height: 20px; } .dx-rs-cap { font-size: 14px; color: var(--black-60); }'
   ].join('\n');
   document.head.appendChild(st);
+})();
+</script>
+<script>
+/* Rail AI launcher: turns the border, glow and wash (rail-agent-button-proto.html). The turning angle (--vdc-a) is driven here instead of by a
+   CSS animation so a hover can speed it up smoothly: changing an animation's duration mid-turn rescales its progress and the colors jump.
+   It turns once every 4s while the assistant has something to say (.has-voice), and every 2.5s while hovered; otherwise it rests. */
+(function () {
+  var l = document.querySelector('.vn-ai-launcher'); if (!l) return;
+  var BASE = 90, HOT = 144, EASE_S = 0.22, angle = 0, speed = 0, last = null, raf = 0, hot = false;
+  var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function target() {
+    if (!l.classList.contains('has-voice') || document.body.classList.contains('ai-nofx') || (mq && mq.matches)) return 0;
+    return hot ? HOT : BASE;
+  }
+  function frame(t) {
+    var dt = last === null ? 0 : Math.min((t - last) / 1000, 0.1); last = t;
+    var tg = target(); speed += (tg - speed) * (1 - Math.exp(-dt / EASE_S));
+    if (tg === 0 && speed < 0.5) { speed = 0; raf = 0; last = null; return; }
+    angle = (angle + speed * dt) % 360;
+    l.style.setProperty('--vdc-a', angle.toFixed(2) + 'deg');
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  l.addEventListener('mouseenter', function () { hot = true; kick(); });
+  l.addEventListener('mouseleave', function () { hot = false; kick(); });
+  l.addEventListener('focus', function () { if (l.matches(':focus-visible')) { hot = true; kick(); } });
+  l.addEventListener('blur', function () { hot = false; kick(); });
+  if (window.MutationObserver) new MutationObserver(kick).observe(l, { attributes: true, attributeFilter: ['class'] });
+  kick();
 })();
 </script>
 </body>

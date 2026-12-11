@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rail agent button: when the agent has something to share</title>
+<style>
+/* ── Tokens (declared once; nothing below uses raw hex) ───────────────── */
+:root {
+  --white: #ffffff;
+  --page: #edf0f0;
+  --black-100: #1f2229;
+  --black-60: #6c6e72;
+  --black-20: #d2d3d4;
+  --black-5: #f8f8f9;
+  --nav-dark: #1f2229;             /* rail background, same as the shipped rail */
+  --nav-icon-bg: #35383e;          /* rail tile fill */
+  --green: #01804a;
+  --green-5: #f6fbf9;
+  --red: #ed2c3d;                  /* the notification bell's count badge uses this red */
+  --focus: #008436;
+  --shadow-pop: 0 8px 24px rgba(31, 34, 41, 0.25);   /* same shadow as the rail flyouts */
+  --ai-stops: #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg;
+  --reach: 14px;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@property --vdc-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--black-100); font-family: 'Circular Pro', -apple-system, 'Helvetica Neue', Arial, sans-serif; font-size: 16px; line-height: 22px; font-weight: 450; }
+.wrap { max-width: 1400px; margin: 0 auto; padding: 24px; }
+h1 { margin: 0 0 4px; font-size: 24px; line-height: 32px; font-weight: 500; }
+h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+.lede { margin: 0 0 24px; color: var(--black-60); max-width: 760px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; background: var(--white); border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; }
+.bar .lbl { font-weight: 500; }
+.ghost { height: 28px; padding: 0 12px; border: 1px solid var(--black-20); border-radius: 4px; background: var(--white); font: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; }
+.ghost[aria-pressed="true"] { background: var(--green-5); border-color: var(--green); }
+.ghost:focus-visible, .btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--white), 0 0 0 4px var(--focus); }
+.grow { margin-left: auto; }
+
+/* ── Rail frame ─────────────────────────────────────────────────────── */
+.frame { display: flex; background: var(--white); border-radius: 8px; height: 184px; position: relative; }
+.frame.tall { height: 400px; }
+.rail { width: 72px; flex-shrink: 0; background: var(--nav-dark); border-radius: 8px 0 0 8px; display: flex; flex-direction: column; align-items: center; padding: 16px 0; position: relative; }
+.tile { width: 32px; height: 32px; border-radius: 8px; background: var(--nav-icon-bg); color: var(--white); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+.spacer { flex: 1; }
+.pane { flex: 1; min-width: 0; position: relative; }
+
+/* ── Launcher: the shipped one, driven by attributes so every option shares one base ─────────── */
+.l-wrap { position: relative; width: 40px; height: 40px; margin-bottom: 16px; flex-shrink: 0; }
+.l { position: relative; isolation: isolate; width: 40px; height: 40px; padding: 0; border: none; background: none; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.l[data-turn="0"] { --vdc-a: 0deg; }
+.l::before { content: ""; position: absolute; inset: calc(var(--reach) * -0.35); border-radius: calc(8px + var(--reach) * 0.35); background: conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)); filter: blur(calc(var(--reach) * 0.55)); opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.l:hover::before { opacity: .45; }
+.l[data-glow="1"]::before { opacity: .9; }
+.l-tile { position: relative; z-index: 1; width: 40px; height: 40px; border: 2px solid transparent; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(var(--nav-dark), var(--nav-dark)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)) border-box; transition: --fill .2s ease; }
+.l[data-open="1"] .l-tile { background: linear-gradient(var(--nav-icon-bg), var(--nav-icon-bg)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)) border-box; }
+.l-tile::before, .l-tile::after { content: ""; position: absolute; inset: -12px; pointer-events: none; clip-path: inset(12px round 6px); opacity: 0; transition: opacity .4s ease; }
+.l-tile::before { background: conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)); filter: blur(10px); }
+.l-tile::after { background-image: var(--grain); background-size: 64px 64px; }
+.l[data-wash="1"] .l-tile::before { opacity: .6; }
+.l[data-wash="1"] .l-tile::after { opacity: .05; }
+.l svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; }
+.l[data-pulse="1"] svg { animation: sparklePulse 2.4s ease-in-out infinite; }
+.l:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
+@keyframes sparklePulse { 0% { transform: scale(.85) rotate(0deg); } 50% { transform: scale(1.2) rotate(180deg); } 100% { transform: scale(.85) rotate(360deg); } }
+
+/* ── A and E: count badge, the same red pill the notification bell wears ── */
+.l-badge { position: absolute; z-index: 3; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--red); color: var(--white); font-size: 11px; font-weight: 500; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--nav-dark); pointer-events: none; }
+
+/* ── B: dot with a ping ring ── */
+.l-dot { position: absolute; z-index: 3; top: -4px; right: -4px; width: 12px; height: 12px; border-radius: 50%; background: var(--red); box-shadow: 0 0 0 2px var(--nav-dark); pointer-events: none; }
+.l-dot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--red); animation: ping 2s ease-out infinite; }
+@keyframes ping { 0% { transform: scale(1); opacity: .6; } 80%, 100% { transform: scale(2.6); opacity: 0; } }
+
+/* ── C: caption in the 16px gap under the tile ── */
+.l-cap { position: absolute; z-index: 3; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); width: 72px; text-align: center; font-size: 12px; line-height: 14px; font-weight: 500; color: var(--white); white-space: nowrap; pointer-events: none; }
+
+/* ── D: rings leave the tile and fade, scaled to stay inside the 72px rail ── */
+.l-ring { position: absolute; z-index: 0; inset: 0; border: 2px solid transparent; border-radius: 8px; pointer-events: none; opacity: 0;
+  background: conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)) border-box; -webkit-mask: linear-gradient(var(--white) 0 0) padding-box, linear-gradient(var(--white) 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: ripple 2.8s ease-out infinite; }
+.l-ring + .l-ring { animation-delay: 1.4s; }
+@keyframes ripple { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.6); opacity: 0; } }
+
+/* ── E: peek card anchored to the tile ── */
+.peek { position: absolute; z-index: 20; left: 64px; bottom: 0; width: 280px; background: var(--white); border: 1px solid var(--black-20); border-radius: 8px; padding: 16px; box-shadow: var(--shadow-pop); animation: peekIn .3s ease-out both; }
+.peek::before { content: ""; position: absolute; left: -6px; bottom: 15px; width: 10px; height: 10px; background: var(--white); border-left: 1px solid var(--black-20); border-bottom: 1px solid var(--black-20); transform: rotate(45deg); }
+.peek h4 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 500; }
+.peek p { margin: 4px 0 12px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.peek .row { display: flex; gap: 8px; }
+@keyframes peekIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+.btn { height: 28px; padding: 0 12px; border-radius: 4px; border: 1px solid transparent; font: inherit; font-size: 14px; font-weight: 500; line-height: 20px; cursor: pointer; }
+.btn.primary { background: var(--green); color: var(--white); }
+.btn.secondary { background: var(--white); color: var(--black-100); border-color: var(--black-20); }
+.btn.tertiary { background: none; color: var(--black-100); }
+.btn:hover { filter: brightness(.96); }
+
+/* ── Matrix ── */
+.opt { background: var(--white); border-radius: 8px; padding: 16px; margin-top: 24px; }
+.opt-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-bottom: 16px; }
+.opt-head p { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.opt-head b { color: var(--black-100); font-weight: 500; }
+.cells { display: grid; grid-template-columns: 1fr 1fr 1.5fr 1.5fr; gap: 16px; }
+.cell h3 { font-size: 14px; line-height: 20px; margin-bottom: 8px; color: var(--black-60); }
+.cell .frame { background: var(--page); }
+
+/* ── Live demo ── */
+.panel { position: absolute; inset: 16px 16px 16px 16px; background: var(--white); border: 1px solid var(--black-20); border-radius: 8px; padding: 16px; overflow: auto; }
+.panel h4 { margin: 0 0 12px; font-size: 16px; line-height: 22px; font-weight: 500; }
+.card { border: 1px solid var(--black-20); border-radius: 8px; padding: 12px; margin-bottom: 8px; }
+.card p { margin: 2px 0 8px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.card .row { display: flex; gap: 8px; }
+.card .row .push { margin-left: auto; }
+.empty { color: var(--black-60); font-size: 14px; }
+.hint { position: absolute; left: 16px; top: 16px; color: var(--black-60); font-size: 14px; line-height: 20px; max-width: 460px; }
+
+.notes { margin-top: 24px; background: var(--white); border-radius: 8px; padding: 16px; font-size: 14px; line-height: 20px; color: var(--black-60); }
+.notes strong { color: var(--black-100); font-weight: 500; }
+.notes ul { margin: 8px 0 0; padding-left: 16px; }
+.notes li + li { margin-top: 4px; }
+
+.paused *, .paused *::before, .paused *::after { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .l svg, .l-dot::after, .l-ring, .peek { animation: none !important; } .l-ring { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <h1>Rail agent button: when the agent has something to share</h1>
+  <p class="lede">Five ways for the rail button to say "come look", from a pending approval down to a plain update. Each row shows the same four moments. The live demo below the rows lets you trigger them and act on them.</p>
+
+  <div class="bar" role="group" aria-label="View aids">
+    <span class="lbl">Motion</span>
+    <button type="button" class="ghost" id="pause" aria-pressed="false">Pause motion</button>
+    <span class="grow" style="color:var(--black-60);font-size:14px">Today: quiet until the agent has something, then glowing and turning. Nothing tells an update from an approval, or how many.</span>
+  </div>
+
+  <div id="rows"></div>
+
+  <h2 style="margin-top:32px">Live demo</h2>
+  <p class="lede" style="margin:4px 0 16px">Pick an option, make the agent speak, then open it from the rail button. Opening the panel counts as seeing it, so the button goes quiet, the way it does today. Approve or Decline removes an approval.</p>
+  <div class="bar" role="group" aria-label="Demo controls">
+    <span class="lbl">Option</span>
+    <span id="optChips" style="display:flex;gap:8px;flex-wrap:wrap"></span>
+    <span class="grow" style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="ghost" id="bInfo">Agent has an update</button>
+      <button type="button" class="ghost" id="bAsk">Approval arrives</button>
+      <button type="button" class="ghost" id="bClear">Reset</button>
+    </span>
+  </div>
+  <div class="frame tall" id="demo"></div>
+
+  <div class="notes">
+    <strong>Things the rows do not settle</strong>
+    <ul>
+      <li>All five follow today's rule: the button signals while something is waiting that the user has not opened, and goes quiet once they open the panel, even if an approval is still undecided. If a pending approval should keep a count after the panel is closed, that is a separate decision and it favors A, B and E, which have a mark to keep.</li>
+      <li>The notification bell already shows a red unread count. A and E repeat that count on the agent button. They would need to count approvals only, or the two numbers will disagree.</li>
+      <li>Accessibility: in every option the button's accessible name changes to say what is waiting, and a hidden live region announces arrivals. Color is never the only signal in A, C or E, which carry text or a number.</li>
+      <li>Reduced motion: the turn stays (as today's shipped button does), the ripple, ping and pulse stop. D has nothing left to show when its ripples stop, so it needs a mark alongside.</li>
+      <li>The caption in C sits in the existing 16px gap under the button at 12px, the smallest text on the rail. The peek card in E would share space with the rail flyouts, so it must close when a flyout opens.</li>
+    </ul>
+  </div>
+  <div class="sr" id="live" aria-live="polite"></div>
+</div>
+
+<script>
+(function () {
+  var SPARK = '<svg viewBox="0 0 36 36" aria-hidden="true"><path fill="currentColor" style="color:var(--white)" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg>';
+  var STAND_IN = '<span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/></svg></span>'
+               + '<span class="tile"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="8"/></svg></span>';
+  var SAMPLE = 'Remove 214 expired restore points from the Contoso tenant.';
+
+  var OPTS = [
+    { id: 'a', name: 'A. Count badge',
+      what: 'The light says the agent has something. A red count says how many, in the same pill the notification bell wears.',
+      cost: 'Red on the rainbow tile is the loudest thing on the rail. An update has no count, so it looks like today. The bell and this badge must count the same things or they will disagree.' },
+    { id: 'b', name: 'B. Escalation ladder',
+      what: 'Three levels, each louder than the last. Quiet. Border turning for an update. Border, glow and a pinging red dot when a decision is waiting. The glow is reserved for things that need you.',
+      cost: 'An update is quieter than it is today, which is the point and also a risk. People learn what the dot means by being told. The dot says there is something, not how many.' },
+    { id: 'c', name: 'C. Caption',
+      what: 'Words in the gap under the button: "New insight" for an update, "1 to review" for an approval. It is the only option that says what kind of thing is waiting without a hover.',
+      cost: '12px is the smallest text on the rail. The caption has to stay short enough for 72px, so "12 to review" fits and anything longer does not. It adds text to a rail that has none.' },
+    { id: 'd', name: 'D. Ripple',
+      what: 'An approval adds a rainbow ring that leaves the button every 2.8s and fades, scaled to stay inside the rail. No new marks, just a different motion.',
+      cost: 'Motion only, so it is easy to miss in peripheral vision and gives no count. Under reduced motion it disappears entirely. Best paired with another option, not alone.' },
+    { id: 'e', name: 'E. Peek card',
+      what: 'On arrival a card anchored to the button says what is waiting and offers Review. After 8 seconds, or on Dismiss, it tucks away and leaves the count badge behind.',
+      cost: 'The only option that interrupts. It needs hover and focus handling, and it competes with the rail flyouts for the same space. It is also the only one that lets someone start reviewing without first opening the panel.' }
+  ];
+
+  /* One builder for every specimen, so the options cannot drift from each other. */
+  function flags(opt, s, n) {
+    var f = { turn: 0, glow: 0, wash: 0, pulse: 0, badge: 0, dot: 0, cap: '', ripple: 0, peek: 0 };
+    if (s === 'quiet') return f;
+    var lit = function () { f.turn = 1; f.glow = 1; f.wash = 1; f.pulse = 1; };
+    if (opt === 'b') {
+      if (s === 'info') { f.turn = 1; } else { lit(); f.dot = 1; }
+      return f;
+    }
+    lit();
+    if (opt === 'a' && s === 'ask') f.badge = n;
+    if (opt === 'c') f.cap = (s === 'info') ? 'New insight' : n + ' to review';
+    if (opt === 'd' && s === 'ask') f.ripple = 1;
+    if (opt === 'e' && s === 'ask') { f.badge = n; f.peek = 1; }
+    return f;
+  }
+  function label(s, n) {
+    if (s === 'ask') return 'Open the Veeam AI assistant. ' + (n === 1 ? '1 approval is waiting.' : n + ' approvals are waiting.');
+    if (s === 'info') return 'Open the Veeam AI assistant. It has something for you.';
+    return 'Open the Veeam AI assistant';
+  }
+  function launcher(opt, s, n, o) {
+    o = o || {};
+    var f = flags(opt, s, n);
+    if (o.peekClosed) f.peek = 0;
+    var h = '<div class="l-wrap">';
+    if (f.ripple) h += '<span class="l-ring"></span><span class="l-ring"></span>';
+    h += '<button type="button" class="l" data-turn="' + f.turn + '" data-glow="' + f.glow + '" data-wash="' + f.wash + '" data-pulse="' + f.pulse + '" data-open="' + (o.open ? 1 : 0) + '" aria-label="' + label(s, n) + '"><span class="l-tile">' + SPARK + '</span></button>';
+    if (f.badge) h += '<span class="l-badge" aria-hidden="true">' + f.badge + '</span>';
+    if (f.dot) h += '<span class="l-dot" aria-hidden="true"></span>';
+    if (f.cap) h += '<span class="l-cap" aria-hidden="true">' + f.cap + '</span>';
+    if (f.peek) h += '<div class="peek" role="status"><h4>' + (n === 1 ? 'Approval needed' : n + ' approvals waiting') + '</h4><p>' + (n === 1 ? SAMPLE : 'The newest: ' + SAMPLE.charAt(0).toLowerCase() + SAMPLE.slice(1)) + '</p><div class="row"><button type="button" class="btn primary" data-peek="review">Review</button><button type="button" class="btn tertiary" data-peek="dismiss">Dismiss</button></div></div>';
+    return h + '</div>';
+  }
+  function rail(inner) { return '<div class="rail">' + STAND_IN + '<div class="spacer"></div>' + inner + '</div>'; }
+
+  /* ── The four moments per option ── */
+  var MOMENTS = [['Quiet', 'quiet', 0], ['Update only', 'info', 0], ['1 approval', 'ask', 1], ['3 approvals', 'ask', 3]];
+  var rows = document.getElementById('rows');
+  OPTS.forEach(function (o) {
+    var cells = MOMENTS.map(function (m) {
+      return '<div class="cell"><h3>' + m[0] + '</h3><div class="frame">' + rail(launcher(o.id, m[1], m[2])) + '<div class="pane"></div></div></div>';
+    }).join('');
+    rows.insertAdjacentHTML('beforeend', '<section class="opt"><div class="opt-head"><div><h2>' + o.name + '</h2><p>' + o.what + '</p></div><div><p><b>Cost</b></p><p style="margin-top:0">' + o.cost + '</p></div></div><div class="cells">' + cells + '</div></section>');
+  });
+
+  /* ── Live demo ── */
+  var st = { opt: 'a', info: false, n: 0, seen: true, open: false, peekClosed: false, reviewing: false };
+  var demo = document.getElementById('demo'), live = document.getElementById('live'), peekTimer = 0;
+  function sig() { if (st.open || st.seen) return ['quiet', 0]; if (st.n > 0) return ['ask', st.n]; if (st.info) return ['info', 0]; return ['quiet', 0]; }
+  function panel() {
+    if (!st.open) return '<div class="hint">Nothing opened yet. Use the buttons above to make the agent speak, then click the rail button.</div>';
+    var h = '<div class="panel"><h4>Veeam Intelligence</h4>';
+    if (st.info) h += '<div class="card"><h3>Insight</h3><p>38 repositories have no backup policy.</p></div>';
+    for (var i = 0; i < st.n; i++) {
+      h += '<div class="card"><h3>Approval needed</h3><p>' + SAMPLE + '</p>' + (st.reviewing ? '<p>Scope: 214 restore points across 3 repositories. Nothing is deleted until you approve.</p>' : '') + '<div class="row"><button type="button" class="btn primary" data-act="review">' + (st.reviewing ? 'Hide details' : 'Review') + '</button><span class="push" style="display:flex;gap:8px"><button type="button" class="btn secondary" data-act="approve">Approve</button><button type="button" class="btn tertiary" data-act="decline">Decline</button></span></div></div>';
+    }
+    if (!st.info && !st.n) h += '<div class="empty">Nothing is waiting.</div>';
+    return h + '</div>';
+  }
+  function render() {
+    var s = sig();
+    demo.innerHTML = rail(launcher(st.opt, s[0], s[1], { open: st.open, peekClosed: st.peekClosed })) + '<div class="pane">' + panel() + '</div>';
+    [].forEach.call(document.querySelectorAll('#optChips .ghost'), function (b) { b.setAttribute('aria-pressed', b.dataset.opt === st.opt ? 'true' : 'false'); });
+  }
+  function arrive(kind) {
+    st.seen = false; st.peekClosed = false;
+    if (kind === 'ask') st.n++; else st.info = true;
+    live.textContent = kind === 'ask' ? 'The assistant needs your approval.' : 'The assistant has an update.';
+    clearTimeout(peekTimer); if (st.opt === 'e' && kind === 'ask') peekTimer = setTimeout(function () { st.peekClosed = true; render(); }, 8000);
+    render();
+  }
+  function openPanel() { st.open = true; st.seen = true; st.peekClosed = true; clearTimeout(peekTimer); render(); }
+  document.getElementById('bInfo').addEventListener('click', function () { arrive('info'); });
+  document.getElementById('bAsk').addEventListener('click', function () { arrive('ask'); });
+  document.getElementById('bClear').addEventListener('click', function () { st = { opt: st.opt, info: false, n: 0, seen: true, open: false, peekClosed: false, reviewing: false }; clearTimeout(peekTimer); render(); });
+  var chips = document.getElementById('optChips');
+  OPTS.forEach(function (o) { chips.insertAdjacentHTML('beforeend', '<button type="button" class="ghost" data-opt="' + o.id + '" aria-pressed="false">' + o.name + '</button>'); });
+  chips.addEventListener('click', function (e) { var b = e.target.closest('[data-opt]'); if (!b) return; st.opt = b.dataset.opt; st.peekClosed = st.opt !== 'e' || st.peekClosed; render(); });
+  demo.addEventListener('click', function (e) {
+    var t = e.target.closest('button'); if (!t) return;
+    if (t.classList.contains('l')) { if (st.open) { st.open = false; render(); } else openPanel(); return; }
+    if (t.dataset.peek === 'review') { openPanel(); st.reviewing = true; render(); return; }
+    if (t.dataset.peek === 'dismiss') { st.peekClosed = true; clearTimeout(peekTimer); render(); return; }
+    if (t.dataset.act === 'review') { st.reviewing = !st.reviewing; render(); return; }
+    if (t.dataset.act === 'approve' || t.dataset.act === 'decline') { st.n = Math.max(0, st.n - 1); st.reviewing = false; live.textContent = t.dataset.act === 'approve' ? 'Approved.' : 'Declined.'; render(); }
+  });
+  render();
+
+  /* ── Pause, and the turn: 90 degrees a second, only on buttons that are turning ── */
+  var root = document.getElementById('root'), pause = document.getElementById('pause');
+  pause.addEventListener('click', function () { var on = pause.getAttribute('aria-pressed') !== 'true'; pause.setAttribute('aria-pressed', on ? 'true' : 'false'); root.classList.toggle('paused', on); });
+  var angle = 0, last = null, still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && false;
+  function frame(t) {
+    var dt = last === null ? 0 : Math.min((t - last) / 1000, 0.1); last = t;
+    if (!root.classList.contains('paused')) { angle = (angle + 90 * dt) % 360; document.documentElement.style.setProperty('--vdc-a', angle.toFixed(2) + 'deg'); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

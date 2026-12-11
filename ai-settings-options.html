@@ -928,9 +928,8 @@ body.ai-open .toast-stack { right: calc(var(--ai-w) + 24px); }   /* toasts sit a
   --soft-green-bg: #f6fbf9;        /* was eff6ea (Chart/Soft green T160) — Green/S5 active cat chip */
   /* GenCore Assistant gradient — verbatim from securiti_gencore-assistant.svg
      (same token as the Protected Data pages' --ai-grad). */
-  --ai-grad: conic-gradient(from 90deg,
-    #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg,
-    #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg);
+  --ai-grad: conic-gradient(from 90deg, var(--ai-stops));
+  --ai-stops: #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg;   /* the same stops as --ai-grad as a bare list, so the lit buttons can set a start angle */
 }
 
 /* Top bar v2 — breadcrumb + 24px Circular title + 36px action buttons. */
@@ -1753,21 +1752,33 @@ body.ai-full #aiWorkingGlow { display: none; }
    user 2026-09-29/30, verified against the live QA "Gencore Assistant" tile):
    borderless soft rainbow glow (--ai-grad, 14px blur, kept inside the 72px
    rail) behind a 24px white sparkle that pulses in size while rotating. */
-.vn-ai-launcher { position: relative; width: 40px; height: 40px; padding: 0; margin-bottom: 16px; border: none; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
-.vn-ai-launcher::before { content: ""; position: absolute; inset: -6px; background: var(--ai-grad); filter: blur(14px); opacity: 0.85; animation: vnAiSpin 6s linear infinite; }
-.vn-ai-launcher svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; animation: vnAiSparklePulse 2.4s ease-in-out infinite; }
-@keyframes vnAiSpin { to { transform: rotate(360deg); } }
+/* Rail AI launcher, bordered tile (user 2026-12-11, built and approved in rail-agent-button-proto.html).
+   Figma: Veeam Vision Button, icon-only, with the AI gradient border (the in-page ask button's recipe, on the dark rail).
+   The button is a transparent 40px frame: its ::before is the glow and .vn-ai-tile inside is the bordered tile
+   (2px rainbow border, 8px corner, 14px glow reach). Quiet by default, as before: the border is still and there is no glow.
+   It glows, turns, breathes and takes on the glass wash only while the assistant has something to say (.has-voice, set by
+   paintDot). Hover previews the glow without the motion. The turn is the angle --vdc-a, eased by a small script at the end
+   of the page so hover can change its speed without a jump. */
+.vn-ai-launcher { --vn-reach: 14px; --vn-grain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E"); position: relative; isolation: isolate; width: 40px; height: 40px; padding: 0; margin-bottom: 16px; border: none; background: none; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.vn-ai-launcher::before { content: ""; position: absolute; inset: calc(var(--vn-reach) * -0.35); border-radius: calc(8px + var(--vn-reach) * 0.35); background: conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)); filter: blur(calc(var(--vn-reach) * 0.55)); opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.vn-ai-launcher:hover::before { opacity: .45; }
+.vn-ai-launcher.has-voice::before { opacity: .9; }
+.vn-ai-tile { position: relative; z-index: 1; width: 40px; height: 40px; border: 2px solid transparent; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(var(--nav-dark), var(--nav-dark)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)) border-box; }
+.vn-ai-tile::before, .vn-ai-tile::after { content: ""; position: absolute; inset: -12px; pointer-events: none; clip-path: inset(12px round 6px); opacity: 0; transition: opacity .4s ease; }
+.vn-ai-tile::before { background: conic-gradient(from calc(90deg + var(--vdc-a, 0deg)), var(--ai-stops)); filter: blur(10px); }   /* glass wash: blurred so the gradient's center point never shows */
+.vn-ai-tile::after { background-image: var(--vn-grain); background-size: 64px 64px; }   /* a little grain so the soft wash does not band */
+.vn-ai-launcher.has-voice .vn-ai-tile::before { opacity: .6; }
+.vn-ai-launcher.has-voice .vn-ai-tile::after { opacity: .05; }
+.vn-ai-launcher svg { position: relative; z-index: 1; width: 24px; height: 24px; display: block; transform-origin: center; }
+.vn-ai-launcher.has-voice svg { animation: vnAiSparklePulse 2.4s ease-in-out infinite; }
+.vn-ai-launcher:focus-visible { outline: 2px solid var(--white); outline-offset: 2px; }
 @keyframes vnAiSparklePulse {
   0% { transform: scale(0.85) rotate(0deg); }
   50% { transform: scale(1.2) rotate(180deg); }
   100% { transform: scale(0.85) rotate(360deg); }
 }
-/* Decorative ambient loops exempted from any file-wide reduced-motion reset
-   (same call as protected-data.html). */
-@media (prefers-reduced-motion: reduce) {
-  .vn-ai-launcher::before { animation-duration: 6s !important; animation-iteration-count: infinite !important; }
-  .vn-ai-launcher svg { animation-duration: 2.4s !important; animation-iteration-count: infinite !important; }
-}
+@media (prefers-reduced-motion: reduce) { .vn-ai-launcher.has-voice svg { animation: none; } }
 .vn-sys { display: flex; flex-direction: column; gap: 16px; align-items: center; margin-bottom: 16px; }
 /* ══════════════════════════════════════════════════════════════════════════
    RESILIENCE ASSISTANT SHELL (2026-09-18) — cloned from backup-policies.html's
@@ -2612,7 +2623,7 @@ body.ai-nofx .ss-md-scrim, body.ai-nofx .ss-md { transition: none !important; }
       <div style="flex:1"></div>
       <!-- Rail AI launcher — same as protected-data.html / backup-policies.html:
            the one AI entry point (the header 'Veeam AI' button is retired). -->
-      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></button>
+      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
       <!-- System nav (production reference 2026-07-13): help videos,
            what's-new gift w/ badge, feedback chat — real Unified Icons
            assets (Help Videos 4774:1119, What's New set, Message 4774:877). -->
@@ -3483,7 +3494,8 @@ Object.assign(window.__SECURITI_ICONS, {
   window.vdcAiAsk = function(o){
     o = o || {}; var tip = o.tip || 'Ask Veeam Intelligence';
     var lbl = (o.label === true);
-    return '<button type="button" class="vdc-ai-ask' + (lbl ? '' : ' is-ico') + (o.cls ? ' ' + o.cls : '') + '"' + (lbl ? '' : ' data-tooltip="' + esc(tip) + '"') + ' aria-label="' + esc(tip) + '"' + (o.onclick ? ' onclick="' + esc(o.onclick) + '"' : '') + (o.attrs || '') + '>' + window.vdcAiGlyph(20) + (lbl ? '<span>' + esc(tip) + '</span>' : '') + '</button>';
+    // Icon-only (the form every page uses): the bordered tile with the gradient-filled sparkle. The label form keeps the older glyph tile.
+    return '<button type="button" class="vdc-ai-ask' + (lbl ? '' : ' is-ico') + (o.cls ? ' ' + o.cls : '') + '"' + (lbl ? '' : ' data-tooltip="' + esc(tip) + '"') + ' aria-label="' + esc(tip) + '"' + (o.onclick ? ' onclick="' + esc(o.onclick) + '"' : '') + (o.attrs || '') + '>' + (lbl ? window.vdcAiGlyph(20) + '<span>' + esc(tip) + '</span>' : '<span class="vdc-ask-tile"><span class="vdc-ask-spark"></span></span>') + '</button>';
   };
   // THE PAGE-LEVEL ASSISTANT BUTTON (user 2026-12-09, placement option C; extended to every page 2026-12-10): one lit icon button in the page header,
   // leftmost in the header actions (left of Save View where there is one). Unlike the rail launcher (arrival screen) it opens the panel on the per-workload
@@ -4888,12 +4900,6 @@ Object.assign(window.__SECURITI_ICONS, {
   // ── styles ──────────────────────────────────────────────────────────────────────────────────────────────────
   var css = ''
     + '.vdc-nb { position:absolute; top:-4px; right:-4px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--red, #ed2c3d); color:var(--white, #fff); font-size:11px; font-weight:500; line-height:16px; text-align:center; box-sizing:border-box; pointer-events:none; }\n'
-    + '/* The assistant\'s rail icon is quiet by default: a plain sparkle. It glows and turns only when it has something to tell the user (an approval or recommendation waiting: .has-voice, set by paintDot). Hover previews the glow without the motion. */\n'
-    + '.vn-ai-launcher::before { opacity:0; animation:none; transition:opacity .4s ease; }\n'
-    + '.vn-ai-launcher svg { animation:none; }\n'
-    + '.vn-ai-launcher:hover::before { opacity:.45; }\n'
-    + '.vn-ai-launcher.has-voice::before { opacity:.85; animation:vnAiSpin 6s linear infinite; }\n'
-    + '.vn-ai-launcher.has-voice svg { animation:vnAiSparklePulse 2.4s ease-in-out infinite; }\n'
     /* Row holding the catch-up's travel control. The button itself is the host page's .aiac-btn (secondary + glyph,
        the LOOK-HERE grammar) — not restyled here, so it matches every other navigate-away control on the page.
        was: .vdc-voice-more, an inline green text link — see the comment at its call site. */
@@ -5074,7 +5080,7 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.ai-home-card-st .vdc-decide { min-height:24px; font-size:14px; line-height:20px; }   /* the panel text is 14px: at the page chip size (16px) the chip outranked the card title below it */\n'
     + '.vdc-ai-glyph { flex-shrink:0; width:var(--g,16px); height:var(--g,16px); border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-ai-glyph svg { width:calc(var(--g,16px) * 1.5); height:calc(var(--g,16px) * 1.5); margin:calc(var(--g,16px) * -0.25); display:block; flex-shrink:0; }\n'
-    + '@property --vdc-a { syntax:"<angle>"; inherits:false; initial-value:0deg; }\n'
+    + '@property --vdc-a { syntax:"<angle>"; inherits:true; initial-value:0deg; }\n'
     + '@keyframes vdcAskRot { to { --vdc-a:360deg; } }\n'
     + '@keyframes vdcAskPulse { 0% { transform:scale(.85) rotate(0deg); } 50% { transform:scale(1.2) rotate(180deg); } 100% { transform:scale(.85) rotate(360deg); } }\n'
     + '.vdc-ai-ask { --fill:var(--white, #fff); --spd:4s; position:relative; isolation:isolate; overflow:hidden; flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; gap:8px; height:36px; padding:0 12px 0 8px; white-space:nowrap; font:inherit; font-size:16px; line-height:22px; font-weight:500; color:var(--black-100, #1f2229); border:1px solid transparent; border-radius:4px; cursor:pointer; background:linear-gradient(var(--fill), var(--fill)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a)), #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg) border-box; animation:vdcAskRot var(--spd) linear infinite; }   /* the rainbow runs round the edge */\n'
@@ -5082,11 +5088,35 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.vdc-ai-ask .vdc-ai-glyph { border-radius:4px; }\n'
     + '.vdc-ai-ask .vdc-ai-glyph svg { animation:vdcAskPulse 2.4s ease-in-out infinite; transform-origin:center; }\n'
     + '.vdc-ai-ask:hover { --spd:2.5s; box-shadow:0 1px 4px rgba(31,34,41,.16); }\n'
-    + '.vdc-ask-host { display:inline-flex; flex-shrink:0; }\n'
+    + '.vdc-ask-host { display:inline-flex; flex-shrink:0; position:relative; z-index:0; }\n'
+    + '/* The ask button\'s glow reaches 14px past its edge. Controls beside it sit above that glow, so it never tints a neighbor. */\n'
+    + ':is(:has(> .vdc-ask-host), :has(> .vdc-ai-ask)) > :not(.vdc-ask-host, .vdc-ai-ask, script, style) { position:relative; z-index:1; }   /* the host form and the bare button (session headers, row actions); wrappers like menu hosts are covered too */\n'
     + 'body.ai-open .vdc-ai-ask { --fill:var(--black-5, #f8f8f9); }   /* the panel is open: the button reads as pressed */\n'
     + '.vdc-ai-ask:focus-visible { outline:none; box-shadow:0 0 0 2px #fff, 0 0 0 4px #008436; }\n'
     + '@media (prefers-reduced-motion: reduce) { .vdc-ai-ask, .vdc-ai-ask .vdc-ai-glyph svg { animation:none !important; } }\n'
     + 'body.ai-nofx .vdc-ai-ask, body.ai-nofx .vdc-ai-ask .vdc-ai-glyph svg { animation:none !important; }\n'
+    + '/* THE LIT BUTTON, icon-only form (user 2026-12-11, option F of rail-agent-button-proto.html). Figma: Veeam Vision Button, icon-only, with the AI gradient border.\n'
+    + '   A 36px frame whose ::before is the glow (14px reach, passing under its neighbors); .vdc-ask-tile inside is the bordered tile (2px rainbow border, 4px corner, white inside).\n'
+    + '   The sparkle is filled with the gradient, and its fill stays put while the shape turns and breathes (the fill counter-turns by exactly the turn of the shape).\n'
+    + '   On hover or keyboard focus the glass wash fades in at 85% and the sparkle fades to white so it stays legible. The label form below keeps the older look. */\n'
+    + '.vdc-ai-ask.is-ico { --fill:var(--white); --vdc-reach:14px; --vdc-spark:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 36 36%22%3E%3Cpath d=%22M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z%22/%3E%3C/svg%3E"); --vdc-grain:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.9%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3CfeColorMatrix values=%220 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 0%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E"); width:36px; height:36px; padding:0; gap:0; overflow:visible; border:none; background:none; animation:vdcAskRot 4s linear infinite; }\n'
+    + '.vdc-ai-ask.is-ico:hover:not(:focus-visible) { box-shadow:none; }\n'
+    + '.vdc-ai-ask.is-ico::before { content:""; position:absolute; inset:calc(var(--vdc-reach) * -.35); border-radius:calc(4px + var(--vdc-reach) * .35); background:conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)); filter:blur(calc(var(--vdc-reach) * .55)); opacity:0; transition:opacity .3s ease; pointer-events:none; }\n'
+    + '.vdc-ask-tile { position:relative; z-index:1; width:36px; height:36px; border:2px solid transparent; border-radius:4px; display:flex; align-items:center; justify-content:center; background:linear-gradient(var(--fill), var(--fill)) padding-box, conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)) border-box; }\n'
+    + '.vdc-ask-tile::before, .vdc-ask-tile::after { content:""; position:absolute; inset:-12px; pointer-events:none; clip-path:inset(12px round 2px); opacity:0; transition:opacity .25s ease; }\n'
+    + '.vdc-ask-tile::before { background:conic-gradient(from calc(90deg + var(--vdc-a)), var(--ai-stops)); filter:blur(10px); }\n'
+    + '.vdc-ask-tile::after { background-image:var(--vdc-grain); background-size:64px 64px; }\n'
+    + '.vdc-ask-spark { position:relative; z-index:1; display:block; width:32px; height:32px; transform-origin:center; rotate:var(--vdc-r); background-color:var(--white); animation:vdcSparkTurn 2.4s ease-in-out infinite, vdcSparkBreathe 2.4s ease-in-out infinite; -webkit-mask:var(--vdc-spark) center / 100% 100% no-repeat; mask:var(--vdc-spark) center / 100% 100% no-repeat; }\n'
+    + '.vdc-ask-spark::before { content:""; position:absolute; inset:-8px; background:conic-gradient(from calc(90deg - var(--vdc-r)), var(--ai-stops)); filter:blur(2px); transition:opacity .25s ease; }\n'
+    + '/* Quiet by default (user 2026-12-11): only the glyph moves. Hover and keyboard focus show what used to be the resting look, the glow and the turning border (no wash, the sparkle stays rainbow); leaving freezes the border where it is, so nothing snaps. */\n'
+    + '.vdc-ai-ask.is-ico { animation-play-state:paused; }\n'
+    + '.vdc-ai-ask.is-ico:hover, .vdc-ai-ask.is-ico:focus-visible { animation-play-state:running; }\n'
+    + '.vdc-ai-ask.is-ico:hover::before, .vdc-ai-ask.is-ico:focus-visible::before { opacity:.75; }\n'
+    + '@property --vdc-r { syntax:"<angle>"; inherits:true; initial-value:0deg; }\n'
+    + '@keyframes vdcSparkTurn { 0% { --vdc-r:0deg; } 50% { --vdc-r:180deg; } 100% { --vdc-r:360deg; } }\n'
+    + '@keyframes vdcSparkBreathe { 0%, 100% { scale:.85; } 50% { scale:1.2; } }\n'
+    + '@media (prefers-reduced-motion: reduce) { .vdc-ai-ask.is-ico, .vdc-ask-spark { animation:none !important; } }\n'
+    + 'body.ai-nofx .vdc-ai-ask.is-ico, body.ai-nofx .vdc-ask-spark { animation:none !important; }\n'
     + '.vdc-decide-ai { flex-shrink:0; width:16px; height:16px; border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-decide-ai svg { width:24px; height:24px; margin:-4px; display:block; flex-shrink:0; }   /* glyph fills only the middle of its viewBox: oversized to read at 16px */\n'
     + '.vdc-np-empty { padding:48px 0; text-align:center; font-size:16px; color:var(--black-60, #62656b); }\n'
@@ -8010,6 +8040,35 @@ function aiFbRow(i){
   render();
   [0, 150, 600, 1500].forEach(function (ms) { setTimeout(chrome, ms); });   /* the page's own controller draws the title and nav on load; retitle after it */
   document.addEventListener('click', function () { setTimeout(chrome, 0); }, true);
+})();
+</script>
+<script>
+/* Rail AI launcher: turns the border, glow and wash (rail-agent-button-proto.html). The turning angle (--vdc-a) is driven here instead of by a
+   CSS animation so a hover can speed it up smoothly: changing an animation's duration mid-turn rescales its progress and the colors jump.
+   It turns once every 4s while the assistant has something to say (.has-voice), and every 2.5s while hovered; otherwise it rests. */
+(function () {
+  var l = document.querySelector('.vn-ai-launcher'); if (!l) return;
+  var BASE = 90, HOT = 144, EASE_S = 0.22, angle = 0, speed = 0, last = null, raf = 0, hot = false;
+  var mq = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+  function target() {
+    if (!l.classList.contains('has-voice') || document.body.classList.contains('ai-nofx') || (mq && mq.matches)) return 0;
+    return hot ? HOT : BASE;
+  }
+  function frame(t) {
+    var dt = last === null ? 0 : Math.min((t - last) / 1000, 0.1); last = t;
+    var tg = target(); speed += (tg - speed) * (1 - Math.exp(-dt / EASE_S));
+    if (tg === 0 && speed < 0.5) { speed = 0; raf = 0; last = null; return; }
+    angle = (angle + speed * dt) % 360;
+    l.style.setProperty('--vdc-a', angle.toFixed(2) + 'deg');
+    raf = requestAnimationFrame(frame);
+  }
+  function kick() { if (!raf) raf = requestAnimationFrame(frame); }
+  l.addEventListener('mouseenter', function () { hot = true; kick(); });
+  l.addEventListener('mouseleave', function () { hot = false; kick(); });
+  l.addEventListener('focus', function () { if (l.matches(':focus-visible')) { hot = true; kick(); } });
+  l.addEventListener('blur', function () { hot = false; kick(); });
+  if (window.MutationObserver) new MutationObserver(kick).observe(l, { attributes: true, attributeFilter: ['class'] });
+  kick();
 })();
 </script>
 </body>
