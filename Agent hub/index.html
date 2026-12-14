@@ -2354,11 +2354,22 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-action.run .ai-action-ic { color: var(--blue); }
 .ai-gate { margin-top: 10px; border-top: 1px solid var(--black-5); padding-top: 10px; }
 .ai-gate-q { font-size: 14px; color: var(--black-100); margin-bottom: 10px; }
-.ai-gate-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-gate-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }   /* every CTA row is right-aligned (user 2026-12-14) */
 .ai-gate-btn { height: 28px; padding: 0 12px; border-radius: 4px; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--black-100); }
 .ai-gate-btn:hover { background: var(--black-5); }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { filter: brightness(0.95); background: var(--blue); }
+/* SHOW ME that travels (opens another page) = the same lit rim as the in-place Show me, plus the open-in-new mark behind the label (user 2026-12-14). */
+@property --ai-show-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes aiShowRot { to { --ai-show-a: 360deg; } }
+.ai-gate-btns { isolation: isolate; }
+.ai-gate-btn.primary.ai-show-lit { --ai-show-rim: conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops, #5bbc7b, #119ee7, #d83dcf, #ee6b36, #8fd131, #5bbc7b)); position: relative; border: 2px solid transparent; padding: 0 14px 0 10px; color: var(--black-100); background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; animation: aiShowRot 4s linear infinite; animation-play-state: paused; }
+.ai-gate-btn.primary.ai-show-lit::before { content: ""; position: absolute; inset: -5px; border-radius: 9px; background: var(--ai-show-rim); filter: blur(8px); opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: -1; }
+.ai-gate-btn.primary.ai-show-lit:hover, .ai-gate-btn.primary.ai-show-lit:focus-visible { background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; border-color: transparent; color: var(--black-100); animation-play-state: running; }
+.ai-gate-btn.primary.ai-show-lit:hover::before, .ai-gate-btn.primary.ai-show-lit:focus-visible::before { opacity: .56; }
+.ai-gate-btn.primary.ai-show-lit:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+.ai-gate-btn svg.ai-show-ic { width: 16px; height: 16px; fill: url(#aiShowGrad); }
+@media (prefers-reduced-motion: reduce) { .ai-gate-btn.primary.ai-show-lit { animation: none; } }
 .ai-gate.resolved .ai-gate-btns { display: none; }
 .ai-gate-done { font-size: 12px; color: var(--green); font-weight: 500; display: none; }
 .ai-gate.resolved .ai-gate-done { display: block; }
@@ -2394,6 +2405,18 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-home-label { font-size: 14px; font-weight: 500; color: var(--black-60); margin-top: 16px; }
 .ai-home-card { text-align: left; border: 1px solid var(--border-light); border-radius: 8px; background: var(--white); padding: 12px; cursor: pointer; font-family: inherit; }
 .ai-home-card:hover { border-color: var(--green-s30); background: var(--em-green-tint); }
+
+/* Scenario card hover: a 1px travelling spectrum rim on a white fill (agent-button language). The ring is a pseudo-element with its own animation so the card's entrance animation is never replaced. */
+@property --hv-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes hvRot { to { --hv-a: 360deg; } }
+.ai-home-card { position: relative; transition: border-color .25s, background-color .25s; }
+.ai-home-card::before { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: 9px; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: conic-gradient(from calc(90deg + var(--hv-a)), var(--ai-stops, #5bbc7b, #119ee7, #d83dcf, #ee6b36, #8fd131, #5bbc7b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: hvRot 6s linear infinite; animation-play-state: paused; }
+.ai-home-card:not(.is-picked):hover { border-color: transparent; background: var(--white, #fff); }
+.ai-home-card:not(.is-picked):hover::before { opacity: 1; animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .ai-home-card::before { animation: none !important; } }
 /* was --blue-30/--blue-light: pre-Vision Securiti blue (2026-10-29) */
 .ai-home-card-t { font-size: 14px; font-weight: 500; color: var(--black-100); }
 .ai-home-card-p { font-size: 14px; color: var(--black-60); margin-top: 2px; line-height: 1.4; }
@@ -2717,6 +2740,30 @@ body.ai-full #aiWorkingGlow { display: none; }
 .aiac-trend .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--black-60); margin-top: 4px; }
 .aiac-trend-readout { position: absolute; z-index: 5; pointer-events: none; background: var(--white); color: var(--black-100); border: 1px solid var(--border-light); font-size: 14px; line-height: 1.35; font-weight: 450; padding: 4px 8px; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.22); white-space: nowrap; }
 .aiac-sec { padding: 12px 16px; }
+@property --ai-show-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes aiShowRot { to { --ai-show-a: 360deg; } }
+/* Recommended actions, one at a time (2026-12-14): heading doubles as the filter menu; stepper on the right; Agentic label beside the severity chip; agentic buttons use the Show me lit rim. */
+.aiac-act { isolation: isolate; }
+.aiac-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 12px; }
+.aiac-fmenu { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--black-100); cursor: pointer; }
+.aiac-fmenu svg { color: var(--black-60); transition: transform .15s; } .aiac-fmenu[aria-expanded="true"] svg { transform: rotate(180deg); } .aiac-fmenu:hover { color: var(--em-green); }
+.aiac-stepper { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.aiac-sc { min-width: 44px; text-align: center; font-size: 14px; line-height: 20px; color: var(--black-60); white-space: nowrap; }
+.aiac-sb { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: var(--white); color: var(--black-100); cursor: pointer; }
+.aiac-sb:hover:not(:disabled) { background: var(--em-green-tint); } .aiac-sb:disabled { opacity: .4; cursor: default; }
+.aiac-ag { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; margin-left: 4px; vertical-align: middle; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--em-green); }
+.aiac-ag svg { width: 24px; height: 24px; margin: -4px 0 -4px -4px; fill: url(#aiShowGrad); }
+.aiac-btn.ai-lit { --ai-show-rim: conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops)); position: relative; border: 2px solid transparent; padding: 0 14px 0 8px; color: var(--black-100); background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; animation: aiShowRot 4s linear infinite; animation-play-state: paused; }
+.aiac-btn.ai-lit::before { content: ""; position: absolute; inset: -5px; border-radius: 9px; background: var(--ai-show-rim); filter: blur(8px); opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: -1; }
+.aiac-btn.ai-lit:hover, .aiac-btn.ai-lit:focus-visible { background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; border-color: transparent; color: var(--black-100); animation-play-state: running; }
+.aiac-btn.ai-lit:hover::before, .aiac-btn.ai-lit:focus-visible::before { opacity: .56; }
+.aiac-btn.ai-lit svg.aiac-lit-ic { width: 24px; height: 24px; margin: -4px -2px -4px -4px; fill: url(#aiShowGrad); }
+.aiac-menu { position: fixed; z-index: 10000; min-width: 220px; padding: 4px 0; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 4px 12px rgba(31,34,41,.12); }
+.aiac-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 4px 12px; border: 0; background: var(--white); font-family: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); text-align: left; cursor: pointer; }
+.aiac-menu button:hover:not(:disabled) { background: var(--em-green-tint); }
+.aiac-menu button[aria-checked="true"] { background: var(--em-green-tint); box-shadow: inset 2px 0 0 var(--em-green); font-weight: 500; color: var(--em-green); }
+.aiac-menu button:disabled { color: #8f9094; cursor: default; background: var(--white); }
+.aiac-menu .n { font-size: 14px; color: var(--black-60); }
 .aiac-sec-label { font-size: 14px; font-weight: 500; color: var(--black-100); margin-bottom: 6px; }
 /* verbatim clone of protected-data.html's .aiac-act finding-tile component
    (DS chip Figma 10746:122213 + button Figma 13218:113044 inside it) */
@@ -2848,11 +2895,10 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-gate-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 4px; font-size: 16px; font-weight: 450; line-height: 22px; font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--black-100); box-sizing: border-box; }
 .ai-gate-btn:hover { background: var(--black-5); }
 .ai-gate-btn svg { flex-shrink: 0; width: 14px; height: 14px; }
-@container ai-panel (max-width: 380px) {
-
-  .ai-gate-btn.ai-approve .ai-gate-btn-label { display: none; }
-
-  .ai-gate-btn.ai-approve { padding: 0 10px; }
+/* NARROW PANEL (user 2026-12-14): drop the glyphs, keep every label, so the row stays on one line until it truly cannot fit. was: Approve went icon-only at 380px. */
+@container ai-panel (max-width: 470px) {
+  .ai-gate-btns:not(.has-scrub) .ai-gate-btn svg { display: none; }
+  .ai-gate-btns:not(.has-scrub) .ai-gate-btn:not(.ai-decline) { padding-left: 12px; padding-right: 12px; }   /* a little tighter too, so the 360px floor still fits Show me + Approve + Decline on one line */
 }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }
@@ -3347,7 +3393,7 @@ a.vn-fly-link:hover { color: var(--blue); }
 .hitl-title { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; color: var(--black-100); }
 .hitl-title svg { width: 16px; height: 16px; color: var(--orange); flex-shrink: 0; }
 .hitl-body { padding-left: 24px; font-size: 12px; line-height: 18px; color: var(--black-100); margin: 4px 0 8px; }
-.hitl-actions { display: flex; gap: 8px; padding-left: 24px; }
+.hitl-actions { display: flex; gap: 8px; padding-left: 24px; justify-content: flex-end; flex-wrap: wrap; }   /* right-aligned, least committal first (user 2026-12-14) */
 .hitl.approved { border-color: var(--green-30); background: var(--green-10); }
 .hitl.approved .hitl-title svg { color: var(--green); }
 
@@ -3452,7 +3498,7 @@ a.vn-fly-link:hover { color: var(--blue); }
       <div class="vn-stack" id="vnStack"></div>
       <div style="flex:1"></div>
       <!-- The one AI entry point, as on every other page. -->
-      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
+      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam Intelligence" aria-label="Open Veeam Intelligence"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
       <div class="vn-sys">
         <button class="vn-sys-btn" type="button" data-fly="Help videos"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 22H16C15.45 22 15 21.55 15 21C15 20.45 15.45 20 16 20H17C17.55 20 18 20.45 18 21C18 21.55 17.55 22 17 22ZM12.5 22H11.5C10.95 22 10.5 21.55 10.5 21C10.5 20.45 10.95 20 11.5 20H12.5C13.05 20 13.5 20.45 13.5 21C13.5 21.55 13.05 22 12.5 22ZM8 22H7C6.45 22 6 21.55 6 21C6 20.45 6.45 20 7 20H8C8.55 20 9 20.45 9 21C9 21.55 8.55 22 8 22ZM18 18H6C3.79 18 2 16.21 2 14V6C2 3.79 3.79 2 6 2H18C20.21 2 22 3.79 22 6V14C22 16.21 20.21 18 18 18ZM6 4C4.9 4 4 4.9 4 6V14C4 15.1 4.9 16 6 16H18C19.1 16 20 15.1 20 14V6C20 4.9 19.1 4 18 4H6ZM10 14C9.83 14 9.66 13.96 9.51 13.87C9.2 13.69 9 13.36 9 13V7C9 6.64 9.19 6.31 9.51 6.13C9.82 5.95 10.21 5.96 10.52 6.14L15.52 9.14C15.82 9.32 16.01 9.65 16.01 10C16.01 10.35 15.83 10.68 15.52 10.86L10.52 13.86C10.36 13.95 10.18 14 10.01 14H10ZM11 8.77V11.24L13.06 10.01L11 8.78V8.77Z" fill="currentColor"/></svg></button>
         <button class="vn-sys-btn" type="button" data-fly="What&#39;s new"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M17 22.0001H7C5.35 22.0001 4 20.6501 4 19.0001V13.0001C2.9 13.0001 2 12.1001 2 11.0001V9.00007C2 7.90007 2.9 7.00007 4 7.00007H4.34C4.12 6.54007 4 6.04007 4 5.50007C4 3.55007 5.6 2.00007 7.57 2.00007C9.33 2.00007 10.93 3.18007 12 5.17007C13.09 3.16007 14.72 1.97007 16.52 2.00007C18.43 2.00007 20 3.57007 20 5.50007C20 6.04007 19.88 6.54007 19.66 7.00007H20C21.1 7.00007 22 7.90007 22 9.00007V11.0001C22 12.1001 21.1 13.0001 20 13.0001V19.0001C20 20.6501 18.65 22.0001 17 22.0001ZM13 20.0001H17C17.55 20.0001 18 19.5501 18 19.0001V13.0001H13V20.0001ZM6 13.0001V19.0001C6 19.5501 6.45 20.0001 7 20.0001H11V13.0001H6ZM19 11.0001H20V9.00007H13V11.0001H19ZM5 11.0001H11V9.00007H4V11.0001H5ZM13.36 7.00007H16.5C17.33 7.00007 18 6.33007 18 5.50007C18 4.67007 17.31 3.99007 16.47 4.00007C15.24 4.00007 14.08 5.16007 13.36 7.00007ZM7.5 7.00007H10.64C9.93 5.16007 8.76 4.00007 7.55 4.00007C6.67 3.99007 6 4.66007 6 5.50007C6 6.34007 6.67 7.00007 7.5 7.00007Z" fill="currentColor"/></svg><span class="vn-sys-badge">1</span></button>
@@ -5474,9 +5520,9 @@ function wsDetailHTML(tid){
       ? '<div class="hitl" id="wsGate-' + t.id + '" style="margin-top:8px">'
         + '<div class="hitl-title"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6z"/></svg>Your approval required</div>'
         + '<div class="hitl-body">Per your governance policy, agents never take write or destructive actions on their own. Approving records your sign-off in the audit trail.</div>'
-        + '<div class="hitl-actions"><button class="btn btn-blue btn-sm" onclick="wsApprove(\'' + t.id + '\')">Approve</button>'
+        + '<div class="hitl-actions"><button class="btn btn-outline btn-sm" onclick="toast(\'Declined — the agent will stand down and log it\')">Decline</button>'
         + '<button class="btn btn-outline btn-sm" onclick="toast(\'Scope editing — out of prototype scope\')">Edit scope</button>'
-        + '<button class="btn btn-outline btn-sm" onclick="toast(\'Declined — the agent will stand down and log it\')">Decline</button></div>'
+        + '<button class="btn btn-blue btn-sm" onclick="wsApprove(\'' + t.id + '\')">Approve</button></div>'
         + '</div>'
       : '';
     var artifact = s.artifact
@@ -6492,7 +6538,7 @@ renderHub();
 </script>
 <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
 <div id="aiWorkingGlow" aria-hidden="true"></div>
-<aside class="ai-panel" id="aiPanel" aria-label="Veeam assistant" aria-hidden="true">
+<aside class="ai-panel" id="aiPanel" aria-label="Veeam assistant" aria-hidden="true"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aiShowGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5bbc7b"/><stop offset=".28" stop-color="#119ee7"/><stop offset=".55" stop-color="#d83dcf"/><stop offset=".8" stop-color="#ee6b36"/><stop offset="1" stop-color="#8fd131"/></linearGradient></defs></svg>
   <button type="button" class="ai-resize" id="aiResize" aria-label="Resize panel"
           aria-orientation="vertical" role="separator" onpointerdown="aiResizeStart(event)"></button>
   <div class="ai-head">
@@ -6848,7 +6894,7 @@ renderHub();
     // the icon stays lit after the assistant has said it, and goes quiet once the user opens it, decides it, or marks it read.
     var on = (!panelOpen() || menuHome()) && typeof aiAgent !== 'undefined' && build().some(function(n){ return n.needs && !n.done && n.unread; });
     l.classList.toggle('has-voice', on);
-    l.setAttribute('aria-label', on ? 'Open the Veeam AI assistant. It has something for you.' : 'Open the Veeam AI assistant');
+    l.setAttribute('aria-label', on ? 'Open Veeam Intelligence. It has something for you.' : 'Open Veeam Intelligence');
   }
   function refresh(){ paintBadge(); if (document.getElementById('vdcNp')) paintPanel(); voiceSoon(); }
   window.vdcNotifRefresh = refresh;
@@ -7485,15 +7531,13 @@ renderHub();
     L.forEach(function(x){ x.decline = _any && !x.review && !x.approve; });   // the answer that turns the proposal down: flat text, last
     if (!L.some(function(x){ return x.review; })){ L.forEach(function(x){ x.primary = x.approve; }); return L; }
     L.forEach(function(x){ x.primary = x.review; });
-    return L.filter(function(x){ return x.review; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return !x.review && !x.approve; }));
+    return L.filter(function(x){ return !x.review && !x.approve; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return x.review; }));   // RIGHT-ALIGNED ORDER (user 2026-12-14): least committal first (decline / dismiss), the bordered affirmative, then the primary at the right edge
   };
   // DECISIONS BUNDLE ON THE RIGHT (user 2026-12-01): when a review verb leads, it is the only button that takes you somewhere to look; the other
   // verbs (approve, decline) are the two answers, so they sit together as one unit on the right (.ai-gate-pair) and, in a narrow panel, wrap
   // together onto their own line. A row with no review verb, or with only one verb besides it, keeps its flat layout.
   function gateRow(L, html){
-    var rev = L.filter(function(x){ return x.review; }), rest = L.filter(function(x){ return !x.review; });
-    if (!rev.length || rest.length < 2) return L.map(html).join('');
-    return rev.map(html).join('') + '<div class="ai-gate-pair">' + rest.map(html).join('') + '</div>';
+    return L.map(html).join('');   // one right-aligned row (.ai-gate-btns justify-content:flex-end); the order comes from vdcGateLayout
   }
   function dsIc(n, z){ return (typeof window._dsStoreIconSvg === 'function' && window._dsStoreIconSvg(n, z)) || ''; }
   var CHECK_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -7503,8 +7547,9 @@ renderHub();
   window.vdcGateBtnsHtml = function(buttons){
     return '<div class="ai-gate-btns">' + gateRow(window.vdcGateLayout(buttons, false), function(x){
       var b = x.b;
-      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + (x.decline ? ' ai-decline' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
-        + (x.approve ? CHECK_IC : '') + (b.nav ? dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ') : '')
+      var _sm = function(q){ return !!q.nav && /^\s*show me/i.test(q.label || ''); };
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.primary && _sm(b) ? ' ai-show-lit' : '') + (x.approve ? ' ai-approve' : '') + (x.decline ? ' ai-decline' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
+        + (x.approve ? CHECK_IC : '') + (b.nav ? (_sm(b) ? dsIc('play-arrow-outlined', 16).replace('<svg ', '<svg class="ai-show-ic" ') : dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ')) : '')
         + '<span class="ai-gate-btn-label">' + esc(b.label) + '</span>' + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
     }) + '</div>';
   };
@@ -8175,7 +8220,6 @@ renderHub();
     + '.ai-gate-btn.ai-decline:hover { background:var(--em-green-tint); border-color:transparent; color:var(--em-green); }\n'
     + '.ai-gate-pair { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }   /* the two answers, together on the right; wraps as one unit */\n'
     + '@container (max-width: 303px) { .vdc-appr-decide .ai-gate-pair { margin-left:0; } }   /* row wrapped: the pair is left-aligned on its own line */\n'
-    + '.vdc-appr-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* a row with no review verb and three buttons: the decline still sits apart */\n'
     + '.vdc-appr.is-arriving .vdc-appr-chip, .vdc-appr.is-arriving .vdc-appr-top, .vdc-appr.is-arriving .vdc-appr-ask { animation:aiWipe 340ms ease-out both; }\n'
     + '.vdc-appr.is-arriving .vdc-appr-chip { animation-delay:calc(var(--lead, 0ms) + 500ms - var(--elapsed)); }\n'
     + '.vdc-appr.is-arriving .vdc-appr-top { animation-delay:calc(var(--lead, 0ms) + 580ms - var(--elapsed)); }\n'
@@ -8185,7 +8229,6 @@ renderHub();
     + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 940ms - var(--elapsed)); }\n'
     + '.vdc-appr.is-arriving .vdc-appr-ask { animation-delay:calc(var(--lead, 0ms) + 1030ms - var(--elapsed)); }\n'
     + '.vdc-appr.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 1180ms - var(--elapsed)); }\n'
-    + '.aiac-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* the decline sits apart from the two actions that move the recommendation forward */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-btns [data-dismiss] { margin-left:0; } }   /* row wrapped: left-aligned on its own line */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
     + '.aiac-decide-done { font-size:14px; line-height:20px; font-weight:500; color:var(--em-green,#01804a); }\n'
@@ -8293,7 +8336,7 @@ renderHub();
     + '/* Quiet by default (user 2026-12-11): only the glyph moves. Hover and keyboard focus show what used to be the resting look, the glow and the turning border (no wash, the sparkle stays rainbow); leaving freezes the border where it is, so nothing snaps. */\n'
     + '.vdc-ai-ask.is-ico { animation-play-state:paused; }\n'
     + '.vdc-ai-ask.is-ico:hover, .vdc-ai-ask.is-ico:focus-visible { animation-play-state:running; }\n'
-    + '.vdc-ai-ask.is-ico:hover::before, .vdc-ai-ask.is-ico:focus-visible::before { opacity:.75; }\n'
+    + '.vdc-ai-ask.is-ico:hover::before, .vdc-ai-ask.is-ico:focus-visible::before { opacity:.56; }\n'
     + '@property --vdc-r { syntax:"<angle>"; inherits:true; initial-value:0deg; }\n'
     + '@keyframes vdcSparkTurn { 0% { --vdc-r:0deg; } 50% { --vdc-r:180deg; } 100% { --vdc-r:360deg; } }\n'
     + '@keyframes vdcSparkBreathe { 0%, 100% { scale:.85; } 50% { scale:1.2; } }\n'
@@ -8314,7 +8357,7 @@ renderHub();
     var st = document.createElement('style'); st.id = 'vdc-hx-sheet-css';
     st.textContent =
       '#aiHxScrim.ai-hx-scrim { justify-content:flex-start; align-items:stretch; padding:0; }\n'
-      + '.ai-hx-card.ai-hx-sheet { width:calc(100% - 32px); max-width:340px; max-height:none; margin:8px 0 8px 8px; }\n'
+      + '.ai-hx-card.ai-hx-sheet { width:calc(100% - 16px); max-width:none; max-height:none; margin:8px; }\n'
       + '.ai-hx-sheet-hd { display:flex; align-items:center; gap:8px; padding:12px 12px 8px; }\n'
       + '.ai-hx-sheet-x { width:28px; height:28px; border:1px solid var(--border-light); background:var(--white); border-radius:4px; color:var(--black-80, var(--black-60)); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }\n'
       + '.ai-hx-sheet-x:hover { background:var(--black-5); }\n'
@@ -8770,14 +8813,30 @@ function aiacCardHtml(m, i){
       .sort(function(x, y){ return (rank[x[0].tone] - rank[y[0].tone]) || ((x[0].flow ? 0 : 1) - (y[0].flow ? 0 : 1)) || (x[1] - y[1]); })
       .map(function(p){ return p[0]; });
     var CAP = 2;
-    var shown = (m.actsOpen || acts.length <= CAP) ? acts : acts.slice(0, CAP);
-    html += '<div class="aiac-sec aiac-acts"><div class="aiac-sec-label">' + _aiEsc(s.actionsLabel || 'Recommended actions') + '</div>'
+    // ONE AT A TIME (user 2026-12-14, replaces the CAP=2 + "Show all N recommendations" fold): with 2+ actions the card shows one action with a
+    // stepper, so the summary and chart stay on screen while you consider them. The heading is also the filter menu (All actions / Critical
+    // only) \u2014 zero extra width or height. A lone action is a plain card with no stepper or menu.
+    var _step = acts.length >= 2;
+    var _critN = acts.filter(function(a){ return a.tone === 'bad'; }).length;
+    var _flt = (m.actsFilter === 'crit' && _critN) ? 'crit' : 'all';
+    var _pool = (_step && _flt === 'crit') ? acts.filter(function(a){ return a.tone === 'bad'; }) : acts;
+    var _idx = Math.max(0, Math.min(m.actsIdx || 0, _pool.length - 1));
+    var shown = _step ? [_pool[_idx]] : acts;
+    var _lbl = _aiEsc(s.actionsLabel || 'Recommended actions');
+    var _chevSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+    var _hdr = !_step ? '<div class="aiac-sec-label">' + _lbl + '</div>'
+      : '<div class="aiac-step"><button type="button" class="aiac-fmenu" aria-haspopup="menu" aria-expanded="false" onclick="aiacActsMenu(' + i + ', this)">' + (_flt === 'crit' ? 'Critical actions' : _lbl) + _chevSvg + '</button>'
+        + '<span class="aiac-stepper"><button type="button" class="aiac-sb" aria-label="Previous action"' + (_idx <= 0 ? ' disabled' : '') + ' onclick="aiacActsStep(' + i + ', -1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button>'
+        + '<span class="aiac-sc">' + (_idx + 1) + ' of ' + _pool.length + '</span>'
+        + '<button type="button" class="aiac-sb" aria-label="Next action"' + (_idx >= _pool.length - 1 ? ' disabled' : '') + ' onclick="aiacActsStep(' + i + ', 1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button></span></div>';
+    html += '<div class="aiac-sec aiac-acts">' + _hdr
       + shown.map(function(a){
           var _exec = '';
-          var _sparkle = _dsStoreIconSvg('ai-sparkle', 16) || '';
-          if (a.flow) _exec = '<button type="button" class="aiac-exec" data-tooltip="The agent can run this — review its grants in Agentic Studio" onclick="window.location.href=(window.VDC_BASE||\'\')+\'agent-studio.html#cfg\'">' + _sparkle + '</button>';
-          else if (a.grant) _exec = '<button type="button" class="aiac-exec off" data-tooltip="Yours to do — ' + _aiEsc(a.grant) + ' is off in Agentic Studio; click to review the grant" onclick="window.location.href=(window.VDC_BASE||\'\')+\'agent-studio.html#cfg\'">' + _sparkle
-            + '<span class="aiac-exec-lock">' + (_dsStoreIconSvg('lock-filled', 11) || '') + '</span></button>';
+          // AGENTIC LABEL (user 2026-12-14): only what the agent can run is marked. A sparkle plus the one word "Agentic", with a tooltip,
+          // sits beside the severity chip. Manual actions carry nothing. was: a corner sparkle tile for the agent and a locked grey tile for
+          // a grant-blocked action that linked to Agentic Studio.
+          if (a.flow) _exec = '<span class="aiac-ag" tabindex="0" data-tooltip="Agentic: the agent runs this for you, and asks before it writes anything.">'
+            + ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('ai-sparkle', 24)) || '') + 'Agentic</span>';
           var _sealed = _aiFactResolved(a.factId) || ((a.flow && (aiAgent._recAccepted || {})[a.flow] === 'done') ? { note: 'the agent ran this' } : null);
           if (_sealed){
             return '<div class="aiac-act sealed">'
@@ -8786,15 +8845,14 @@ function aiacCardHtml(m, i){
               + '<span class="aiac-act-done">' + '✓ Resolved · ' + _aiEsc(_sealed.note || 'the workspace no longer shows this') + '</span>'
               + '</div>';
           }
-          return '<div class="aiac-act">' + _exec
-            + '<span class="aiac-chip ' + a.tone + '">' + _aiEsc(a.chip) + '</span>'
+          return '<div class="aiac-act">' + '<span class="aiac-chip ' + a.tone + '">' + _aiEsc(a.chip) + '</span>' + _exec
             + '<span class="aiac-act-txt">' + _aiEsc(a.txt) + (a.sub ? '<small>' + _aiEsc(a.sub) + '</small>' : '') + '</span>'
             + (a.cap ? '<span class="aiac-act-vis"><span class="track"><span style="width:' + Math.min(100, Math.round(a.cap.val / a.cap.max * 100)) + '%;background:' + a.cap.color + '"></span></span><span class="val">' + _aiEsc(a.cap.val + '/' + a.cap.max + ' ' + a.cap.unit) + '</span></span>' : '')
             + (a.trend ? _aiacTrendHtml(a.trend) : '')
             + (a.btn ? (
                 a.look
                   ? '<button type="button" class="aiac-btn" onclick="aiacGo(\'nav\', \'' + _aiEsc(a.nav).replace(/'/g, '') + '\')">' + _aiEsc(a.btn) + (_dsStoreIconSvg('open-in-new-outlined', 16) || '') + '</button>'
-                  : '<button type="button" class="aiac-btn' + (a.flow ? ' primary' : '') + '" onclick="aiacGo(\'' + (a.flow ? 'flow' : (a.nav ? 'nav' : 'toast')) + '\', \'' + _aiEsc(a.flow || a.nav || a.toast || 'Queued').replace(/'/g, '') + '\')">' + _aiEsc(a.btn) + '</button>'
+                  : '<button type="button" class="aiac-btn' + (a.flow ? ' ai-lit' : '') + '"' + ' onclick="aiacGo(\'' + (a.flow ? 'flow' : (a.nav ? 'nav' : 'toast')) + '\', \'' + _aiEsc(a.flow || a.nav || a.toast || 'Queued').replace(/'/g, '') + '\')">' + (a.flow ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('ai-sparkle', 24)) || '').replace('<svg', '<svg class="aiac-lit-ic"') : '') + _aiEsc(a.btn) + '</button>'
               ) : '')
             // SHOW ME, ON THE TILE ITSELF — mirrors inventory-V1's copy. This
             // page IS the watch destination, so the click runs the walkthrough
@@ -8805,7 +8863,7 @@ function aiacCardHtml(m, i){
             + '</div>';
         }).join('')
       + '</div>';
-    if (acts.length > CAP){
+    if (!_step && acts.length > CAP){
       html += '<div class="aiac-details-row">'
         + '<button type="button" class="aiac-details-btn" aria-expanded="' + !!m.actsOpen + '" onclick="aiacToggleActs(' + i + ')">'
         + (m.actsOpen ? 'Show fewer' : 'Show all ' + acts.length + ' recommendations')
@@ -8836,6 +8894,41 @@ var _ptrDownAt = 0; document.addEventListener('pointerdown', function(){ _ptrDow
 window.addEventListener('focus', function(){ if (Date.now() - _ptrDownAt < 600) return; if (document.body.classList.contains('ai-open') && typeof aiRender === 'function' && !aiAgent.busy) aiRender(); });
 window.addEventListener('storage', function(e){ if (e.key === 'vdc-facts' && typeof aiRender === 'function' && !aiAgent.busy) aiRender(); });
 function aiacToggleInsight(i){ var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return; m.insightOpen = !m.insightOpen; aiRender(); }
+function aiacActsStep(i, d){
+  var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return;
+  m.actsIdx = Math.max(0, (m.actsIdx || 0) + d);
+  aiAgent._scrollAnchor = 'keep'; aiRender();
+}
+function aiacActsFilter(i, f){
+  var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return;
+  m.actsFilter = f; m.actsIdx = 0; _aiacMenuClose();
+  aiAgent._scrollAnchor = 'keep'; aiRender();
+}
+function _aiacMenuClose(){
+  var el = document.getElementById('aiacMenu'); if (el) el.remove();
+  document.removeEventListener('pointerdown', _aiacMenuAway, true); document.removeEventListener('keydown', _aiacMenuKey, true);
+  document.querySelectorAll('.aiac-fmenu[aria-expanded="true"]').forEach(function(b){ b.setAttribute('aria-expanded', 'false'); });
+}
+function _aiacMenuAway(e){ var el = document.getElementById('aiacMenu'); if (el && !el.contains(e.target) && !e.target.closest('.aiac-fmenu')) _aiacMenuClose(); }
+function _aiacMenuKey(e){ if (e.key === 'Escape') _aiacMenuClose(); }
+// The filter menu is fixed-position and clamped to the window, so the panel's overflow never clips it.
+function aiacActsMenu(i, btn){
+  if (document.getElementById('aiacMenu')){ _aiacMenuClose(); return; }
+  var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return;
+  var acts = (m.card && m.card.actions) || [];
+  var crit = acts.filter(function(a){ return a.tone === 'bad'; }).length;
+  var on = (m.actsFilter === 'crit' && crit) ? 'crit' : 'all';
+  var el = document.createElement('div'); el.id = 'aiacMenu'; el.className = 'aiac-menu'; el.setAttribute('role', 'menu');
+  function item(f, label, n, dis){ return '<button type="button" role="menuitemradio" aria-checked="' + (on === f) + '"' + (dis ? ' disabled' : '') + ' onclick="aiacActsFilter(' + i + ', \'' + f + '\')"><span>' + label + '</span><span class="n">' + n + '</span></button>'; }
+  el.innerHTML = item('all', 'All actions', acts.length, false) + item('crit', 'Critical only', crit, !crit);
+  document.body.appendChild(el);
+  var r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  var x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), y = r.bottom + 4;
+  if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 4);
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', _aiacMenuAway, true); document.addEventListener('keydown', _aiacMenuKey, true);
+}
 function aiacToggleActs(i){ var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return; m.actsOpen = !m.actsOpen; aiRender(); }
 function aiacToggleTable(i){ var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return; m.tblOpen = !m.tblOpen; aiAgent._scrollAnchor = m.tblOpen ? { reveal: '[data-aiac="' + i + '"] .ov-more-row' } : 'keep'; aiRender(); }
 // Local routing: nav carries the handoff marker so the target page can pick

@@ -1513,6 +1513,14 @@ body.ai-open.ai-full #toast { right: 24px; }
 .act-wl-btn { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; background: var(--white); border: 1px solid var(--border); border-radius: 4px; font-family: inherit; font-size: 16px; color: var(--black-100); cursor: pointer; }
 .act-wl-btn .awb-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 8px; border-radius: 2px; background: var(--black-3); font-weight: 500; }
 .act-wl-btn .awb-chev { display: inline-flex; color: var(--black-60); }
+/* MATCH PROTECTED DATA (user 2026-12-14): Medium weight button, black-60 prefix, 18px workload glyph, 14px chevron, border darkens on hover. */
+.act-wl-btn { font-weight: 500; }
+.act-wl-btn:hover { border-color: var(--black-40); }
+.act-wl-btn .awb-prefix, .act-wl-btn #actSessLbl { color: var(--black-60); }
+.act-wl-btn .awb-chip .act-wl-ic { width: 18px; height: 18px; margin-right: 0; }
+.act-wl-btn .awb-chip .act-wl-ic svg { width: 18px; height: 18px; }
+.act-wl-btn .awb-chip { gap: 6px; }
+.act-wl-btn .awb-chev svg { width: 14px; height: 14px; }
 .act-wl-panel { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 900; width: 360px; /* was 280 — Protected Data's overlay width is the standard (user 2026-11-11) */ border: 1px solid var(--border-light); border-radius: 4px; background: var(--white); box-shadow: 0 8px 24px rgba(31,34,41,0.16); overflow: hidden; }
 .act-wl-picker.is-open .act-wl-panel { display: block; }
 .act-wl-search { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border-bottom: 1px solid var(--border-light); color: var(--black-60); }
@@ -1967,11 +1975,22 @@ body.ai-full #aiWorkingGlow { display: none; }
 /* verbatim clone of protected-data.html's .ai-gate question/approval component */
 .ai-gate { margin-top: 10px; border-top: 1px solid var(--black-5); padding-top: 10px; }
 .ai-gate-q { font-size: 14px; color: var(--black-100); margin-bottom: 10px; }
-.ai-gate-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-gate-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }   /* every CTA row is right-aligned (user 2026-12-14) */
 .ai-gate-btn { height: 28px; padding: 0 12px; border-radius: 4px; font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--black-100); }
 .ai-gate-btn:hover { background: var(--black-5); }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }
+/* SHOW ME that travels (opens another page) = the same lit rim as the in-place Show me, plus the open-in-new mark behind the label (user 2026-12-14). */
+@property --ai-show-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes aiShowRot { to { --ai-show-a: 360deg; } }
+.ai-gate-btns { isolation: isolate; }
+.ai-gate-btn.primary.ai-show-lit { --ai-show-rim: conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops, #5bbc7b, #119ee7, #d83dcf, #ee6b36, #8fd131, #5bbc7b)); position: relative; border: 2px solid transparent; padding: 0 14px 0 10px; color: var(--black-100); background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; animation: aiShowRot 4s linear infinite; animation-play-state: paused; }
+.ai-gate-btn.primary.ai-show-lit::before { content: ""; position: absolute; inset: -5px; border-radius: 9px; background: var(--ai-show-rim); filter: blur(8px); opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: -1; }
+.ai-gate-btn.primary.ai-show-lit:hover, .ai-gate-btn.primary.ai-show-lit:focus-visible { background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; border-color: transparent; color: var(--black-100); animation-play-state: running; }
+.ai-gate-btn.primary.ai-show-lit:hover::before, .ai-gate-btn.primary.ai-show-lit:focus-visible::before { opacity: .56; }
+.ai-gate-btn.primary.ai-show-lit:focus-visible { outline: none; box-shadow: var(--vv-focus-ring); }
+.ai-gate-btn svg.ai-show-ic { width: 16px; height: 16px; fill: url(#aiShowGrad); }
+@media (prefers-reduced-motion: reduce) { .ai-gate-btn.primary.ai-show-lit { animation: none; } }
 /* verbatim clone of protected-data.html's .ai-approval decision-unit component
    (Figma Veeam Vision card surface; actions = Figma Vision Button set 228:10477) */
 .ai-approval { margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
@@ -2015,6 +2034,18 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-home-label { font-size: 14px; font-weight: 500; color: var(--black-60); margin-top: 16px; }
 .ai-home-card { text-align: left; border: 1px solid var(--border-light); border-radius: 8px; background: var(--white); padding: 12px; cursor: pointer; font-family: inherit; }
 .ai-home-card:hover { border-color: var(--green-s30); background: var(--em-green-tint); }   /* was --blue-30/--blue-light: pre-Vision Securiti blue (2026-10-29) */
+
+/* Scenario card hover: a 1px travelling spectrum rim on a white fill (agent-button language). The ring is a pseudo-element with its own animation so the card's entrance animation is never replaced. */
+@property --hv-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes hvRot { to { --hv-a: 360deg; } }
+.ai-home-card { position: relative; transition: border-color .25s, background-color .25s; }
+.ai-home-card::before { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: 9px; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: conic-gradient(from calc(90deg + var(--hv-a)), var(--ai-stops, #5bbc7b, #119ee7, #d83dcf, #ee6b36, #8fd131, #5bbc7b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: hvRot 6s linear infinite; animation-play-state: paused; }
+.ai-home-card:not(.is-picked):hover { border-color: transparent; background: var(--white, #fff); }
+.ai-home-card:not(.is-picked):hover::before { opacity: 1; animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .ai-home-card::before { animation: none !important; } }
 .ai-home-card-t { font-size: 14px; font-weight: 500; color: var(--black-100); }
 .ai-home-card-p { font-size: 14px; color: var(--black-60); margin-top: 2px; line-height: 1.4; }
 /* verbatim clone of protected-data.html's .ai-composer input component */
@@ -2106,6 +2137,30 @@ body.ai-full #aiWorkingGlow { display: none; }
 .aiac-trend .axis { display: flex; justify-content: space-between; font-size: 12px; color: var(--black-60); margin-top: 4px; }
 .aiac-trend-readout { position: absolute; z-index: 5; pointer-events: none; background: var(--white); color: var(--black-100); border: 1px solid var(--border-light); font-size: 14px; line-height: 1.35; font-weight: 450; padding: 4px 8px; border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,0.22); white-space: nowrap; }
 .aiac-sec { padding: 12px 16px; }
+@property --ai-show-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes aiShowRot { to { --ai-show-a: 360deg; } }
+/* Recommended actions, one at a time (2026-12-14): heading doubles as the filter menu; stepper on the right; Agentic label beside the severity chip; agentic buttons use the Show me lit rim. */
+.aiac-act { isolation: isolate; }
+.aiac-step { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; margin-bottom: 12px; }
+.aiac-fmenu { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0; border: 0; background: none; font-family: inherit; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--black-100); cursor: pointer; }
+.aiac-fmenu svg { color: var(--black-60); transition: transform .15s; } .aiac-fmenu[aria-expanded="true"] svg { transform: rotate(180deg); } .aiac-fmenu:hover { color: var(--em-green); }
+.aiac-stepper { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.aiac-sc { min-width: 44px; text-align: center; font-size: 14px; line-height: 20px; color: var(--black-60); white-space: nowrap; }
+.aiac-sb { width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: var(--white); color: var(--black-100); cursor: pointer; }
+.aiac-sb:hover:not(:disabled) { background: var(--em-green-tint); } .aiac-sb:disabled { opacity: .4; cursor: default; }
+.aiac-ag { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 8px; margin-left: 4px; vertical-align: middle; font-size: 14px; font-weight: 500; line-height: 20px; color: var(--em-green); }
+.aiac-ag svg { width: 24px; height: 24px; margin: -4px 0 -4px -4px; fill: url(#aiShowGrad); }
+.aiac-btn.ai-lit { --ai-show-rim: conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops)); position: relative; border: 2px solid transparent; padding: 0 14px 0 8px; color: var(--black-100); background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; animation: aiShowRot 4s linear infinite; animation-play-state: paused; }
+.aiac-btn.ai-lit::before { content: ""; position: absolute; inset: -5px; border-radius: 9px; background: var(--ai-show-rim); filter: blur(8px); opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: -1; }
+.aiac-btn.ai-lit:hover, .aiac-btn.ai-lit:focus-visible { background: linear-gradient(var(--white), var(--white)) padding-box, var(--ai-show-rim) border-box; border-color: transparent; color: var(--black-100); animation-play-state: running; }
+.aiac-btn.ai-lit:hover::before, .aiac-btn.ai-lit:focus-visible::before { opacity: .56; }
+.aiac-btn.ai-lit svg.aiac-lit-ic { width: 24px; height: 24px; margin: -4px -2px -4px -4px; fill: url(#aiShowGrad); }
+.aiac-menu { position: fixed; z-index: 10000; min-width: 220px; padding: 4px 0; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; box-shadow: 0 4px 12px rgba(31,34,41,.12); }
+.aiac-menu button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 4px 12px; border: 0; background: var(--white); font-family: inherit; font-size: 16px; line-height: 22px; color: var(--black-100); text-align: left; cursor: pointer; }
+.aiac-menu button:hover:not(:disabled) { background: var(--em-green-tint); }
+.aiac-menu button[aria-checked="true"] { background: var(--em-green-tint); box-shadow: inset 2px 0 0 var(--em-green); font-weight: 500; color: var(--em-green); }
+.aiac-menu button:disabled { color: #8f9094; cursor: default; background: var(--white); }
+.aiac-menu .n { font-size: 14px; color: var(--black-60); }
 .aiac-sec-label { font-size: 14px; font-weight: 500; color: var(--black-100); margin-bottom: 6px; }
 /* verbatim clone of protected-data.html's .aiac-act finding-tile component
    (DS chip Figma 10746:122213 + button Figma 13218:113044 inside it) */
@@ -3037,7 +3092,7 @@ Object.assign(window.__SECURITI_ICONS, {
     // the icon stays lit after the assistant has said it, and goes quiet once the user opens it, decides it, or marks it read.
     var on = (!panelOpen() || menuHome()) && typeof aiAgent !== 'undefined' && build().some(function(n){ return n.needs && !n.done && n.unread; });
     l.classList.toggle('has-voice', on);
-    l.setAttribute('aria-label', on ? 'Open the Veeam AI assistant. It has something for you.' : 'Open the Veeam AI assistant');
+    l.setAttribute('aria-label', on ? 'Open Veeam Intelligence. It has something for you.' : 'Open Veeam Intelligence');
   }
   function refresh(){ paintBadge(); if (document.getElementById('vdcNp')) paintPanel(); voiceSoon(); }
   window.vdcNotifRefresh = refresh;
@@ -3674,15 +3729,13 @@ Object.assign(window.__SECURITI_ICONS, {
     L.forEach(function(x){ x.decline = _any && !x.review && !x.approve; });   // the answer that turns the proposal down: flat text, last
     if (!L.some(function(x){ return x.review; })){ L.forEach(function(x){ x.primary = x.approve; }); return L; }
     L.forEach(function(x){ x.primary = x.review; });
-    return L.filter(function(x){ return x.review; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return !x.review && !x.approve; }));
+    return L.filter(function(x){ return !x.review && !x.approve; }).concat(L.filter(function(x){ return x.approve; }), L.filter(function(x){ return x.review; }));   // RIGHT-ALIGNED ORDER (user 2026-12-14): least committal first (decline / dismiss), the bordered affirmative, then the primary at the right edge
   };
   // DECISIONS BUNDLE ON THE RIGHT (user 2026-12-01): when a review verb leads, it is the only button that takes you somewhere to look; the other
   // verbs (approve, decline) are the two answers, so they sit together as one unit on the right (.ai-gate-pair) and, in a narrow panel, wrap
   // together onto their own line. A row with no review verb, or with only one verb besides it, keeps its flat layout.
   function gateRow(L, html){
-    var rev = L.filter(function(x){ return x.review; }), rest = L.filter(function(x){ return !x.review; });
-    if (!rev.length || rest.length < 2) return L.map(html).join('');
-    return rev.map(html).join('') + '<div class="ai-gate-pair">' + rest.map(html).join('') + '</div>';
+    return L.map(html).join('');   // one right-aligned row (.ai-gate-btns justify-content:flex-end); the order comes from vdcGateLayout
   }
   function dsIc(n, z){ return (typeof window._dsStoreIconSvg === 'function' && window._dsStoreIconSvg(n, z)) || ''; }
   var CHECK_IC = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
@@ -3692,8 +3745,9 @@ Object.assign(window.__SECURITI_ICONS, {
   window.vdcGateBtnsHtml = function(buttons){
     return '<div class="ai-gate-btns">' + gateRow(window.vdcGateLayout(buttons, false), function(x){
       var b = x.b;
-      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.approve ? ' ai-approve' : '') + (x.decline ? ' ai-decline' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
-        + (x.approve ? CHECK_IC : '') + (b.nav ? dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ') : '')
+      var _sm = function(q){ return !!q.nav && /^\s*show me/i.test(q.label || ''); };
+      return '<button type="button" class="ai-gate-btn' + (x.primary ? ' primary' : '') + (x.primary && _sm(b) ? ' ai-show-lit' : '') + (x.approve ? ' ai-approve' : '') + (x.decline ? ' ai-decline' : '') + '" onclick="aiGateClick(' + x.i + ')"' + (x.approve ? ' data-tooltip="' + esc(b.label) + '"' : '') + '>'
+        + (x.approve ? CHECK_IC : '') + (b.nav ? (_sm(b) ? dsIc('play-arrow-outlined', 16).replace('<svg ', '<svg class="ai-show-ic" ') : dsIc('play-circle-outlined', 20).replace('<svg ', '<svg class="ai-gate-btn-play-ic" ')) : '')
         + '<span class="ai-gate-btn-label">' + esc(b.label) + '</span>' + (b.nav ? dsIc('open-in-new-outlined', 16) : '') + '</button>';
     }) + '</div>';
   };
@@ -4364,7 +4418,6 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.ai-gate-btn.ai-decline:hover { background:var(--em-green-tint); border-color:transparent; color:var(--em-green); }\n'
     + '.ai-gate-pair { display:flex; flex-wrap:wrap; gap:8px; margin-left:auto; }   /* the two answers, together on the right; wraps as one unit */\n'
     + '@container (max-width: 303px) { .vdc-appr-decide .ai-gate-pair { margin-left:0; } }   /* row wrapped: the pair is left-aligned on its own line */\n'
-    + '.vdc-appr-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* a row with no review verb and three buttons: the decline still sits apart */\n'
     + '.vdc-appr.is-arriving .vdc-appr-chip, .vdc-appr.is-arriving .vdc-appr-top, .vdc-appr.is-arriving .vdc-appr-ask { animation:aiWipe 340ms ease-out both; }\n'
     + '.vdc-appr.is-arriving .vdc-appr-chip { animation-delay:calc(var(--lead, 0ms) + 500ms - var(--elapsed)); }\n'
     + '.vdc-appr.is-arriving .vdc-appr-top { animation-delay:calc(var(--lead, 0ms) + 580ms - var(--elapsed)); }\n'
@@ -4374,7 +4427,6 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.vdc-appr.is-arriving .ai-approval-row + .ai-approval-row + .ai-approval-row + .ai-approval-row { animation-delay:calc(var(--lead, 0ms) + 940ms - var(--elapsed)); }\n'
     + '.vdc-appr.is-arriving .vdc-appr-ask { animation-delay:calc(var(--lead, 0ms) + 1030ms - var(--elapsed)); }\n'
     + '.vdc-appr.is-arriving .ai-gate-btns { animation-delay:calc(var(--lead, 0ms) + 1180ms - var(--elapsed)); }\n'
-    + '.aiac-decide .ai-gate-btns:has(> :nth-child(3)) [data-dismiss] { margin-left:auto; }   /* the decline sits apart from the two actions that move the recommendation forward */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-btns [data-dismiss] { margin-left:0; } }   /* row wrapped: left-aligned on its own line */\n'
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
     + '.aiac-decide-done { font-size:14px; line-height:20px; font-weight:500; color:var(--em-green,#01804a); }\n'
@@ -4482,7 +4534,7 @@ Object.assign(window.__SECURITI_ICONS, {
     + '/* Quiet by default (user 2026-12-11): only the glyph moves. Hover and keyboard focus show what used to be the resting look, the glow and the turning border (no wash, the sparkle stays rainbow); leaving freezes the border where it is, so nothing snaps. */\n'
     + '.vdc-ai-ask.is-ico { animation-play-state:paused; }\n'
     + '.vdc-ai-ask.is-ico:hover, .vdc-ai-ask.is-ico:focus-visible { animation-play-state:running; }\n'
-    + '.vdc-ai-ask.is-ico:hover::before, .vdc-ai-ask.is-ico:focus-visible::before { opacity:.75; }\n'
+    + '.vdc-ai-ask.is-ico:hover::before, .vdc-ai-ask.is-ico:focus-visible::before { opacity:.56; }\n'
     + '@property --vdc-r { syntax:"<angle>"; inherits:true; initial-value:0deg; }\n'
     + '@keyframes vdcSparkTurn { 0% { --vdc-r:0deg; } 50% { --vdc-r:180deg; } 100% { --vdc-r:360deg; } }\n'
     + '@keyframes vdcSparkBreathe { 0%, 100% { scale:.85; } 50% { scale:1.2; } }\n'
@@ -4503,7 +4555,7 @@ Object.assign(window.__SECURITI_ICONS, {
     var st = document.createElement('style'); st.id = 'vdc-hx-sheet-css';
     st.textContent =
       '#aiHxScrim.ai-hx-scrim { justify-content:flex-start; align-items:stretch; padding:0; }\n'
-      + '.ai-hx-card.ai-hx-sheet { width:calc(100% - 32px); max-width:340px; max-height:none; margin:8px 0 8px 8px; }\n'
+      + '.ai-hx-card.ai-hx-sheet { width:calc(100% - 16px); max-width:none; max-height:none; margin:8px; }\n'
       + '.ai-hx-sheet-hd { display:flex; align-items:center; gap:8px; padding:12px 12px 8px; }\n'
       + '.ai-hx-sheet-x { width:28px; height:28px; border:1px solid var(--border-light); background:var(--white); border-radius:4px; color:var(--black-80, var(--black-60)); cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }\n'
       + '.ai-hx-sheet-x:hover { background:var(--black-5); }\n'
@@ -5295,7 +5347,7 @@ Object.assign(window.__SECURITI_ICONS, {
       <div style="flex:1"></div>
       <!-- Rail AI launcher — same as protected-data.html / backup-policies.html:
            the one AI entry point (the header 'Veeam AI' button is retired). -->
-      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam AI" aria-label="Open the Veeam AI assistant"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
+      <button class="vn-ai-launcher" type="button" onclick="aiOpen()" data-fly="Veeam Intelligence" aria-label="Open Veeam Intelligence"><span class="vn-ai-tile"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#fff" d="M18 9.75C18.5502 9.75 19.0272 10.1307 19.1492 10.6672L19.8013 13.5349C20.1029 14.8613 21.1387 15.8971 22.4651 16.1987L25.3328 16.8508C25.8693 16.9728 26.25 17.4498 26.25 18C26.25 18.5502 25.8693 19.0272 25.3328 19.1492L22.4651 19.8013C21.1387 20.1029 20.1029 21.1387 19.8013 22.4651L19.1492 25.3328C19.0272 25.8693 18.5502 26.25 18 26.25C17.4498 26.25 16.9728 25.8693 16.8508 25.3328L16.1987 22.4651C15.8971 21.1387 14.8613 20.1029 13.5349 19.8013L10.6672 19.1492C10.1307 19.0272 9.75 18.5502 9.75 18C9.75 17.4498 10.1307 16.9728 10.6672 16.8508L13.5349 16.1987C14.8613 15.8971 15.8971 14.8613 16.1987 13.5349L16.8508 10.6672C16.9728 10.1307 17.4498 9.75 18 9.75Z"/></svg></span></button>
       <!-- System nav (production reference 2026-07-13): help videos,
            what's-new gift w/ badge, feedback chat — real Unified Icons
            assets (Help Videos 4774:1119, What's New set, Message 4774:877). -->
@@ -5340,7 +5392,7 @@ Object.assign(window.__SECURITI_ICONS, {
           <!-- Header "Veeam AI" button RETIRED (user 2026-10-01, same call as backup-policies.html):
                the rail's .vn-ai-launcher is the one AI entry point. Hidden, not deleted — aiOpen()/the
                pending-badge logic still reference .btn-veeam-ai and #vaiTileGlyph. -->
-          <button class="btn-veeam-ai" type="button" onclick="aiOpen()" aria-label="Open the Veeam AI assistant" style="display:none">
+          <button class="btn-veeam-ai" type="button" onclick="aiOpen()" aria-label="Open Veeam Intelligence" style="display:none">
             <span class="vai-tile" id="vaiTileGlyph" aria-hidden="true"></span>Veeam AI
           </button>
           <span class="vdc-ask-host" data-ask-idle></span>
@@ -5902,23 +5954,15 @@ Object.assign(window.__SECURITI_ICONS, {
       <!-- ══ LEFT RAIL (user 2026-11-11): persistent navigation between the Activity views, replacing the buttons in the VIRO nav rail.
            Cloned from the Policies page's category sidebar (backup-policies.html .wl-sidebar, mock 9001-45783): 320px, search on top, 44px rows with a
            green 20px glyph + count badge, the selected row = Green/S5 fill + inset 2px green bar, collapse pill on the divider. ══ -->
-      <div class="act-shell"><div class="act-card"><div class="act-layout">
-        <nav class="arl" id="actRail" aria-label="Agent Library views">
-          <button class="arl-toggle" id="actRailToggle" type="button" onclick="arlToggle()" aria-controls="actRail" aria-expanded="true" aria-label="Collapse sidebar">
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <div class="arl-new"><button type="button" class="ag-pbtn" id="alNewChat" onclick="alNewChat()"><span id="alNewChatIc" style="display:inline-flex"></span>New chat</button></div>
-          <div class="arl-search-wrap"><div class="arl-search-box"><span class="arl-search-glyph" id="arlSearchGlyph" aria-hidden="true"></span><input class="arl-search" placeholder="Search" aria-label="Search views" oninput="arlFilter(this.value)"></div></div>
-          <div class="arl-list" id="arlList" role="list"></div>
-        </nav>
-        <div class="act-right">
+      <div class="act-shell">
+      <!-- SCOPE ROW (user 2026-12-14): like Protected Data and Activity, the pickers sit on the PAGE background above the card, not inside the right-hand column. Contents and logic unchanged. -->
       <!-- Chrome row (user 2026-08-05): Workload + Time Range promoted here,
            mirroring the restore page. They replace the pinned Workload chip
            and the filter-bar range field (both parked below). -->
       <div class="wl-chrome-row" id="actChromeRow">
         <div class="act-wl-picker" id="actWlPicker">
           <button type="button" class="act-wl-btn" id="actWlBtn" aria-haspopup="listbox" onclick="actWlToggle(event)">
-            Workload
+            <span class="awb-prefix">Workload</span>
             <span class="awb-chip"><span class="act-wl-ic" id="actWlCurIcon"></span><span id="actWlCur">All Workloads</span></span>
             <span class="awb-chev"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
           </button>
@@ -5952,6 +5996,16 @@ Object.assign(window.__SECURITI_ICONS, {
              instead of encoding it as separate tabs. -->
         <span class="act-plane-note" id="actPlaneNote"></span>
       </div>
+      <div class="act-card"><div class="act-layout">
+        <nav class="arl" id="actRail" aria-label="Agent Library views">
+          <button class="arl-toggle" id="actRailToggle" type="button" onclick="arlToggle()" aria-controls="actRail" aria-expanded="true" aria-label="Collapse sidebar">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="arl-new"><button type="button" class="ag-pbtn" id="alNewChat" onclick="alNewChat()"><span id="alNewChatIc" style="display:inline-flex"></span>New chat</button></div>
+          <div class="arl-search-wrap"><div class="arl-search-box"><span class="arl-search-glyph" id="arlSearchGlyph" aria-hidden="true"></span><input class="arl-search" placeholder="Search" aria-label="Search views" oninput="arlFilter(this.value)"></div></div>
+          <div class="arl-list" id="arlList" role="list"></div>
+        </nav>
+        <div class="act-right">
       <div class="content-container">
         <!-- Filter bar — matches the inventory pattern. Lives inside
              .content-container so it reads as the top edge of the unified
@@ -17778,7 +17832,7 @@ var VN_ITEMS = [
 <!-- RESILIENCE ASSISTANT SHELL markup (2026-09-18) — see the CSS/JS block
      near the end of this file for provenance. -->
 <div id="aiWorkingGlow" aria-hidden="true"></div>
-<aside class="ai-panel" id="aiPanel" aria-label="Veeam assistant" aria-hidden="true">
+<aside class="ai-panel" id="aiPanel" aria-label="Veeam assistant" aria-hidden="true"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aiShowGrad" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5bbc7b"/><stop offset=".28" stop-color="#119ee7"/><stop offset=".55" stop-color="#d83dcf"/><stop offset=".8" stop-color="#ee6b36"/><stop offset="1" stop-color="#8fd131"/></linearGradient></defs></svg>
   <button type="button" class="ai-resize" id="aiResize" aria-label="Resize panel"
           aria-orientation="vertical" role="separator" onpointerdown="aiResizeStart(event)"></button>
   <div class="ai-head">
@@ -18156,14 +18210,30 @@ function aiacCardHtml(m, i){
       .sort(function(x, y){ return (rank[x[0].tone] - rank[y[0].tone]) || ((x[0].flow ? 0 : 1) - (y[0].flow ? 0 : 1)) || (x[1] - y[1]); })
       .map(function(p){ return p[0]; });
     var CAP = 2;
-    var shown = (m.actsOpen || acts.length <= CAP) ? acts : acts.slice(0, CAP);
-    html += '<div class="aiac-sec aiac-acts"><div class="aiac-sec-label">' + _aiEsc(s.actionsLabel || 'Recommended actions') + '</div>'
+    // ONE AT A TIME (user 2026-12-14, replaces the CAP=2 + "Show all N recommendations" fold): with 2+ actions the card shows one action with a
+    // stepper, so the summary and chart stay on screen while you consider them. The heading is also the filter menu (All actions / Critical
+    // only) \u2014 zero extra width or height. A lone action is a plain card with no stepper or menu.
+    var _step = acts.length >= 2;
+    var _critN = acts.filter(function(a){ return a.tone === 'bad'; }).length;
+    var _flt = (m.actsFilter === 'crit' && _critN) ? 'crit' : 'all';
+    var _pool = (_step && _flt === 'crit') ? acts.filter(function(a){ return a.tone === 'bad'; }) : acts;
+    var _idx = Math.max(0, Math.min(m.actsIdx || 0, _pool.length - 1));
+    var shown = _step ? [_pool[_idx]] : acts;
+    var _lbl = _aiEsc(s.actionsLabel || 'Recommended actions');
+    var _chevSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+    var _hdr = !_step ? '<div class="aiac-sec-label">' + _lbl + '</div>'
+      : '<div class="aiac-step"><button type="button" class="aiac-fmenu" aria-haspopup="menu" aria-expanded="false" onclick="aiacActsMenu(' + i + ', this)">' + (_flt === 'crit' ? 'Critical actions' : _lbl) + _chevSvg + '</button>'
+        + '<span class="aiac-stepper"><button type="button" class="aiac-sb" aria-label="Previous action"' + (_idx <= 0 ? ' disabled' : '') + ' onclick="aiacActsStep(' + i + ', -1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg></button>'
+        + '<span class="aiac-sc">' + (_idx + 1) + ' of ' + _pool.length + '</span>'
+        + '<button type="button" class="aiac-sb" aria-label="Next action"' + (_idx >= _pool.length - 1 ? ' disabled' : '') + ' onclick="aiacActsStep(' + i + ', 1)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg></button></span></div>';
+    html += '<div class="aiac-sec aiac-acts">' + _hdr
       + shown.map(function(a){
           var _exec = '';
-          var _sparkle = _dsStoreIconSvg('ai-sparkle', 16) || '';
-          if (a.flow) _exec = '<button type="button" class="aiac-exec" data-tooltip="The agent can run this — review its grants in Agentic Studio" onclick="window.location.href=\'agent-studio.html#cfg\'">' + _sparkle + '</button>';
-          else if (a.grant) _exec = '<button type="button" class="aiac-exec off" data-tooltip="Yours to do — ' + _aiEsc(a.grant) + ' is off in Agentic Studio; click to review the grant" onclick="window.location.href=\'agent-studio.html#cfg\'">' + _sparkle
-            + '<span class="aiac-exec-lock">' + (_dsStoreIconSvg('lock-filled', 11) || '') + '</span></button>';
+          // AGENTIC LABEL (user 2026-12-14): only what the agent can run is marked. A sparkle plus the one word "Agentic", with a tooltip,
+          // sits beside the severity chip. Manual actions carry nothing. was: a corner sparkle tile for the agent and a locked grey tile for
+          // a grant-blocked action that linked to Agentic Studio.
+          if (a.flow) _exec = '<span class="aiac-ag" tabindex="0" data-tooltip="Agentic: the agent runs this for you, and asks before it writes anything.">'
+            + ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('ai-sparkle', 24)) || '') + 'Agentic</span>';
           var _sealed = _aiFactResolved(a.factId) || ((a.flow && (aiAgent._recAccepted || {})[a.flow] === 'done') ? { note: 'the agent ran this' } : null);
           if (_sealed){
             return '<div class="aiac-act sealed">'
@@ -18172,15 +18242,14 @@ function aiacCardHtml(m, i){
               + '<span class="aiac-act-done">' + '✓ Resolved · ' + _aiEsc(_sealed.note || 'the workspace no longer shows this') + '</span>'
               + '</div>';
           }
-          return '<div class="aiac-act">' + _exec
-            + '<span class="aiac-chip ' + a.tone + '">' + _aiEsc(a.chip) + '</span>'
+          return '<div class="aiac-act">' + '<span class="aiac-chip ' + a.tone + '">' + _aiEsc(a.chip) + '</span>' + _exec
             + '<span class="aiac-act-txt">' + _aiEsc(a.txt) + (a.sub ? '<small>' + _aiEsc(a.sub) + '</small>' : '') + '</span>'
             + (a.cap ? '<span class="aiac-act-vis"><span class="track"><span style="width:' + Math.min(100, Math.round(a.cap.val / a.cap.max * 100)) + '%;background:' + a.cap.color + '"></span></span><span class="val">' + _aiEsc(a.cap.val + '/' + a.cap.max + ' ' + a.cap.unit) + '</span></span>' : '')
             + (a.trend ? _aiacTrendHtml(a.trend) : '')
             + (a.btn ? (
                 a.look
                   ? '<button type="button" class="aiac-btn" onclick="aiacGo(\'nav\', \'' + _aiEsc(a.nav).replace(/'/g, '') + '\')">' + _aiEsc(a.btn) + (_dsStoreIconSvg('open-in-new-outlined', 16) || '') + '</button>'
-                  : '<button type="button" class="aiac-btn' + (a.flow ? ' primary' : '') + '" onclick="aiacGo(\'' + (a.flow ? 'flow' : (a.nav ? 'nav' : 'toast')) + '\', \'' + _aiEsc(a.flow || a.nav || a.toast || 'Queued').replace(/'/g, '') + '\')">' + _aiEsc(a.btn) + '</button>'
+                  : '<button type="button" class="aiac-btn' + (a.flow ? ' ai-lit' : '') + '"' + ' onclick="aiacGo(\'' + (a.flow ? 'flow' : (a.nav ? 'nav' : 'toast')) + '\', \'' + _aiEsc(a.flow || a.nav || a.toast || 'Queued').replace(/'/g, '') + '\')">' + (a.flow ? ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('ai-sparkle', 24)) || '').replace('<svg', '<svg class="aiac-lit-ic"') : '') + _aiEsc(a.btn) + '</button>'
               ) : '')
             // SHOW ME, ON THE TILE ITSELF — mirrors inventory-V1's copy. This
             // page IS the watch destination, so the click runs the walkthrough
@@ -18191,7 +18260,7 @@ function aiacCardHtml(m, i){
             + '</div>';
         }).join('')
       + '</div>';
-    if (acts.length > CAP){
+    if (!_step && acts.length > CAP){
       html += '<div class="aiac-details-row">'
         + '<button type="button" class="aiac-details-btn" aria-expanded="' + !!m.actsOpen + '" onclick="aiacToggleActs(' + i + ')">'
         + (m.actsOpen ? 'Show fewer' : 'Show all ' + acts.length + ' recommendations')
@@ -18221,6 +18290,41 @@ function aiacCardHtml(m, i){
 window.addEventListener('focus', function(){ if (document.body.classList.contains('ai-open') && typeof aiRender === 'function' && !aiAgent.busy) aiRender(); });
 window.addEventListener('storage', function(e){ if (e.key === 'vdc-facts' && typeof aiRender === 'function' && !aiAgent.busy) aiRender(); });
 function aiacToggleInsight(i){ var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return; m.insightOpen = !m.insightOpen; aiRender(); }
+function aiacActsStep(i, d){
+  var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return;
+  m.actsIdx = Math.max(0, (m.actsIdx || 0) + d);
+  aiAgent._scrollAnchor = 'keep'; aiRender();
+}
+function aiacActsFilter(i, f){
+  var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return;
+  m.actsFilter = f; m.actsIdx = 0; _aiacMenuClose();
+  aiAgent._scrollAnchor = 'keep'; aiRender();
+}
+function _aiacMenuClose(){
+  var el = document.getElementById('aiacMenu'); if (el) el.remove();
+  document.removeEventListener('pointerdown', _aiacMenuAway, true); document.removeEventListener('keydown', _aiacMenuKey, true);
+  document.querySelectorAll('.aiac-fmenu[aria-expanded="true"]').forEach(function(b){ b.setAttribute('aria-expanded', 'false'); });
+}
+function _aiacMenuAway(e){ var el = document.getElementById('aiacMenu'); if (el && !el.contains(e.target) && !e.target.closest('.aiac-fmenu')) _aiacMenuClose(); }
+function _aiacMenuKey(e){ if (e.key === 'Escape') _aiacMenuClose(); }
+// The filter menu is fixed-position and clamped to the window, so the panel's overflow never clips it.
+function aiacActsMenu(i, btn){
+  if (document.getElementById('aiacMenu')){ _aiacMenuClose(); return; }
+  var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return;
+  var acts = (m.card && m.card.actions) || [];
+  var crit = acts.filter(function(a){ return a.tone === 'bad'; }).length;
+  var on = (m.actsFilter === 'crit' && crit) ? 'crit' : 'all';
+  var el = document.createElement('div'); el.id = 'aiacMenu'; el.className = 'aiac-menu'; el.setAttribute('role', 'menu');
+  function item(f, label, n, dis){ return '<button type="button" role="menuitemradio" aria-checked="' + (on === f) + '"' + (dis ? ' disabled' : '') + ' onclick="aiacActsFilter(' + i + ', \'' + f + '\')"><span>' + label + '</span><span class="n">' + n + '</span></button>'; }
+  el.innerHTML = item('all', 'All actions', acts.length, false) + item('crit', 'Critical only', crit, !crit);
+  document.body.appendChild(el);
+  var r = btn.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
+  var x = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)), y = r.bottom + 4;
+  if (y + h > window.innerHeight - 8) y = Math.max(8, r.top - h - 4);
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  btn.setAttribute('aria-expanded', 'true');
+  document.addEventListener('pointerdown', _aiacMenuAway, true); document.addEventListener('keydown', _aiacMenuKey, true);
+}
 function aiacToggleActs(i){ var m = aiAgent.msgs[i]; if(!m || m.role !== 'card') return; m.actsOpen = !m.actsOpen; aiRender(); }
 // Local routing: nav carries the handoff marker so the target page can pick
 // the conversation up (works for both directions — forward to a page that
@@ -19532,7 +19636,7 @@ AGU.decorateSession = function(j){
 .act-card { border: 1px solid var(--border-light); border-bottom: 0; border-top-left-radius: 8px; border-top-right-radius: 8px; background: var(--white); }
 .act-layout { display: flex; align-items: flex-start; }
 .act-right { flex: 1; display: flex; flex-direction: column; min-width: 0; border-left: 1px solid var(--border-light); }   /* no container-type: it would make this the containing block for the page's fixed popovers */
-.act-right .wl-chrome-row { margin: 0; padding: 12px; border-bottom: 1px solid var(--border-light); }
+.act-shell > .wl-chrome-row { margin: 0 0 12px; padding: 0; min-height: 36px; align-items: center; }   /* on the page background like Protected Data */
 .act-right .content-container { margin: 0; border: 0; border-radius: 0; }
 .arl { width: 320px; flex-shrink: 0; display: flex; flex-direction: column; align-self: flex-start; position: sticky; top: var(--devjump-h); max-height: calc(100vh - var(--devjump-h)); z-index: 31; background: var(--white); transition: width 0.28s ease; }
 .arl > * { transition: opacity 0.2s ease; }
@@ -19711,9 +19815,11 @@ _arlRender();
 .ai-gate-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 16px; border-radius: 4px; font-size: 16px; font-weight: 450; line-height: 22px; font-family: inherit; cursor: pointer; border: 1px solid var(--border); background: var(--white); color: var(--black-100); box-sizing: border-box; }
 .ai-gate-btn:hover { background: var(--black-5); }
 .ai-gate-btn svg { flex-shrink: 0; width: 14px; height: 14px; }
-@container ai-panel (max-width: 380px) {
-  .ai-gate-btn.ai-approve .ai-gate-btn-label { display: none; }
-  .ai-gate-btn.ai-approve { padding: 0 10px; }
+/* NARROW PANEL (user 2026-12-14): drop the glyphs (Approve check, Show me play + open-in-new, Review open-in-new), keep every label, so the row stays on ONE line until it truly cannot fit. Measured: the widest row (Show me again + Approve + Decline) is 399px with glyphs, 337px without; the panel is about 67px wider than the card's content. was: Approve went icon-only at 380px and the primary wrapped onto its own row. The watch-mode (.has-scrub) icon-only Approve is separate and unchanged. */
+@container ai-panel (max-width: 470px) {
+  .ai-gate-btns:not(.has-scrub) .ai-gate-btn svg { display: none; }
+  .ai-gate-btns:not(.has-scrub) .ai-gate-btn:not(.ai-decline) { padding-left: 12px; padding-right: 12px; }   /* a little tighter too, so the 360px floor still fits Show me + Approve + Decline on one line */
+  .ai-gate-btn.primary.ai-show-lit { padding: 0 14px; }
 }
 .ai-gate-btn.primary { background: var(--blue); border-color: var(--blue); color: var(--white); }
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }

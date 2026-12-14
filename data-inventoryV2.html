@@ -2063,6 +2063,18 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-home-label { font-size: 14px; font-weight: 500; color: var(--black-60); margin-top: 16px; }
 .ai-home-card { text-align: left; border: 1px solid var(--border-light); border-radius: 8px; background: var(--white); padding: 12px; cursor: pointer; font-family: inherit; }
 .ai-home-card:hover { border-color: var(--green-s30); background: var(--em-green-tint); }   /* was --blue-30/--blue-light: pre-Vision Securiti blue (2026-10-29) */
+
+/* Scenario card hover: a 1px travelling spectrum rim on a white fill (agent-button language). The ring is a pseudo-element with its own animation so the card's entrance animation is never replaced. */
+@property --hv-a { syntax: "<angle>"; inherits: true; initial-value: 0deg; }
+@keyframes hvRot { to { --hv-a: 360deg; } }
+.ai-home-card { position: relative; transition: border-color .25s, background-color .25s; }
+.ai-home-card::before { content: ""; position: absolute; inset: -1px; padding: 1px; border-radius: 9px; pointer-events: none; opacity: 0; transition: opacity .3s ease;
+  background: conic-gradient(from calc(90deg + var(--hv-a)), var(--ai-stops, #5bbc7b, #119ee7, #d83dcf, #ee6b36, #8fd131, #5bbc7b));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: hvRot 6s linear infinite; animation-play-state: paused; }
+.ai-home-card:not(.is-picked):hover { border-color: transparent; background: var(--white, #fff); }
+.ai-home-card:not(.is-picked):hover::before { opacity: 1; animation-play-state: running; }
+@media (prefers-reduced-motion: reduce) { .ai-home-card::before { animation: none !important; } }
 .ai-home-card-t { font-size: 14px; font-weight: 500; color: var(--black-100); }
 .ai-home-card-p { font-size: 14px; color: var(--black-60); margin-top: 2px; line-height: 1.4; }
 /* Composer: one bordered box — textarea + tool row */
