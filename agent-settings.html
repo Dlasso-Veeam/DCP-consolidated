@@ -1634,7 +1634,7 @@ body.ai-full #aiWorkingGlow { display: none; }
 @media (prefers-reduced-motion: reduce) { .ai-gate-btn.primary.ai-show-lit { animation: none; } }
 .ai-gate.resolved .ai-gate-btns { display: none; }
 .ai-gate-done { font-size: 12px; color: var(--green); font-weight: 500; display: none; }
-.ai-gate.resolved .ai-gate-done { display: block; }
+.ai-gate.resolved .ai-gate-done { display: flex; }
 .ai-thinking { align-self: flex-start; display: inline-flex; gap: 4px; align-items: center; padding: 12px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; border-top-left-radius: 4px; }
 .ai-thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--black-30); animation: aiPulse 1.2s infinite ease-in-out; }
 .ai-thinking span:nth-child(2) { animation-delay: 0.18s; }
@@ -1965,11 +1965,15 @@ body.ai-full #aiWorkingGlow { display: none; }
    do not. was: border-color var(--border) + box-shadow 0 2px 8px rgba(0,0,0,0.06). */
 .ai-gate:not(.resolved):hover { border-color: var(--border); }
 .ai-gate-btn svg { flex-shrink: 0; width: 14px; height: 14px; }
-.ai-approval.resolved .ai-approval-done { display: block; }
+.ai-approval.resolved .ai-approval-done { display: flex; }
+.ai-approval .ai-approval-done, .ai-gate .ai-gate-done { align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light, #e9e9ea); font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-60, #626469); }
+.ai-approval-done b, .ai-gate-done b { font-weight: 500; color: var(--black-100, #1f2229); }
+.ai-approval-done svg, .ai-gate-done svg { color: var(--em-green, #01804a); flex-shrink: 0; }
+.ai-approval-done .sp, .ai-gate-done .sp { flex: 1; }
 .ai-approval.resolved .ai-gate-btns { display: none; }
 .ai-gate.resolved .ai-gate-btns { display: none; }
 .ai-gate-done { font-size: 12px; color: var(--green); font-weight: 500; display: none; }
-.ai-gate.resolved .ai-gate-done { display: block; }
+.ai-gate.resolved .ai-gate-done { display: flex; }
 .ai-thinking { align-self: flex-start; display: inline-flex; gap: 4px; align-items: center; padding: 12px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; border-top-left-radius: 4px; }
 .ai-thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--black-30); animation: aiPulse 1.2s infinite ease-in-out; }
 .ai-thinking span:nth-child(2) { animation-delay: 0.18s; }
@@ -2539,6 +2543,36 @@ body.ai-nofx .ss-md-scrim, body.ai-nofx .ss-md { transition: none !important; }
 .ss-tbl td:first-child.ss-sw { padding-left: 24px; }
 .ss-nmc .ss-warn { display: block; font-size: 14px; line-height: 20px; font-weight: 450; color: var(--orange); }
 .ss-hdr { display: inline-flex; gap: 8px; align-items: center; }
+</style>
+<style id="dock-css">
+/* Auto-dock (2026-12-15): at full width the page is hidden, so anything the agent brings forward must dock the panel first. */
+/* ONE CONTAINER THAT ADAPTS (user 2026-12-15): the panel's width animates over .24s, but full mode also re-pads the header, transcript and composer
+   (max(16px, (100vw - 720px) / 2)), and that padding changed instantly, so for a moment a 420px panel held a 44px text column. The padding now rides the
+   same duration and easing as the width, so the conversation column widens and narrows with the container instead of snapping. */
+.ai-head, .ai-body, .ai-foot { transition: padding-left .24s ease, padding-right .24s ease; }
+body.ai-nofx .ai-head, body.ai-nofx .ai-body, body.ai-nofx .ai-foot, body.ai-resizing .ai-head, body.ai-resizing .ai-body, body.ai-resizing .ai-foot { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ai-head, .ai-body, .ai-foot { transition: none; } }
+body.ai-full .ai-gate:not(.resolved) { position:sticky; bottom:0; z-index:5; background:var(--white); box-shadow:0 -4px 12px var(--black-10); }
+</style>
+<style id="dismiss-css">
+/* dismissing a recommendation: the optional reason row and the receipt's Undo */
+.vdc-why p { margin: 0 0 8px; }
+.vdc-why-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vdc-rcpt-undo { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: var(--em-green); text-decoration: underline; cursor: pointer; }
+</style>
+<style id="ai-mark-css">
+/* ONE VEEAM INTELLIGENCE MARK (user 2026-12-15: "too many different variations of the AI glyph"). The mark is the --ai-grad tile with the white ai-sparkle.
+   Spec = the 20px tile from Protected Data (radius 4, sparkle svg 18px): the svg is 0.9 of the tile and the radius is 0.2 of it (capped at 4px), so every size
+   reads as the same glyph. Before: the sparkle filled 41 percent of the 20px tile, 34 percent of the Policies chip tile, 65 percent of the 24px execute tile, 65 percent of the Notifications tile
+   and 69 percent of both the panel chip tile and the label form (those cropped an oversized svg with negative margins).
+   Size comes only from --s. Not part of this family on purpose: the Ask button (a lit control, not the mark), the rail launcher, the panel home glyph, the
+   chat-history tile (.ai-hx-tile, green tint) and the lit gradient-fill sparkles (.aiac-lit-ic). */
+body .vai-tile, body .vi-mark, body .prio-ai-tile, body .rot-alert-ic, body .rot-reco-ic, body .aiac-exec, body .vdc-ai-glyph, body .vdc-decide-ai, body .vdc-np-ai { width: var(--s, 20px); height: var(--s, 20px); border-radius: min(4px, calc(var(--s, 20px) * 0.2)); }
+body .rot-reco-ic, body .vdc-decide-ai { --s: 16px; }
+body .aiac-exec { --s: 24px; }
+body .vdc-np-ai { --s: 28px; }
+body .vdc-ai-glyph { --s: var(--g, 16px); }
+body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-ic svg, body .rot-reco-ic svg, body .aiac-exec svg, body .vdc-ai-glyph svg, body .vdc-decide-ai svg, body .vdc-np-ai svg { width: calc(var(--s, 20px) * 0.9); height: calc(var(--s, 20px) * 0.9); margin: 0; }
 </style>
 </head>
 <body>
@@ -3653,9 +3687,16 @@ Object.assign(window.__SECURITI_ICONS, {
       if (!done){ el.removeAttribute('data-decided'); return; }
       if (el.getAttribute('data-decided') === done[0]) return;
       el.setAttribute('data-decided', done[0]);
-      el.innerHTML = '<div class="aiac-decide-done ' + done[0] + '" role="status">' + esc(done[1]) + '</div>';
+      el.innerHTML = '<div class="aiac-decide-done vdc-rcpt ' + done[0] + '" role="status" aria-label="' + esc(done[1]) + '">' + window.vdcReceiptInner(done[0] === 'approved' ? 'Activated' : 'Dismissed', s.ts ? new Date(s.ts).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) : '', done[0] === 'dismissed') + (done[0] === 'dismissed' ? '<button type="button" class="vdc-rcpt-undo" onclick="vdcRotUndoDismiss()">Undo</button>' : '') + '</div>';
       var _ch = el.closest && el.closest('.vdc-appr'); if (_ch){ var _c = _ch.querySelector('.vdc-appr-chip'); if (_c) _c.style.display = 'none'; }   // the approval's Awaiting decision chip goes with the decision it announced
     });
+    // The agent says the outcome inline, once, and points at the audit trail. The Policies page speaks for itself (rotAgentSave), and a decision older than a few seconds is history, not news.
+    try {
+      if (s.rec === 'approved' && !s.spoken && els.length && typeof window.rotAgentSave !== 'function' && s.ts && Date.now() - s.ts < 15000){
+        s.spoken = 1; jset(KEY_ROT, s);
+        setTimeout(function(){ say('<p>Done. The policy is active and runs for the first time tonight. Nothing is excluded until the 30-day review window ends, so everything stays recoverable until then.</p><p>Review it in ' + window.vdcAuditLink('policies') + '.</p>'); }, 400);
+      }
+    } catch(e){}
     // Once the recommendation is decided its follow-up prompts have nothing left to ask about ("Why do you recommend this?" after activating it), so they go too.
     // Only the ROT set: prompts offered for a different topic stay.
     try { if (s.rec && typeof aiAgent !== 'undefined' && aiAgent._qpPool && aiAgent._qpPool.join('|') === ROT_FOLLOWUPS.join('|') && typeof window.vdcClearQuickPrompts === 'function') window.vdcClearQuickPrompts(); } catch(e){}
@@ -3674,28 +3715,52 @@ Object.assign(window.__SECURITI_ICONS, {
     reasons:['Wrong scope', 'Inaccurate', 'Not needed right now', 'Already handled elsewhere', 'Something else'],
     note:'Sending dismisses the recommendation. Feedback helps improve the assistant. Your conversation is not shared unless you include it.' };
   function say(html){ if (typeof aiPushAgent === 'function') aiPushAgent(html); else if (typeof aiAgent !== 'undefined'){ aiAgent.msgs.push({ role:'agent', html:html }); if (typeof aiRender === 'function') aiRender(); } }
+  // ── DISMISSING IS A DECISION, NOT FEEDBACK (user 2026-12-15) ───────────────────────────────────────────────────
+  // It used to open the thumbs-down reasons card and record nothing until Send, so dismissing a recommendation read as rating a reply.
+  // Now it is the same kind of act as Decline on an approval: it takes effect at once, the card settles in place with its receipt
+  // (and an Undo), and the audit trail says you dismissed it. The reason is an optional follow-up, never a gate. The dismissal message
+  // carries no thumbs row: that row rates a reply, and this is not one.
+  var WHY = ROT_DISMISS_CFG.reasons;
+  function sayQuiet(html){ if (typeof aiPushAgent === 'function') aiPushAgent(html, null, true); else say(html); }
+  function whyBlock(){
+    return '<!--why--><div class="vdc-why"><p>Want to tell me why? It is optional.</p><div class="vdc-why-chips">' + WHY.map(function(r, i){ return '<button type="button" class="ai-chip-qp" onclick="vdcRotDismissWhy(' + i + ')">' + esc(r) + '</button>'; }).join('') + '</div></div><!--/why-->';
+  }
+  function stripWhy(to){ if (typeof aiAgent === 'undefined') return; aiAgent.msgs.forEach(function(m){ if (m && m.html && m.html.indexOf('<!--why-->') > -1) m.html = m.html.replace(/<!--why-->[\s\S]*<!--\/why-->/, to); }); }
+  window.vdcRotDismissedSay = function(){
+    sayQuiet('<p>Dismissed. No policy was created for Retail Taxes, Retail Archive and Retail Ops, and I won’t raise this one again unless the situation changes.</p>' + whyBlock());
+  };
   window.vdcRotDismissAsk = function(){
     if (typeof window.rotDismissAsk === 'function') return window.rotDismissAsk();
     if (typeof aiAgent === 'undefined') return;
     if (typeof aiOpen === 'function') aiOpen();
     var s = jget(KEY_ROT, {});
-    if (s.rec){ say('<p>' + (s.rec === 'approved' ? 'That recommendation was already accepted.' : 'You already dismissed that recommendation.') + '</p>'); return; }
-    aiAgent.msgs = aiAgent.msgs.filter(function(m){ return !(m && m.fbCfg && m.fbCfg.hook === 'vdcRotDismissSent' && !m.fbSent); });   // one open dismissal at a time
-    aiAgent.msgs.push({ role:'agent', html:'<p>Dismissing this recommendation means no policy is created for Retail Taxes, Retail Archive and Retail Ops, and I won\u2019t raise this one again unless the situation changes.</p><p>Tell me what\u2019s off about it and I\u2019ll recommend better.</p>',
-      fb:'down', fbOpen:true, fbReasons:{}, fbCfg:ROT_DISMISS_CFG });
-    aiAgent._scrollAnchor = 'bottom'; if (typeof aiRender === 'function') aiRender();
-  };
-  window.vdcRotDismissSent = function(i, reasons, comment){
-    var s = jget(KEY_ROT, {}); if (s.rec) return;
-    s.rec = 'dismissed'; s.by = 'Darren Lasso'; s.note = comment || ''; s.ts = Date.now();
-    if (reasons && reasons.length){ s.reason = reasons.join('|'); s.reasonLabel = reasons.join(', '); }
+    if (s.rec){ sayQuiet('<p>' + (s.rec === 'approved' ? 'That recommendation was already accepted.' : 'You already dismissed that recommendation.') + '</p>'); return; }
+    s.rec = 'dismissed'; s.by = 'Darren Lasso'; s.note = ''; s.ts = Date.now(); delete s.reason; delete s.reasonLabel;
     jset(KEY_ROT, s);
     window.vdcSyncDecisions();
-    // a plain string: every page's showToast takes one (the object form is not universal)
-    if (typeof showToast === 'function') showToast('Recommendation dismissed. ' + ((reasons && reasons.length) ? 'Reason recorded: ' + reasons.join(', ') + '. ' : '') + 'No policy was created.');
-    say('<p>Dismissed \u2014 no policy was created.' + ((reasons && reasons.length) ? ' I\u2019ve noted: ' + esc(reasons.join(', ').toLowerCase()) + '.' : '') + ' You can undo this from the File ROT list.</p>');
+    if (typeof showToast === 'function') showToast('Recommendation dismissed. No policy was created.');
+    window.vdcRotDismissedSay();
     refresh();
+    setTimeout(function(){ if (typeof window.vdcReofferStarters === 'function') window.vdcReofferStarters(); }, 500);   // backed out: the starters come back
     if (typeof window.vdcCloseRotReview === 'function') window.vdcCloseRotReview();   // dismissed from inside the overlay: nothing left to review
+  };
+  // the optional reason, attached to the decision that already stands
+  window.vdcRotDismissWhy = function(i){
+    var r = WHY[i], s = jget(KEY_ROT, {}); if (!r || s.rec !== 'dismissed') return;
+    s.reason = r; s.reasonLabel = r; jset(KEY_ROT, s);
+    stripWhy('<p>Noted: ' + esc(r.toLowerCase()) + '.</p>');
+    if (typeof aiRender === 'function') aiRender();
+    refresh();
+  };
+  window.vdcRotUndoDismiss = function(){
+    var s = jget(KEY_ROT, {}); if (s.rec !== 'dismissed') return;
+    if (typeof window.rotUndoDismiss === 'function') window.rotUndoDismiss();   // the Policies page re-draws its own list and banner
+    s = jget(KEY_ROT, {}); ['rec', 'by', 'ts', 'note', 'reason', 'reasonLabel', 'spoken'].forEach(function(k){ delete s[k]; }); jset(KEY_ROT, s);
+    stripWhy('');
+    window.vdcSyncDecisions();
+    if (typeof aiRender === 'function') aiRender();   // the card comes back with its decision buttons
+    sayQuiet('<p>Undone. The recommendation is open again.</p>');
+    refresh();
   };
 
   // ── the notification stream ─────────────────────────────────────────────────────────────────────────────────
@@ -3912,7 +3977,20 @@ Object.assign(window.__SECURITI_ICONS, {
     // The picked concern is sealed in the committed copy: it has been taken up, so it must not keep reading as an
     // open offer. Left live it was also inert — pendingVoice() no longer returns it, so a second click did nothing.
     // Clones .aiac-act.sealed's treatment rather than inventing one.
-    var html = aiAgent._arrivalHtml;
+    var html = aiAgent._arrivalHtml, held = '';
+    // THE STARTERS LEAVE WHEN A TURN IS TAKEN (user 2026-12-15): What else I can do for you is onboarding for someone who has not engaged yet.
+    // Once a card is picked it has done its job, so the label and the starter cards come out of the committed copy; the concerns stay (they are real
+    // work items). The removed block rides on the message so backing out of the decision can bring it back (vdcReofferStarters).
+    try {
+      var tmp0 = document.createElement('div'); tmp0.innerHTML = html;
+      var lbl0 = tmp0.querySelector('.ai-home-label');
+      if (lbl0){
+        var box0 = document.createElement('div'), nd0 = lbl0;
+        while (nd0){ var nx0 = nd0.nextElementSibling; box0.appendChild(nd0); nd0 = nx0; }
+        held = '<div class="ai-home is-inthread">' + box0.innerHTML + '</div>';
+        html = tmp0.innerHTML;
+      }
+    } catch(e){}
     if (pickedId){
       try {
         var tmp = document.createElement('div'); tmp.innerHTML = html;
@@ -3921,8 +3999,50 @@ Object.assign(window.__SECURITI_ICONS, {
         html = tmp.innerHTML;
       } catch(e){}
     }
-    aiAgent.msgs.push({ role:'agent', _voiced:true, _arrival:true, noFb:true, html:html });
+    aiAgent.msgs.push({ role:'agent', _voiced:true, _arrival:true, noFb:true, html:html, _held:held });
   }
+  // Backing out of the decision (dismissing the recommendation, declining an approval) puts the starters back at the foot of the thread, once.
+
+  // ── APPROVAL FEEDBACK, ONE GRAMMAR (user 2026-12-15, option A) ──────────────────────────────────────────────────
+  // The card is the decision: once made its verbs go and it carries one neutral receipt row (check, verb, who, when).
+  // The agent then speaks the outcome inline, and that sentence always links back to the audit trail: Backup policies for
+  // a policy, Activity sessions for a job or an approved task. No second result card, no coloured status text.
+  var _RCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  var _RCX = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+  window.vdcReceiptInner = function(verb, at, neg){
+    return (neg ? _RCX : _RCK) + '<span><b>' + esc(verb) + '</b> by you</span><span class="sp"></span>' + (at ? '<span>' + esc(at) + '</span>' : '');
+  };
+  window.vdcReceiptHtml = function(g, kind){
+    var cls = kind === 'gate' ? 'ai-gate-done' : 'ai-approval-done', ch = String((g && g.choice) || 'Approved');
+    if (g && g.superseded) return '<div class="' + cls + '" style="color:var(--black-60,#626469)"><span>⟲ ' + esc(ch) + '</span></div>';
+    return '<div class="' + cls + '">' + window.vdcReceiptInner(ch, g && g.decidedAt, /^(declin|den|reject)/i.test(ch)) + '</div>';
+  };
+  var _AUDIT = { activity:['agent-library.html#agents', 'Activity sessions'], policies:['backup-policies.html', 'Backup policies'] };
+  window.vdcAuditLink = function(kind, sid){   // sid: a session the panel opened (lvN), so the link lands on it rather than the list
+    var a = _AUDIT[kind] || _AUDIT.activity; if (kind === 'activity' && /^lv\d+$/.test(sid || '')) a = [a[0] + '/' + sid, a[1]];
+    // The words of a reply are wrapped in inline-block spans while it types in, and an underline on the link does not reach into those, so only the space between
+    // the words was underlined and it read as Activity_sessions. The spans carry the underline themselves.
+    if (!document.getElementById('vdc-audit-css')){ var st = document.createElement('style'); st.id = 'vdc-audit-css'; st.textContent = '.vdc-audit-link, .vdc-audit-link .vdc-w { color:var(--em-green,#01804a); text-decoration:underline; }'; document.head.appendChild(st); }
+    return '<a class="vdc-audit-link" href="' + a[0] + '" onclick="return vdcAuditGo(\'' + a[0] + '\')">' + a[1] + '</a>';
+  };
+  window.vdcAuditGo = function(dest){
+    try {
+      var base = String(dest).split('#')[0].replace(/\.html$/, ''), hash = String(dest).split('#')[1];
+      if (new RegExp('/' + base.replace(/[^\w-]/g, '\\$&') + '(\\.html)?$').test(location.pathname)){
+        if (hash){ location.hash = '#' + hash; if (hash === 'agents' && typeof setActView === 'function') setActView('agents'); }
+        return false;
+      }
+      if (typeof aiacGo === 'function'){ aiacGo('nav', dest); return false; }
+    } catch(e){}
+    return true;
+  };
+  window.vdcReofferStarters = function(){
+    if (typeof aiAgent === 'undefined' || !aiAgent.msgs) return;
+    var src = aiAgent.msgs.filter(function(m){ return m && m._arrival && m._held; })[0]; if (!src) return;
+    var h = src._held; src._held = '';
+    aiAgent.msgs.push({ role:'agent', _voiced:true, noFb:true, html:h });
+    aiAgent._scrollAnchor = 'bottom'; if (typeof aiRender === 'function') aiRender();
+  };
   // ── FOLLOW-UP PROMPTS, SHARED ───────────────────────────────────────────────────────────────────────────────
   // The Quick Prompts pattern (protected-data, 2026-09-23): a suggested QUESTION after an answer that does not
   // itself point to a next step — never an action, so it cannot collide with the no-acknowledge-only-actions rule.
@@ -5097,6 +5217,11 @@ Object.assign(window.__SECURITI_ICONS, {
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
     + '.aiac-decide-done { font-size:14px; line-height:20px; font-weight:500; color:var(--em-green,#01804a); }\n'
     + '.aiac-decide-done.dismissed { color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt { display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-light,#e9e9ea); font-size:14px; line-height:20px; font-weight:450; color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt b { font-weight:500; color:var(--black-100,#1f2229); }\n'
+    + '.aiac-decide-done.vdc-rcpt svg { color:var(--em-green,#01804a); flex-shrink:0; }\n'
+    + '.aiac-decide-done.vdc-rcpt.dismissed svg { color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt .sp { flex:1; }\n'
     + '.ai-head-brand { font-size:12px; line-height:16px; font-weight:450; color:var(--black-60,#626469); }\n'
     + '.ai-head-text.has-topic .ai-head-title { line-height:22px; }\n'
     + '.ai-head-tx { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n'
@@ -5446,7 +5571,17 @@ function aiPushReasoning(){
   return m;
 }
 function aiFinishReasoning(m){ if (!m || m.done) return; m.done = true; m.ms = Date.now() - m.t0; aiRender(); }
-function aiToggleReason(i){ var m = aiAgent.msgs[i]; if(!m || m.role !== 'reasoning') return; m.open = !m.open; aiRender(); }
+// A LIVE REASONING CARD OPENS FROM ANYWHERE ON IT (user 2026-12-15). While it runs the thread re-renders every step, so a press that starts on one
+// copy of the header and ends on the rebuilt one never becomes a click, and only a lucky press (the chevron) landed. The press itself toggles now; the
+// click that may follow is ignored. Keyboard activation (a click with no press before it) still works, and a settled card keeps the plain click.
+document.addEventListener('pointerdown', function(e){
+  if (e.button) return;
+  var c = e.target && e.target.closest && e.target.closest('#aiBody .ai-reason'); if (!c || e.target.closest('.ai-reason-steps')) return;
+  if (!c.querySelector('.ai-reason-head.live')) return;
+  var i = +c.getAttribute('data-mi'); if (isNaN(i)) return;
+  window.__rsDown = Date.now(); aiToggleReason(i, true);
+}, true);
+function aiToggleReason(i, viaPress){ if (!viaPress && window.__rsDown && Date.now() - window.__rsDown < 600){ window.__rsDown = 0; return; } var m = aiAgent.msgs[i]; if(!m || m.role !== 'reasoning') return; m.open = !m.open; aiRender(); }
 window.VDC_SOLICIT_HOME = true;   // offers go on the home screen, not pushed into the thread
 function aiRenderHome(){
   // Empty state only shows on a manual open with no carried transcript —
@@ -5501,13 +5636,13 @@ function aiRender(){
         gate = '<div class="ai-approval'+(m.gate.resolved?' resolved':'')+'">'
           + '<div class="ai-approval-hd"><span class="ai-approval-title">Approval required</span></div>'
           + apRows + btns
-          + '<div class="ai-approval-done">\u2713 '+_aiEsc(m.gate.choice||'Approved')+' \u00b7 you'+(m.gate.decidedAt?' \u00b7 '+m.gate.decidedAt:'')+'</div>'
+          + window.vdcReceiptHtml(m.gate)
           + '</div>';
       } else {
       gate = '<div class="ai-gate'+(m.gate.resolved?' resolved':'')+'">'
         + '<div class="ai-gate-q">'+m.gate.q+'</div>'
         + btns
-        + '<div class="ai-gate-done">✓ '+_aiEsc(m.gate.choice||'Approved')+'</div>'
+        + window.vdcReceiptHtml(m.gate, 'gate')
         + '</div>';
       }
     }
@@ -5529,6 +5664,7 @@ function aiGateClick(i){
   m.gate.resolved = true; m.gate.choice = btn.choice || btn.label; m.gate.decidedAt = new Date().toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' });
   aiAgent.activeGate = null; aiRender();
   if(typeof btn.fn === 'function') btn.fn();
+  if (/^decline/i.test(String(btn.choice || btn.label || ''))) setTimeout(function(){ if (typeof window.vdcReofferStarters === 'function') window.vdcReofferStarters(); }, 500);   // backed out: the starters come back
 }
 function aiAction(label, running){
   var ic = running
@@ -7131,7 +7267,7 @@ function hydrateDefaultPolicyForm(wl) {
 .ai-gate-btn.primary:hover { background: var(--em-green-accent); border-color: var(--em-green-accent); color: var(--white); filter: none; }
 .ai-gate.resolved .ai-gate-btns { display: none; }
 .ai-gate-done { font-size: 12px; color: var(--green); font-weight: 500; display: none; }
-.ai-gate.resolved .ai-gate-done { display: block; }
+.ai-gate.resolved .ai-gate-done { display: flex; }
 .ai-thinking { align-self: flex-start; display: inline-flex; gap: 4px; align-items: center; padding: 12px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; border-top-left-radius: 4px; }
 .ai-thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--black-30); animation: aiPulse 1.2s infinite ease-in-out; }
 .ai-thinking span:nth-child(2) { animation-delay: 0.18s; }
@@ -7169,7 +7305,11 @@ function hydrateDefaultPolicyForm(wl) {
 .ai-approval-v { color: var(--black-100); min-width: 0; }
 .ai-approval .ai-gate-btns { margin-top: 10px; }
 .ai-approval-done { display: none; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--em-green); }
-.ai-approval.resolved .ai-approval-done { display: block; }
+.ai-approval.resolved .ai-approval-done { display: flex; }
+.ai-approval .ai-approval-done, .ai-gate .ai-gate-done { align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light, #e9e9ea); font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-60, #626469); }
+.ai-approval-done b, .ai-gate-done b { font-weight: 500; color: var(--black-100, #1f2229); }
+.ai-approval-done svg, .ai-gate-done svg { color: var(--em-green, #01804a); flex-shrink: 0; }
+.ai-approval-done .sp, .ai-gate-done .sp { flex: 1; }
 .ai-reason { align-self: stretch; border: 1px solid var(--border-light); border-radius: 8px; background: var(--black-3); padding: 8px 12px; }
 .ai-reason-head { display: flex; align-items: center; gap: 8px; width: 100%; border: none; background: none; padding: 0; font-family: inherit; font-size: 14px; color: var(--black-60); cursor: pointer; text-align: left; }
 .ai-reason-head .disc-spinner { width: 14px; height: 14px; flex-shrink: 0; }
@@ -7450,14 +7590,14 @@ function aiRender(){
       gate = '<div class="ai-approval'+(m.gate.resolved?' resolved':'')+_gateArrive+'">'
         + '<div class="ai-approval-hd"><span class="ai-approval-title">Approval required</span></div>'
         + apRows + apBtns
-        + '<div class="ai-approval-done">\u2713 '+_aiEsc(m.gate.choice||'Approved')+' \u00b7 you'+(m.gate.decidedAt ? ' \u00b7 '+m.gate.decidedAt : '')+'</div>'
+        + window.vdcReceiptHtml(m.gate)
         + '</div>';
     } else if(m.gate){
       var btns = m.gate.resolved ? '' : '<div class="ai-gate-btns">'+m.gate.buttons.map(function(b,j){ return '<button type="button" class="ai-gate-btn'+(b.primary?' primary':'')+'" onclick="aiGateClick('+j+')">'+_aiEsc(b.label)+'</button>'; }).join('')+'</div>';
       gate = '<div class="ai-gate'+(m.gate.resolved?' resolved':'')+_gateArrive+'">'
         + '<div class="ai-gate-q">'+m.gate.q+'</div>'
         + btns
-        + '<div class="ai-gate-done">\u2713 '+_aiEsc(m.gate.choice||'Approved')+'</div>'
+        + window.vdcReceiptHtml(m.gate, 'gate')
         + '</div>';
     }
     // THE REPLY COMPOSES ITSELF (user 2026-10-29: "agent responses are still not consistently animating in…
@@ -8079,6 +8219,63 @@ function aiFbRow(i){
   l.addEventListener('blur', function () { hot = false; kick(); });
   if (window.MutationObserver) new MutationObserver(kick).observe(l, { attributes: true, attributeFilter: ['class'] });
   kick();
+})();
+</script>
+<script id="dock-js">
+/* Auto-dock. Collaborative moments (the agent opens a page surface) step a full-width panel down to its docked width, automatically and with no message.
+   Agent-led answers never reach these hooks, so they stay full width. Expanding again during a workflow is the user's override until New chat or close.
+   Why: overlays and editors are laid out as right: var(--ai-w), which is 100vw at full width, so they opened invisibly behind the panel.
+   Each hook is wrapped only where the page defines it. */
+(function(){
+  var userFull = false, flow = false;
+  function autoDock(){
+    /* no override memory (user 2026-12-15): whatever the agent or a Review click opens is invisible behind a full-width panel, so it docks every time, not just the first */
+    flow = true;
+    if (!document.body.classList.contains('ai-full')) return false;
+    aiToggleFull();
+    return true;   /* docked by this call */
+  }
+  /* SCROLL ANCHOR across a width change: the transcript re-wraps and the Quick Prompts strip changes height, and the browser clamps scrollTop,
+     which cropped the approval card. Remember the bottom (or the first visible message) and hold it until layout settles. */
+  var settle = null;
+  function holdScroll(){
+    var bd = document.getElementById('aiBody'); if (!bd) return;
+    var atBottom = bd.scrollHeight - bd.scrollTop - bd.clientHeight < 48, anchor = null, off = 0;
+    if (!atBottom){
+      var top = bd.getBoundingClientRect().top;
+      for (var i = 0; i < bd.children.length; i++){ var r = bd.children[i].getBoundingClientRect(); if (r.bottom > top){ anchor = bd.children[i]; off = r.top - top; break; } }
+    }
+    function restore(){
+      if (atBottom) bd.scrollTop = bd.scrollHeight;
+      else if (anchor && anchor.isConnected) bd.scrollTop += (anchor.getBoundingClientRect().top - bd.getBoundingClientRect().top) - off;
+    }
+    if (settle) settle.stop();
+    var ro = new ResizeObserver(restore); ro.observe(bd); var ch = document.getElementById('aiChips'); if (ch) ro.observe(ch);
+    var t = setTimeout(function(){ restore(); ro.disconnect(); settle = null; }, 520);
+    settle = { stop: function(){ clearTimeout(t); ro.disconnect(); } };
+    requestAnimationFrame(restore);
+  }
+  function wrap(name, when){
+    var f = window[name]; if (typeof f !== 'function' || f.__dock) return;
+    /* Whatever the agent opens is laid out from --ai-w, which changes the instant the class flips while the panel is still sliding. Opening it at once put it on top of
+       the panel's old width (a ghost of both states), so when this call docked the panel the opening waits for the width transition (.24s) to finish. */
+    var w = function(){
+      var self = this, args = arguments;
+      if (when && !when.apply(self, args)) return f.apply(self, args);
+      if (autoDock()){ setTimeout(function(){ f.apply(self, args); }, 270); return; }
+      return f.apply(self, args);
+    };
+    w.__dock = true; window[name] = w;
+  }
+  function wrapAll(){
+    ['_wsReveal', 'aiShowStart', 'vdcOpenRotReview', 'openSessionModal', 'openAgentTaskModal', 'openAgentRunModal', 'openAgentRunDrawer', 'openJobDrawer'].forEach(function(n){ wrap(n); });
+    wrap('rotShowView', function(closePanel, openDetail){ return openDetail === true; });   /* Policies page: only the Review path (open the detail), not the left-nav File ROT click */
+  }
+  var _tog = window.aiToggleFull;
+  window.aiToggleFull = function(){ var was = document.body.classList.contains('ai-full'); holdScroll(); var r = _tog.apply(this, arguments); if (!was && flow) userFull = true; return r; };
+  var _new = window.aiNewChat; if (typeof _new === 'function') window.aiNewChat = function(){ userFull = false; flow = false; return _new.apply(this, arguments); };
+  var _close = window.aiClose; if (typeof _close === 'function') window.aiClose = function(){ userFull = false; flow = false; return _close.apply(this, arguments); };
+  wrapAll(); window.addEventListener('load', function(){ wrapAll(); setTimeout(wrapAll, 50); setTimeout(wrapAll, 600); });
 })();
 </script>
 </body>

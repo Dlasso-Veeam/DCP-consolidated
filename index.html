@@ -17148,9 +17148,16 @@ Object.assign(window.__SECURITI_ICONS, {
       if (!done){ el.removeAttribute('data-decided'); return; }
       if (el.getAttribute('data-decided') === done[0]) return;
       el.setAttribute('data-decided', done[0]);
-      el.innerHTML = '<div class="aiac-decide-done ' + done[0] + '" role="status">' + esc(done[1]) + '</div>';
+      el.innerHTML = '<div class="aiac-decide-done vdc-rcpt ' + done[0] + '" role="status" aria-label="' + esc(done[1]) + '">' + window.vdcReceiptInner(done[0] === 'approved' ? 'Activated' : 'Dismissed', s.ts ? new Date(s.ts).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) : '', done[0] === 'dismissed') + '</div>';
       var _ch = el.closest && el.closest('.vdc-appr'); if (_ch){ var _c = _ch.querySelector('.vdc-appr-chip'); if (_c) _c.style.display = 'none'; }   // the approval's Awaiting decision chip goes with the decision it announced
     });
+    // The agent says the outcome inline, once, and points at the audit trail. The Policies page speaks for itself (rotAgentSave), and a decision older than a few seconds is history, not news.
+    try {
+      if (s.rec === 'approved' && !s.spoken && els.length && typeof window.rotAgentSave !== 'function' && s.ts && Date.now() - s.ts < 15000){
+        s.spoken = 1; jset(KEY_ROT, s);
+        setTimeout(function(){ say('<p>Done. The policy is active and runs for the first time tonight. Nothing is excluded until the 30-day review window ends, so everything stays recoverable until then.</p><p>Review it in ' + window.vdcAuditLink('policies') + '.</p>'); }, 400);
+      }
+    } catch(e){}
     // Once the recommendation is decided its follow-up prompts have nothing left to ask about ("Why do you recommend this?" after activating it), so they go too.
     // Only the ROT set: prompts offered for a different topic stay.
     try { if (s.rec && typeof aiAgent !== 'undefined' && aiAgent._qpPool && aiAgent._qpPool.join('|') === ROT_FOLLOWUPS.join('|') && typeof window.vdcClearQuickPrompts === 'function') window.vdcClearQuickPrompts(); } catch(e){}
@@ -17190,6 +17197,7 @@ Object.assign(window.__SECURITI_ICONS, {
     if (typeof showToast === 'function') showToast('Recommendation dismissed. ' + ((reasons && reasons.length) ? 'Reason recorded: ' + reasons.join(', ') + '. ' : '') + 'No policy was created.');
     say('<p>Dismissed \u2014 no policy was created.' + ((reasons && reasons.length) ? ' I\u2019ve noted: ' + esc(reasons.join(', ').toLowerCase()) + '.' : '') + ' You can undo this from the File ROT list.</p>');
     refresh();
+    setTimeout(function(){ if (typeof window.vdcReofferStarters === 'function') window.vdcReofferStarters(); }, 500);   // backed out: the starters come back
     if (typeof window.vdcCloseRotReview === 'function') window.vdcCloseRotReview();   // dismissed from inside the overlay: nothing left to review
   };
 
@@ -17407,7 +17415,20 @@ Object.assign(window.__SECURITI_ICONS, {
     // The picked concern is sealed in the committed copy: it has been taken up, so it must not keep reading as an
     // open offer. Left live it was also inert — pendingVoice() no longer returns it, so a second click did nothing.
     // Clones .aiac-act.sealed's treatment rather than inventing one.
-    var html = aiAgent._arrivalHtml;
+    var html = aiAgent._arrivalHtml, held = '';
+    // THE STARTERS LEAVE WHEN A TURN IS TAKEN (user 2026-12-15): What else I can do for you is onboarding for someone who has not engaged yet.
+    // Once a card is picked it has done its job, so the label and the starter cards come out of the committed copy; the concerns stay (they are real
+    // work items). The removed block rides on the message so backing out of the decision can bring it back (vdcReofferStarters).
+    try {
+      var tmp0 = document.createElement('div'); tmp0.innerHTML = html;
+      var lbl0 = tmp0.querySelector('.ai-home-label');
+      if (lbl0){
+        var box0 = document.createElement('div'), nd0 = lbl0;
+        while (nd0){ var nx0 = nd0.nextElementSibling; box0.appendChild(nd0); nd0 = nx0; }
+        held = '<div class="ai-home is-inthread">' + box0.innerHTML + '</div>';
+        html = tmp0.innerHTML;
+      }
+    } catch(e){}
     if (pickedId){
       try {
         var tmp = document.createElement('div'); tmp.innerHTML = html;
@@ -17416,8 +17437,50 @@ Object.assign(window.__SECURITI_ICONS, {
         html = tmp.innerHTML;
       } catch(e){}
     }
-    aiAgent.msgs.push({ role:'agent', _voiced:true, _arrival:true, noFb:true, html:html });
+    aiAgent.msgs.push({ role:'agent', _voiced:true, _arrival:true, noFb:true, html:html, _held:held });
   }
+  // Backing out of the decision (dismissing the recommendation, declining an approval) puts the starters back at the foot of the thread, once.
+
+  // ── APPROVAL FEEDBACK, ONE GRAMMAR (user 2026-12-15, option A) ──────────────────────────────────────────────────
+  // The card is the decision: once made its verbs go and it carries one neutral receipt row (check, verb, who, when).
+  // The agent then speaks the outcome inline, and that sentence always links back to the audit trail: Backup policies for
+  // a policy, Activity sessions for a job or an approved task. No second result card, no coloured status text.
+  var _RCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  var _RCX = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+  window.vdcReceiptInner = function(verb, at, neg){
+    return (neg ? _RCX : _RCK) + '<span><b>' + esc(verb) + '</b> by you</span><span class="sp"></span>' + (at ? '<span>' + esc(at) + '</span>' : '');
+  };
+  window.vdcReceiptHtml = function(g, kind){
+    var cls = kind === 'gate' ? 'ai-gate-done' : 'ai-approval-done', ch = String((g && g.choice) || 'Approved');
+    if (g && g.superseded) return '<div class="' + cls + '" style="color:var(--black-60,#626469)"><span>⟲ ' + esc(ch) + '</span></div>';
+    return '<div class="' + cls + '">' + window.vdcReceiptInner(ch, g && g.decidedAt, /^(declin|den|reject)/i.test(ch)) + '</div>';
+  };
+  var _AUDIT = { activity:['agent-library.html#agents', 'Activity sessions'], policies:['backup-policies.html', 'Backup policies'] };
+  window.vdcAuditLink = function(kind, sid){   // sid: a session the panel opened (lvN), so the link lands on it rather than the list
+    var a = _AUDIT[kind] || _AUDIT.activity; if (kind === 'activity' && /^lv\d+$/.test(sid || '')) a = [a[0] + '/' + sid, a[1]];
+    // The words of a reply are wrapped in inline-block spans while it types in, and an underline on the link does not reach into those, so only the space between
+    // the words was underlined and it read as Activity_sessions. The spans carry the underline themselves.
+    if (!document.getElementById('vdc-audit-css')){ var st = document.createElement('style'); st.id = 'vdc-audit-css'; st.textContent = '.vdc-audit-link, .vdc-audit-link .vdc-w { color:var(--em-green,#01804a); text-decoration:underline; }'; document.head.appendChild(st); }
+    return '<a class="vdc-audit-link" href="' + a[0] + '" onclick="return vdcAuditGo(\'' + a[0] + '\')">' + a[1] + '</a>';
+  };
+  window.vdcAuditGo = function(dest){
+    try {
+      var base = String(dest).split('#')[0].replace(/\.html$/, ''), hash = String(dest).split('#')[1];
+      if (new RegExp('/' + base.replace(/[^\w-]/g, '\\$&') + '(\\.html)?$').test(location.pathname)){
+        if (hash){ location.hash = '#' + hash; if (hash === 'agents' && typeof setActView === 'function') setActView('agents'); }
+        return false;
+      }
+      if (typeof aiacGo === 'function'){ aiacGo('nav', dest); return false; }
+    } catch(e){}
+    return true;
+  };
+  window.vdcReofferStarters = function(){
+    if (typeof aiAgent === 'undefined' || !aiAgent.msgs) return;
+    var src = aiAgent.msgs.filter(function(m){ return m && m._arrival && m._held; })[0]; if (!src) return;
+    var h = src._held; src._held = '';
+    aiAgent.msgs.push({ role:'agent', _voiced:true, noFb:true, html:h });
+    aiAgent._scrollAnchor = 'bottom'; if (typeof aiRender === 'function') aiRender();
+  };
   // ── FOLLOW-UP PROMPTS, SHARED ───────────────────────────────────────────────────────────────────────────────
   // The Quick Prompts pattern (protected-data, 2026-09-23): a suggested QUESTION after an answer that does not
   // itself point to a next step — never an action, so it cannot collide with the no-acknowledge-only-actions rule.
@@ -18592,6 +18655,11 @@ Object.assign(window.__SECURITI_ICONS, {
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
     + '.aiac-decide-done { font-size:14px; line-height:20px; font-weight:500; color:var(--em-green,#01804a); }\n'
     + '.aiac-decide-done.dismissed { color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt { display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-light,#e9e9ea); font-size:14px; line-height:20px; font-weight:450; color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt b { font-weight:500; color:var(--black-100,#1f2229); }\n'
+    + '.aiac-decide-done.vdc-rcpt svg { color:var(--em-green,#01804a); flex-shrink:0; }\n'
+    + '.aiac-decide-done.vdc-rcpt.dismissed svg { color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt .sp { flex:1; }\n'
     + '.ai-head-brand { font-size:12px; line-height:16px; font-weight:450; color:var(--black-60,#626469); }\n'
     + '.ai-head-text.has-topic .ai-head-title { line-height:22px; }\n'
     + '.ai-head-tx { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n'

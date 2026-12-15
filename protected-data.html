@@ -3290,7 +3290,7 @@ body.ai-full #aiWorkingGlow { display: none; }
 @media (prefers-reduced-motion: reduce) { .ai-gate-btn.primary.ai-show-lit { animation: none; } }
 .ai-gate.resolved .ai-gate-btns { display: none; }
 .ai-gate-done { font-size: 12px; color: var(--green); font-weight: 500; display: none; }
-.ai-gate.resolved .ai-gate-done { display: block; }
+.ai-gate.resolved .ai-gate-done { display: flex; }
 .ai-thinking { align-self: flex-start; display: inline-flex; gap: 4px; align-items: center; padding: 12px; background: var(--white); border: 1px solid var(--border-light); border-radius: 8px; border-top-left-radius: 4px; }
 .ai-thinking span { width: 6px; height: 6px; border-radius: 50%; background: var(--black-30); animation: aiPulse 1.2s infinite ease-in-out; }
 .ai-thinking span:nth-child(2) { animation-delay: 0.18s; }
@@ -3441,7 +3441,11 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ai-approval-v { color: var(--black-100); min-width: 0; }
 .ai-approval .ai-gate-btns { margin-top: 10px; }
 .ai-approval-done { display: none; margin-top: 8px; font-size: 13px; font-weight: 500; color: var(--em-green); }
-.ai-approval.resolved .ai-approval-done { display: block; }
+.ai-approval.resolved .ai-approval-done { display: flex; }
+.ai-approval .ai-approval-done, .ai-gate .ai-gate-done { align-items: center; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border-light, #e9e9ea); font-size: 14px; line-height: 20px; font-weight: 450; color: var(--black-60, #626469); }
+.ai-approval-done b, .ai-gate-done b { font-weight: 500; color: var(--black-100, #1f2229); }
+.ai-approval-done svg, .ai-gate-done svg { color: var(--em-green, #01804a); flex-shrink: 0; }
+.ai-approval-done .sp, .ai-gate-done .sp { flex: 1; }
 /* REPLAY SCRUBBER (2026-09-24) — adapted from the DCP Consolidated Platform
    reference (Figma fcV4iUjRZz7k8dIYm7ScG0, node 15937:78214): "Show me"
    transforms in place into a transport bar (play/pause, scrubber track with
@@ -5041,6 +5045,8 @@ body.ai-hx-transcript .ai-foot { display: none; }
 @keyframes ws-detail-slide-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: translateY(0); } }
 .ws-target-card-detail.anim-in { animation: ws-detail-slide-in 0.18s ease; }
 /* The control a chosen card needs sits in its own section under the cards (wsDestBelowSection); same one-shot slide as the in-card detail */
+.ws-target-card.is-selected .ws-target-card-meta.is-prompt, .ws-cfg-choice.is-selected .ws-target-card-meta.is-prompt { color: var(--em-green); }
+.ws-cfg-choice .ws-target-card-meta { display: block; }
 .ws-dest-below.anim-in { animation: ws-detail-slide-in 0.18s ease; }
 .ws-dest-below .ws-cfg-section-sub strong { font-weight: 500; color: var(--black-100); }   /* the names in the line under the title: Medium, not Bold */
 /* Select that searches (matches prod): the app's text input (.ws-ticket-input: 44px, form bg, green border + tint on focus) with a chevron at the right; the chevron is hidden while the list is open (as in prod), and the list opens under the field at its width, with no search row of its own */
@@ -8743,6 +8749,36 @@ window.vchip = function (text, type, dot) { return '<span class="vchip vchip-' +
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
 </script>
+<style id="dock-css">
+/* Auto-dock (2026-12-15): at full width the page is hidden, so anything the agent brings forward must dock the panel first. */
+/* ONE CONTAINER THAT ADAPTS (user 2026-12-15): the panel's width animates over .24s, but full mode also re-pads the header, transcript and composer
+   (max(16px, (100vw - 720px) / 2)), and that padding changed instantly, so for a moment a 420px panel held a 44px text column. The padding now rides the
+   same duration and easing as the width, so the conversation column widens and narrows with the container instead of snapping. */
+.ai-head, .ai-body, .ai-foot { transition: padding-left .24s ease, padding-right .24s ease; }
+body.ai-nofx .ai-head, body.ai-nofx .ai-body, body.ai-nofx .ai-foot, body.ai-resizing .ai-head, body.ai-resizing .ai-body, body.ai-resizing .ai-foot { transition: none; }
+@media (prefers-reduced-motion: reduce) { .ai-head, .ai-body, .ai-foot { transition: none; } }
+body.ai-full .ai-gate:not(.resolved) { position:sticky; bottom:0; z-index:5; background:var(--white); box-shadow:0 -4px 12px var(--black-10); }
+</style>
+<style id="dismiss-css">
+/* dismissing a recommendation: the optional reason row and the receipt's Undo */
+.vdc-why p { margin: 0 0 8px; }
+.vdc-why-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.vdc-rcpt-undo { appearance: none; background: none; border: 0; padding: 0; font: inherit; font-weight: 500; color: var(--em-green); text-decoration: underline; cursor: pointer; }
+</style>
+<style id="ai-mark-css">
+/* ONE VEEAM INTELLIGENCE MARK (user 2026-12-15: "too many different variations of the AI glyph"). The mark is the --ai-grad tile with the white ai-sparkle.
+   Spec = the 20px tile from Protected Data (radius 4, sparkle svg 18px): the svg is 0.9 of the tile and the radius is 0.2 of it (capped at 4px), so every size
+   reads as the same glyph. Before: the sparkle filled 41 percent of the 20px tile, 34 percent of the Policies chip tile, 65 percent of the 24px execute tile, 65 percent of the Notifications tile
+   and 69 percent of both the panel chip tile and the label form (those cropped an oversized svg with negative margins).
+   Size comes only from --s. Not part of this family on purpose: the Ask button (a lit control, not the mark), the rail launcher, the panel home glyph, the
+   chat-history tile (.ai-hx-tile, green tint) and the lit gradient-fill sparkles (.aiac-lit-ic). */
+body .vai-tile, body .vi-mark, body .prio-ai-tile, body .rot-alert-ic, body .rot-reco-ic, body .aiac-exec, body .vdc-ai-glyph, body .vdc-decide-ai, body .vdc-np-ai { width: var(--s, 20px); height: var(--s, 20px); border-radius: min(4px, calc(var(--s, 20px) * 0.2)); }
+body .rot-reco-ic, body .vdc-decide-ai { --s: 16px; }
+body .aiac-exec { --s: 24px; }
+body .vdc-np-ai { --s: 28px; }
+body .vdc-ai-glyph { --s: var(--g, 16px); }
+body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-ic svg, body .rot-reco-ic svg, body .aiac-exec svg, body .vdc-ai-glyph svg, body .vdc-decide-ai svg, body .vdc-np-ai svg { width: calc(var(--s, 20px) * 0.9); height: calc(var(--s, 20px) * 0.9); margin: 0; }
+</style>
 </head>
 <body>
 <script>/* A conversation-led handoff lands with the panel ALREADY OPEN (user 2026-11-12: the panel collapsed while navigating and only reopened after the page loaded). Same open state aiOpen sets, applied before first paint. */
@@ -45634,6 +45670,7 @@ function wsRenderReviewOkta(n, noun, cfg, part) {
     return '<button class="ws-cfg-choice' + (sel ? ' is-selected' : '') + '" type="button" onclick="wsOktaSetDest(\'' + val + '\')">'
       + '<span class="ws-cfg-radio"' + (sel ? ' data-selected="1"' : '') + '></span>'
       + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">' + title + (badge ? '<span class="ws-cfg-choice-badge">' + badge + '</span>' : '') + '</span>'
+      + (val === 'inplace' ? _wsChoiceMeta(_wsMetaLine(_wsCartAncestorNames('Organization'), 'organization')) : '')
       + '<span class="ws-cfg-choice-body">' + body + '</span></span>'
     + '</button>';
   }
@@ -45657,7 +45694,7 @@ function wsRenderReviewOkta(n, noun, cfg, part) {
     + '</div>';
   } else {
     destBody = '<div class="ws-cfg-choices">'
-      + _destCard('inplace', 'Original location', '', 'Recover to the source location in its original structure.')
+      + _destCard('inplace', 'Original organization', '', 'Recover to the source location in its original structure.')
       + wsExportChoiceHtml(_dest === 'export', "wsOktaSetDest('export')")
     + '</div>';
   }
@@ -45850,30 +45887,36 @@ function wsRenderReviewJira(n, noun, cfg, part) {
   var destBody = '<div class="ws-cfg-choices">'
     + '<button class="ws-cfg-choice' + (cfg.jiraDest === 'original' ? ' is-selected' : '') + '" type="button" onclick="wsJiraSetDest(\'original\')">'
       + '<span class="ws-cfg-radio"' + (cfg.jiraDest === 'original' ? ' data-selected="1"' : '') + '></span>'
-      + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">Original location</span>'
+      + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">Original project</span>'
+      + _wsChoiceMeta(_wsMetaLine(_wsCartAncestorNames(['Jira Project', 'Jira Site']), 'project'))
       + '<span class="ws-cfg-choice-body">Restore back into the original project. Existing items are handled per the conflict setting below.</span></span>'
     + '</button>'
     + '<button class="ws-cfg-choice' + (cfg.jiraDest === 'alternate' ? ' is-selected' : '') + '" type="button" onclick="wsJiraSetDest(\'alternate\')">'
       + '<span class="ws-cfg-radio"' + (cfg.jiraDest === 'alternate' ? ' data-selected="1"' : '') + '></span>'
-      + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">Alternate project</span>'
+      + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">Different project</span>'
+      + (function(){ var t = cfg.jiraDest === 'alternate' && cfg.jiraTargetProject ? _resById(cfg.jiraTargetProject) : null; return t ? _wsChoiceMeta(t.name) : _wsChoiceMeta('Select a project', true); })()
       + '<span class="ws-cfg-choice-body">Restore into a different project on the same site.</span></span>'
     + '</button>'
   + '</div>';
+  var _jBelow = '';
   if (cfg.jiraDest === 'alternate') {
-    destBody += '<div style="margin-top:12px;display:flex;flex-direction:column;gap:10px">'
-      + '<label class="ws-cfg-toggle-title" style="display:block">Target project'
-        + '<select class="form-input" style="margin-top:4px;height:36px" onchange="wsJiraSetTargetProject(this.value)"><option value="">Select a project…</option>' + projOpts + '</select>'
-      + '</label>';
+    var _jAnim = !!ws._jiraBelowAnim; ws._jiraBelowAnim = false;
+    var _pItems = RESOURCES.filter(function(r){ return r.type === 'Jira Project' && r.existence !== 'deleted-in-live'; }).map(function(p){ var k = (p.jira && p.jira.jKey) || ''; return { id: p.id, name: p.name, meta: k }; });
+    var _pCtl = wsComboHtml('jproj', {
+      data: function(q){ return _wsSimpleComboData(_pItems, (ws.config || cfg).jiraTargetProject, 'project', q, 'jproj'); },
+      pick: function(id){ wsJiraSetTargetProject(id); }
+    });
+    _jBelow += wsDestBelowSection('Select a target project', _pCtl, _jAnim, 'Items are restored into the project you choose, on the same site.');
     if (hasChildItems) {
-      var issueOpts = RESOURCES.filter(function(r){ return r.type === 'Jira Issue' && r.existence !== 'deleted-in-live'; })
-        .map(function(i){ return '<option value="' + i.id + '"' + (cfg.jiraTargetParent === i.id ? ' selected' : '') + '>' + wsEscape(i.name) + ' — ' + wsEscape((i.jira && i.jira.jSummary) || '') + '</option>'; }).join('');
-      destBody += '<label class="ws-cfg-toggle-title" style="display:block">Target parent issue<span class="ws-cfg-toggle-hint" style="display:block;font-weight:400">Comments, attachments and worklogs in this basket attach to this issue.</span>'
-        + '<select class="form-input" style="margin-top:4px;height:36px" onchange="wsJiraSetTargetParent(this.value)"><option value="">Select an issue…</option>' + issueOpts + '</select>'
-      + '</label>';
+      var _iItems = RESOURCES.filter(function(r){ return r.type === 'Jira Issue' && r.existence !== 'deleted-in-live'; }).map(function(i){ return { id: i.id, name: i.name, meta: (i.jira && i.jira.jSummary) || '' }; });
+      var _iCtl = wsComboHtml('jparent', {
+        data: function(q){ return _wsSimpleComboData(_iItems, (ws.config || cfg).jiraTargetParent, 'issue', q, 'jparent'); },
+        pick: function(id){ wsJiraSetTargetParent(id); }
+      });
+      _jBelow += wsDestBelowSection('Select a target parent issue', _iCtl, false, 'Comments, attachments and worklogs in this basket attach to this issue.');
     }
-    destBody += '</div>';
   }
-  if (part === 'dest') return wsDestStepHtml(destBody, modeBannerHtml);
+  if (part === 'dest') return wsDestStepHtml(destBody, modeBannerHtml, _jBelow);
 
   // ── Conflict handling (reuses wsConfigChoiceCard) ───────────────────
   // Three modes → 3-column variant so they sit on one row (same as PP).
@@ -46598,6 +46641,8 @@ function _frPlatName(p) { return p === 'hyperv' ? 'Hyper-V' : 'VMware'; }
 function _frMode3() { var f = ws.forest; return (f.target !== f.srcPlatform || f.dest === 'different') ? 'new' : 'orig'; }   // two outcomes: replace in place, or create new (any change at all, the platform included)
 function _frPlats() { var f = ws.forest; return ['vmware', 'hyperv', 'windows'].filter(function(p){ return !(p === 'windows' && _frKind() === 'vm'); }); }   // a clean Windows Server is for domain controllers only
 function wsFrSetMode3(m) {
+  if (m === 'new' && _frMode3() !== 'new') ws._frBelowAnim = true;
+  wsComboReset('frplat');
   var f = ws.forest; f.platOpen = false;
   if (m === 'new') { if (_frMode3() === 'new') return; f.dest = 'different'; f.pop = null; f.pend = undefined; f.msg = ''; wsRenderAll(); return; }   // clicking the card again keeps the platform already chosen
   if (f.target !== f.srcPlatform) wsFrSetTarget(f.srcPlatform);
@@ -46617,16 +46662,26 @@ function _frTCard(sel, fn, title, meta, body, detail) {
     + [].concat(meta || []).map(function(m){ return '<span class="ws-target-card-meta fr-clip" data-tip-clip="' + wsEscape(m) + '">' + wsEscape(m) + '</span>'; }).join('') + '<span class="ws-target-card-body">' + body + '</span>'
     + (detail ? '<span class="ws-target-card-detail' + (sel ? '' : ' is-reserved') + '" aria-hidden="' + !sel + '">' + detail + '</span>' : '') + '</div>';
 }
+function _frPlatSection(nn) {   // the platform New location needs, chosen under the cards in the shared search-in-field select
+  var f = ws.forest; if (_frMode3() !== 'new') return '';
+  var anim = !!ws._frBelowAnim; ws._frBelowAnim = false;
+  var items = _frPlats().map(function(id){ var q = FR_PLAT_ROWS[id]; return { id: id, name: q[0], meta: q[1] + (id === f.srcPlatform ? ' \u00b7 Current platform' : '') }; });
+  var ctl = wsComboHtml('frplat', {
+    data: function(q){ return _wsSimpleComboData(items, ws.forest.target, 'platform', q, 'frplat'); },
+    pick: function(id){ wsFrPickPlat(id); }
+  });
+  return wsDestBelowSection('Select a target platform', ctl, anim, 'The restored ' + nn + ' are created on the platform you choose.', true);
+}
 function wsRenderForestDest() {
   var f = ws.forest, pop = '', mode = _frMode3(), src = _frPlatName(f.srcPlatform), _n = _frKind() === 'vm' ? _frVmIds().length : _frKind() === 'dc' ? _frDcIds().length : 2, _nn = _frNoun(_n !== 1);   // the cards name what is being restored
   var cards = '<div class="ws-cfg-choices">'
     + _frTCard(mode === 'orig', "wsFrSetMode3('orig')", 'Original location', ['Platform: ' + src, 'Server: ' + f.srcServer], 'Replaces the existing ' + _nn + ' with the backup.')
-    + _frTCard(mode === 'new', "wsFrSetMode3('new')", 'New location', [], 'Creates ' + (_n === 1 ? 'a new ' : 'new ') + _nn + ' with the settings you choose next.', _frPlatDD())
+    + _frTCard(mode === 'new', "wsFrSetMode3('new')", 'New location', (mode === 'new' && FR_PLAT_ROWS[f.target]) ? [FR_PLAT_ROWS[f.target][0]] : ['Select a platform'], 'Creates ' + (_n === 1 ? 'a new ' : 'new ') + _nn + ' with the settings you choose next.')
     + '</div>';
 
   setTimeout(_frPlacePop, 0);
   return '<div class="ws-step-pad"><div class="ws-step-header"><div class="ws-step-title">Destination</div><div class="ws-step-description">Choose where the ' + _frNoun(true) + ' are restored.</div></div>'
-    + '<div class="ws-cfg-card"><div class="ws-cfg-sections"><div class="ws-cfg-section"><div class="ws-cfg-section-body">' + cards + '</div></div>' + _frTargetSection() + _frModeSection() + '</div></div></div>' + pop;
+    + '<div class="ws-cfg-card"><div class="ws-cfg-sections"><div class="ws-cfg-section"><div class="ws-cfg-section-body">' + cards + '</div></div>' + _frPlatSection(_nn) + _frTargetSection() + _frModeSection() + '</div></div></div>' + pop;
 }
 function wsFrSetTarget(t) {
   var f = ws.forest; if (f.target === t) return;
@@ -46838,9 +46893,9 @@ function wsSetAdDest(v){ if(!ws.config) ws.config={}; ws.config.adDest=v; wsRend
 function wsSetAdMode(v){ if(!ws.config) ws.config={}; ws.config.adMode=v; wsRenderAll(); }
 function wsAdToggleAdvanced(){ ws.adAdvExpanded=!ws.adAdvExpanded; wsRenderAll(); }
 function wsAdToggle(k){ if(!ws.config) ws.config={}; ws.config[k]=!ws.config[k]; wsRenderAll(); }
-function wsJiraSetDest(v){ if(!ws.config) ws.config={}; ws.config.jiraDest=v; wsRenderAll(); }
-function wsJiraSetTargetProject(v){ if(!ws.config) ws.config={}; ws.config.jiraTargetProject=v; }
-function wsJiraSetTargetParent(v){ if(!ws.config) ws.config={}; ws.config.jiraTargetParent=v; }
+function wsJiraSetDest(v){ if(!ws.config) ws.config={}; if(v==='alternate'&&ws.config.jiraDest!=='alternate') ws._jiraBelowAnim=true; ws.config.jiraDest=v; wsRenderAll(); }
+function wsJiraSetTargetProject(v){ if(!ws.config) ws.config={}; ws.config.jiraTargetProject=v; wsRenderAll(); }
+function wsJiraSetTargetParent(v){ if(!ws.config) ws.config={}; ws.config.jiraTargetParent=v; wsRenderAll(); }
 function wsJiraSetSidePrefix(v){ if(!ws.config) ws.config={}; ws.config.jiraSidePrefix=v; }
 function wsJiraToggleAdvanced(){ ws.jiraAdvExpanded=!ws.jiraAdvExpanded; wsRenderAll(); }
 function wsJiraToggleSuppress(){ if(!ws.config) ws.config={}; ws.config.jiraSuppressNotif=!ws.config.jiraSuppressNotif; wsRenderAll(); }
@@ -46921,11 +46976,11 @@ function wsRenderReviewGWS(n, noun, cfg, part) {
   if (cfg.gwsKeepRel == null) cfg.gwsKeepRel = true;   // Keep relationships: on by default, like Entra ID (VDC). It has no conflict choice of its own: the job's Conflict handling decides (Overwrite resets members and permissions to the backup, Skip leaves existing drives alone)
   var kind = planActiveGwsKind() || 'user';
   var gn = _gwsNoun(kind);
-  function choice(selected, fn, title, body) {
+  function choice(selected, fn, title, body, meta) {
     return '<button class="ws-cfg-choice' + (selected ? ' is-selected' : '') + '" type="button" onclick="' + fn + '">'
       + '<span class="ws-cfg-radio"></span>'
       + '<span class="ws-cfg-choice-text"><span class="ws-cfg-choice-title">' + title + '</span>'
-      + '<span class="ws-cfg-choice-body">' + body + '</span></span>'
+      + (meta || '') + '<span class="ws-cfg-choice-body">' + body + '</span></span>'
     + '</button>';
   }
   if (part === 'dest') {
@@ -47030,16 +47085,18 @@ function _gwsTargetPicker(kind, cfg) {
 function _gwsDestBody(kind, cfg, choice, origBody) {
   // two plain selection cards; the target the second one needs is chosen in the section below them (_gwsTargetSection). Their names follow the level of what is in the cart (_gwsDestLevel).
   var other = cfg.gwsDest === 'other', lv = _gwsDestLevel(), o, a, ob = origBody, ab;
-  if (lv === 'user') { o = 'Original location'; a = 'Another user'; ab = 'Restore into a different existing user\u2019s account in this tenant.'; }
+  if (lv === 'user') { o = 'Original user'; a = 'Different user'; ab = 'Restore into a different existing user\u2019s account in this tenant.'; }
   else if (lv === 'tenant') { o = 'Original tenant'; a = 'Different tenant'; ob = 'Recover the shared drives in their source tenant, with their members and permissions.'; ab = 'Recreate the shared drives in another connected Google Workspace tenant. Members and permissions are not carried over.'; }
   else { o = 'Original shared drive'; a = 'Different shared drive'; ob = 'Recover the items to their source shared drive, in their original folder structure.'; ab = 'Restore the items into another existing shared drive in this tenant.'; }
-  return '<div class="ws-cfg-choices">' + choice(!other, "wsGwsSetDest('original')", o, ob) + choice(other, "wsGwsSetDest('other')", a, ab) + '</div>';
+  var _srcN = lv === 'user' ? ((planActiveGwsUser() || {}).name || '') : _wsMetaLine(_wsCartAncestorNames(lv === 'tenant' ? 'Tenant' : ['Drive', 'Tenant']), lv === 'tenant' ? 'tenant' : 'shared drive');
+  var _tn = lv === 'user' ? 'user' : lv === 'tenant' ? 'tenant' : 'shared drive', _tg = (other && _gwsTargetOk()) ? _gwsTargetById(cfg.gwsTarget) : null;
+  return '<div class="ws-cfg-choices">' + choice(!other, "wsGwsSetDest('original')", o, ob, _wsChoiceMeta(_srcN)) + choice(other, "wsGwsSetDest('other')", a, ab, _tg ? _wsChoiceMeta(_tg.name) : _wsChoiceMeta('Select ' + _wsAn(_tn), true)) + '</div>';
 }
 function _gwsTargetSection(kind, cfg) {
   if (cfg.gwsDest !== 'other') return '';
   var anim = !!ws._gwsBelowAnim; ws._gwsBelowAnim = false;   // one-shot: opening and closing the picker re-renders the step and must not replay the slide
   var lv = _gwsDestLevel(), tk = lv === 'tenant' ? 'tenant' : kind;
-  return wsDestBelowSection(lv === 'user' ? 'Target user' : lv === 'tenant' ? 'Target tenant' : 'Target shared drive', _gwsTargetPicker(tk, cfg), anim, _gwsSourceLine(kind));
+  return wsDestBelowSection(lv === 'user' ? 'Select a target user' : lv === 'tenant' ? 'Select a target tenant' : 'Select a target shared drive', _gwsTargetPicker(tk, cfg), anim, _gwsSourceLine(kind));
 }
 // The line under the section title (option A, user 2026-12-07): names the source(s) and says where they go. Up to three drives are named; more are counted.
 function _gwsSourceLine(kind) {
@@ -47336,9 +47393,27 @@ function wsDestStepHtml(destBodyHtml, bannerHtml, belowHtml) {
 }
 // The section under the destination cards: a title (what to choose) over the control. animIn plays the one-shot slide when the card that needs it was just picked.
 // subHtml (optional): one line under the title that says what is moved and where it goes, so the control reads as the answer to the card above it.
-function wsDestBelowSection(title, controlHtml, animIn, subHtml) {
-  return '<div class="ws-cfg-section ws-dest-below' + (animIn ? ' anim-in' : '') + '"><div class="ws-cfg-section-hdr"><div class="ws-cfg-section-title">' + title + '</div>' + (subHtml ? '<div class="ws-cfg-section-sub">' + subHtml + '</div>' : '') + '</div>'
+function wsDestBelowSection(title, controlHtml, animIn, subHtml, optional) {
+  return '<div class="ws-cfg-section ws-dest-below' + (animIn ? ' anim-in' : '') + '"><div class="ws-cfg-section-hdr"><div class="ws-cfg-section-title">' + title + '</div>' + (subHtml ? '<div class="ws-cfg-section-sub">' + subHtml + (optional ? '' : '<span class="ws-cfg-label-required" aria-hidden="true">*</span>') + '</div>' : '') + '</div>'
     + '<div class="ws-cfg-section-body">' + controlHtml + '</div></div>';
+}
+// The first line of a destination card: what is current on the Original card (the environment, organization, user the items came from), and on the Different card the prompt that points at the section below ("Select an environment"), or the chosen target once there is one.
+function _wsCartAncestorNames(type) { var types = [].concat(type), names = {}; state.restorePlan.forEach(function(_, k){ var base = k.indexOf(':') > 0 ? k.split(':')[0] : k, r = _resById(base), g = 0; if (!r && String(base).indexOf('rec-') === 0 && typeof _resolveD365Record === 'function') { var _rr = _resolveD365Record(base); r = _rr && _rr.tableResource || null; }   /* a D365 record is not a resource: start from its table */
+      while (r && types.indexOf(r.type) < 0 && g++ < 30) r = r.parentId ? _resById(r.parentId) : null; if (r && types.indexOf(r.type) >= 0) names[r.name] = 1; }); return Object.keys(names); }   // type may be a list: the first match walking up wins, so a nearer kind is preferred and a farther one is the fallback
+function _wsMetaLine(names, noun) { return names.length > 1 ? names.length + ' ' + noun + 's' : (names[0] || ''); }
+function _wsAn(noun) { return (/^[aeio]/i.test(noun) ? 'an ' : 'a ') + noun; }
+function _wsChoiceMeta(txt, prompt) { return txt ? '<span class="ws-target-card-meta' + (prompt ? ' is-prompt' : '') + '">' + wsEscape(txt) + '</span>' : ''; }
+// Plain search-in-field list for a below section: items = [{id, name, meta}], one chosen row pinned on top. Same engine and look as the environment and shared drive pickers.
+function _wsSimpleComboData(items, selId, noun, q, key) {
+  q = (q || '').trim().toLowerCase();
+  var sel = selId ? items.filter(function(e){ return e.id === selId; })[0] || null : null;
+  var match = function(e){ return !q || String(e.name).toLowerCase().indexOf(q) >= 0; };
+  var row = function(e, on){ return wsComboItem(key, e.id, '<span class="tnwl-text"><span class="tnwl-name">' + wsEscape(e.name) + '</span>' + (e.meta ? '<span class="tnwl-meta">' + wsEscape(e.meta) + '</span>' : '') + '</span>', on); };
+  var hits = items.filter(function(e){ return match(e) && !(sel && e.id === sel.id); });
+  var rows = (sel && match(sel) ? row(sel, true) : '') + hits.map(function(e){ return row(e, false); }).join('');
+  if (!rows) rows = '<div class="rl-cnote">No ' + noun + 's match.</div>';
+  var total = hits.length + ((sel && match(sel)) ? 1 : 0);
+  return { sel: sel, placeholder: 'Select a ' + noun, rows: rows, foot: q ? total + ' of ' + items.length + ' ' + noun + 's' : items.length + ' ' + noun + 's', firstId: hits.length ? hits[0].id : (sel ? sel.id : '') };
 }
 // part: 'dest' renders just the Destination step; 'config' (default) renders
 // the Configure step (everything except destination).
@@ -47712,7 +47787,7 @@ function wsRenderReview(part) {
   //          selected with "Required" badge and dropdown
   //   • As copy / pure Org Config granular — both cards selectable;
   //          "Advanced" badge on Different
-  var targetBody;
+  var targetBody, _destBelow = '';
   var _ghSetLoc = _ghRepoSettings ? ((cfg.ghSettingsRepo && !orgIsCross) ? 'alternate' : 'original') : null;
   var _ghSrcRepo = _ghRepoSettings ? _ghSettingsSourceRepo() : null;
   // ADO granular carts render real destination cards + the Export card
@@ -47787,14 +47862,14 @@ function wsRenderReview(part) {
         _crossCons = 'Repositories keep their <strong>original names</strong> — nothing there to collide with.';
       }
     }
-    targetBody = '<div class="ws-target-cards" role="radiogroup" aria-label="Destination ' + containerNoun + '">'
+    targetBody = '<div class="ws-target-cards' + (_ghExportCardShown ? ' ws-target-cards--row3' : '') + '" role="radiogroup" aria-label="Destination ' + containerNoun + '">'
       + '<div class="ws-target-card' + (sourceSelected ? ' is-selected' : '') + (sourceLocked ? ' is-locked' : '') + '" role="radio"'
         + ' aria-checked="' + (sourceSelected ? 'true' : 'false') + '"'
         + ' aria-disabled="' + (sourceLocked ? 'true' : 'false') + '"'
         + ' tabindex="' + (sourceLocked ? '-1' : '0') + '"'
         + (sourceLocked ? ' title="Disaster recovery can\'t restore a ' + containerNoun + ' over itself — pick a different ' + containerNoun + '."' : ' onclick="wsSetTargetOrg(\'source\')"') + '>'
         + '<span class="ws-target-card-dot"></span>'
-        + '<span class="ws-target-card-title">' + (_glWholeProject ? 'Original Group' : ((_ghWholeRepo || _ghRepoSettings || _ghOrgSettings) ? 'Original organization' : 'Original location')) + '</span>'
+        + '<span class="ws-target-card-title">' + (_glWholeProject ? 'Original Group' : ('Original ' + containerNoun)) + '</span>'
         + '<span class="ws-target-card-meta">' + wsEscape(sourceOrgName) + '</span>'
         + '<span class="ws-target-card-body">' + (_glWholeProject
             ? 'Restore into the same Group as a brand-new project. Nothing merges into existing projects — conflict handling doesn\u2019t apply.'
@@ -47814,40 +47889,6 @@ function wsRenderReview(part) {
         // toggle — "Target repository: <name> (original) · Change". Change
         // opens the repo list (original on top, Cancel to close); picking a
         // different repo IS alternate location.
-        + (_ghRepoSettings && sourceSelected
-            ? (function(){
-                var _tgtId = ws.config.ghSettingsRepo || null;
-                var _tgt = _tgtId ? RESOURCES.find(function(x){ return x.id === _tgtId; }) : null;
-                var _tgtName = _tgt ? _tgt.name : (_ghSrcRepo ? _ghSrcRepo.name : '—');
-                var _isOrig = !_tgt || (_ghSrcRepo && _tgt.id === _ghSrcRepo.id);
-                var html = '<span class="ws-target-card-detail" aria-hidden="false">'
-                  + '<span class="ws-cfg-row-detail" onclick="event.stopPropagation()">'
-                    + '<span style="font-size:14px;color:var(--black-60)">Target repository</span>'
-                    + '<span style="font-size:14px;font-weight:500">' + wsEscape(_tgtName) + (_isOrig ? ' <span style="font-weight:400;color:var(--black-60)">(original)</span>' : '') + '</span>'
-                    + '<button type="button" style="border:none;background:none;padding:0;color:var(--blue);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" onclick="event.stopPropagation();wsGhToggleRepoPicker()">' + (ws.ghRepoPickerOpen ? 'Cancel' : 'Change') + '</button>'
-                  + '</span>';
-                if (ws.ghRepoPickerOpen) {
-                  // Floating popover (user feedback 2026-07-07): dropdowns
-                  // OVERLAY the card everywhere else — reuse the cross-org
-                  // popover chrome (.ws-cross-org-wrap anchors it).
-                  var _srcOrgId = (function(){ if (!_ghSrcRepo) return null; var f = RESOURCES.find(function(x){ return x.id === _ghSrcRepo.parentId; }); return f ? f.parentId : null; })();
-                  var _repos = (_srcOrgId ? _ghOrgRepos(_srcOrgId) : []).filter(function(x){ return !_ghSrcRepo || x.id !== _ghSrcRepo.id; });
-                  html += '<span class="ws-cross-org-wrap" style="display:block" onclick="event.stopPropagation()">'
-                    + '<span class="ws-cross-org-popover" role="listbox" style="top:0">'
-                    + _wsPickerSearchHtml('Search repositories…')
-                    + '<button type="button" class="ws-cross-org-row' + (_isOrig ? ' is-selected' : '') + '" style="width:100%" onclick="event.stopPropagation();wsGhPickSettingsRepo(\'__original__\')">'
-                      + '<span class="ws-cross-org-row-text"><span class="ws-cross-org-row-name">' + wsEscape(_ghSrcRepo ? _ghSrcRepo.name : '—') + ' <span style="font-weight:400;color:var(--black-60)">(original)</span></span></span>'
-                    + '</button>'
-                    + _repos.map(function(x){
-                        return '<button type="button" class="ws-cross-org-row' + (_tgtId === x.id ? ' is-selected' : '') + '" style="width:100%" onclick="event.stopPropagation();wsGhPickSettingsRepo(\'' + String(x.id).replace(/'/g, "\\'") + '\')">'
-                          + '<span class="ws-cross-org-row-text"><span class="ws-cross-org-row-name">' + wsEscape(x.name) + '</span></span>'
-                        + '</button>';
-                      }).join('')
-                  + '</span></span>';
-                }
-                return html + '</span>';
-              })()
-            : '')
         + '<span class="ws-target-card-consequence">' + (function(){
             if (_ghRepoSettings) {
               if (_ghSetLoc === 'alternate') {
@@ -47868,122 +47909,52 @@ function wsRenderReview(part) {
             : ' onclick="wsSetTargetOrg(\'cross\')"') + '>'
         + '<span class="ws-target-card-dot"></span>'
         + '<span class="ws-target-card-title">Different ' + containerNoun + (crossBadge ? ' <span class="ws-cfg-badge-adv">' + crossBadge + '</span>' : '') + '</span>'
-        + '<span class="ws-target-card-meta">' + (crossSelected ? wsEscape(_crossSelName) : (crossDisabled ? '— none available' : '— pick on select')) + '</span>'
+        + (crossSelected ? '<span class="ws-target-card-meta">' + wsEscape(_crossSelName) + '</span>' : (crossDisabled ? '<span class="ws-target-card-meta">— none available</span>' : _wsChoiceMeta('Select ' + _wsAn(containerNoun), true)))
         + '<span class="ws-target-card-body">Cross-' + containerNoun + ' transfer. ' + (isDR ? 'Disaster recovery requires restoring into a different ' + containerNoun + ' than the source.' : 'For migrations, isolation, or compliance audits.') + '</span>'
-        + '<span class="ws-target-card-detail' + (crossSelected ? (ws._destDetailAnim ? ' anim-in' : '') : ' is-reserved') + '" aria-hidden="' + (crossSelected ? 'false' : 'true') + '">'
-          // ("Alternate location — pre-selected" line removed 2026-07-07:
-          // the mode no longer exists as a visible control anywhere, so the
-          // sentence referenced a concept the UI never shows.)
-          + (function(){
-              // Available cross-* destinations — every connected container
-              // of the active workload's org-kind, minus the source. For
-              // GitHub: Organization rows; for Power Platform: Tenant
-              // rows. The Different card itself is the radio choice;
-              // this block shows WHICH destination was selected and its
-              // meta info.
-              //
-              // When only one cross-* destination is available (prototype
-              //   seed for PP): render as static info — no picker needed.
-              // When multiple are available:
-              //   render as a dropdown trigger button (separate popover
-              //   handles the picking; not nested radios inside the card).
-              // Cross-* destinations must come from the ACTIVE workload — never
-              // a hardcoded 'GitHub' fallback, which would list GitHub orgs as
-              // valid Azure DevOps / GitLab restore targets (cross-workload
-              // bleed-through). ADO/GitLab orgs are type 'Organization' under
-              // their own wl; PP uses 'Tenant'. For ADO this resolves to only
-              // contoso-org → no other orgs → "No other connected
-              // organizations available", which is the honest state (the proto
-              // seeds a single ADO org per restore spec §1.1).
-              var crossOrgs = _crossOrgCandidates();
-              if (crossOrgs.length === 0) return '<span class="ws-cfg-row-hint">No other connected ' + containerNoun + 's available.</span>';
-              var selected = crossOrgs.find(function(o){ return o.name === ws.config.targetOrg; }) || crossOrgs[0];
-              var metaLine = (selected.meta || '—') + ' · App installed · US East';
-              if (crossOrgs.length === 1) {
-                // Single option — just show the selected org's details.
-                return '<div class="ws-target-org-detail">'
-                  + '<div class="ws-target-org-detail-name">' + wsEscape(selected.name) + '</div>'
-                  + '<div class="ws-target-org-detail-meta">' + wsEscape(metaLine) + '</div>'
-                + '</div>';
-              }
-              // Multiple options — dropdown trigger button. Clicking
-              // opens a popover listing every cross-org with rich meta.
-              // Single button avoids nesting radios inside the radio
-              // card.
-              var checkSvg = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
-              var triggerOpen = !!ws.crossOrgPickerOpen && crossSelected;
-              return '<div class="ws-cross-org-wrap">'
-                + '<button class="ws-target-org-trigger' + (triggerOpen ? ' is-open' : '') + '" type="button"'
-                  + ' onclick="event.stopPropagation(); wsOpenCrossOrgPicker(event)"'
-                  + ' aria-expanded="' + (triggerOpen ? 'true' : 'false') + '"'
-                  + (crossSelected ? '' : ' tabindex="-1"')
-                  + '>'
-                  + '<span class="ws-target-org-trigger-text">'
-                    + '<span class="ws-target-org-trigger-name">' + wsEscape(selected.name) + '</span>'
-                    + '<span class="ws-target-org-trigger-meta">' + wsEscape(metaLine) + '</span>'
-                  + '</span>'
-                  + '<svg class="ws-target-org-trigger-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'
-                + '</button>'
-                + (triggerOpen
-                  ? '<div class="ws-cross-org-popover" role="listbox" aria-label="Choose destination ' + containerNoun + '">'
-                      + _wsPickerSearchHtml('Search ' + containerNoun + 's…')
-                    + crossOrgs.map(function(org){
-                        var sel = org.name === selected.name;
-                        var rowMeta = (org.meta || '—') + ' · App installed · US East';
-                        return '<button class="ws-cross-org-row' + (sel ? ' is-selected' : '') + '" type="button" role="option"'
-                          + ' aria-selected="' + (sel ? 'true' : 'false') + '"'
-                          + ' onclick="wsPickCrossOrg(\'' + wsEscape(org.name) + '\', event)">'
-                          + '<span class="ws-cross-org-row-text">'
-                            + '<span class="ws-cross-org-row-name">' + wsEscape(org.name) + '</span>'
-                            + '<span class="ws-cross-org-row-meta">' + wsEscape(rowMeta) + '</span>'
-                          + '</span>'
-                          + (sel ? '<span class="ws-cross-org-row-check">' + checkSvg + '</span>' : '')
-                        + '</button>';
-                      }).join('')
-                  + '</div>'
-                  : '')
-              + '</div>';
-            })()
-          // Scenario D: target repository BELOW the org picker (you choose
-          // the org first, then the repo within it — user ordering 2026-07-07).
-          // Same value + Change + shared popover as the Original card — the
-          // native <select> is retired (consolidation ruling 2026-07-07).
-          + (_ghRepoSettings && crossSelected
-              ? (function(){
-                  var _xOrg = _crossOrgsAvail.find(function(o){ return o.name === ws.config.targetOrg; }) || _crossOrgsAvail[0];
-                  var _xOrgRes = _xOrg ? RESOURCES.find(function(x){ return x.type === 'Organization' && x.name === _xOrg.name && x.wl === 'GitHub'; }) : null;
-                  var _xRepos = _xOrgRes ? _ghOrgRepos(_xOrgRes.id) : [];
-                  if (!_xRepos.length) return '<span class="ws-cfg-row-hint" style="display:block;margin-top:8px">No repositories connected in this organization.</span>';
-                  var _xSel = _xRepos.find(function(x){ return x.id === ws.config.ghSettingsRepo; }) || _xRepos[0];
-                  var xHtml = '<span class="ws-cfg-row-detail" style="margin-top:8px" onclick="event.stopPropagation()">'
-                    + '<span style="font-size:14px;color:var(--black-60)">Target repository</span>'
-                    + '<span style="font-size:14px;font-weight:500">' + wsEscape(_xSel.name) + '</span>'
-                    + '<button type="button" style="border:none;background:none;padding:0;color:var(--blue);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer" onclick="event.stopPropagation();wsGhToggleRepoPicker()">' + (ws.ghRepoPickerOpen ? 'Cancel' : 'Change') + '</button>'
-                  + '</span>';
-                  if (ws.ghRepoPickerOpen) {
-                    xHtml += '<span class="ws-cross-org-wrap" style="display:block" onclick="event.stopPropagation()">'
-                      + '<span class="ws-cross-org-popover" role="listbox" style="top:0">'
-                      + _wsPickerSearchHtml('Search repositories…')
-                      + _xRepos.map(function(x){
-                          return '<button type="button" class="ws-cross-org-row' + (_xSel.id === x.id ? ' is-selected' : '') + '" style="width:100%" onclick="event.stopPropagation();wsGhPickSettingsRepo(\'' + String(x.id).replace(/'/g, "\\'") + '\')">'
-                            + '<span class="ws-cross-org-row-text"><span class="ws-cross-org-row-name">' + wsEscape(x.name) + '</span></span>'
-                          + '</button>';
-                        }).join('')
-                    + '</span></span>';
-                  }
-                  return xHtml;
-                })()
-              : '')
-        + '</span>'
         + '<span class="ws-target-card-consequence">' + _crossCons + '</span>'
       + '</div>'  // close .ws-target-card (Different)
       // Export — DEDICATED full-width destination card (user ruling
       // 2026-07-07: export is a peer choice, never a sub-option of an org).
       // Whole repos, repo settings, and org-settings items; E2 has none.
       + (_ghExportCardShown
-          ? wsExportTargetCard('ws-target-card--wide', _ghExportPicked, "wsGhSetDest('export')")
+          ? wsExportTargetCard('', _ghExportPicked, "wsGhSetDest('export')")
           : '')
     + '</div>';  // close .ws-target-cards
+    // The container (and, for repository settings, the repository) the cards need is chosen in sections UNDER the cards.
+    if (!_ghExportPicked) {
+      var _bAnim = !!ws._destDetailAnim;
+      if (crossSelected) {
+        var _crossOrgs = _crossOrgCandidates();
+        if (_crossOrgs.length) {
+          var _srcLine = 'Items from <strong>' + wsEscape(sourceOrgName) + '</strong> are restored into the ' + containerNoun + ' you choose.';
+          var _selOrg = _crossOrgs.filter(function(o){ return o.name === ws.config.targetOrg; })[0] || _crossOrgs[0];
+          var _orgCtl;
+          if (_crossOrgs.length === 1) _orgCtl = '<div class="ws-target-org-trigger" style="cursor:default" tabindex="-1" aria-disabled="true"><span class="ws-target-org-trigger-text"><span class="ws-target-org-trigger-name">' + wsEscape(_selOrg.name) + '</span><span class="ws-target-org-trigger-meta">' + wsEscape((_selOrg.meta ? _selOrg.meta + ' \u00b7 ' : '') + 'only available ' + containerNoun) + '</span></span></div>';
+          else _orgCtl = wsComboHtml('xorg', {
+            data: function(q){ var c = ws.config || {}; var items = _crossOrgs.map(function(o){ return { id: o.name, name: o.name, meta: o.meta || '' }; }); return _wsSimpleComboData(items, (_crossOrgs.filter(function(o){ return o.name === c.targetOrg; })[0] || _crossOrgs[0]).name, containerNoun, q, 'xorg'); },
+            pick: function(id){ wsPickCrossOrg(id); }
+          });
+          _destBelow += wsDestBelowSection('Select a target ' + containerNoun, _orgCtl, _bAnim, _srcLine);
+        }
+      }
+      if (_ghRepoSettings) {
+        var _rOrgRes = crossSelected
+          ? (function(){ var xo = _crossOrgsAvail.find(function(o){ return o.name === ws.config.targetOrg; }) || _crossOrgsAvail[0]; return xo ? RESOURCES.find(function(x){ return x.type === 'Organization' && x.name === xo.name && x.wl === 'GitHub'; }) : null; })()
+          : (function(){ if (!_ghSrcRepo) return null; var f = RESOURCES.find(function(x){ return x.id === _ghSrcRepo.parentId; }); return f ? RESOURCES.find(function(x){ return x.id === f.parentId; }) : null; })();
+        var _rRepos = _rOrgRes ? _ghOrgRepos(_rOrgRes.id) : [];
+        if (!_rRepos.length) { if (crossSelected) _destBelow += wsDestBelowSection('Select a target repository', '<span class="ws-cfg-row-hint">No repositories connected in this organization.</span>', false, '', true); }
+        else {
+          var _rOrig = !crossSelected && _ghSrcRepo ? _ghSrcRepo.id : null;
+          var _rCur = function(){ var c = ws.config || {}; var r = _rRepos.filter(function(x){ return x.id === c.ghSettingsRepo; })[0]; return r ? r.id : (_rOrig || _rRepos[0].id); };
+          var _rItems = _rRepos.map(function(x){ return { id: x.id, name: x.name, meta: x.id === _rOrig ? 'Original repository' : '' }; });
+          var _rCtl = wsComboHtml('ghrepo', {
+            data: function(q){ return _wsSimpleComboData(_rItems, _rCur(), 'repository', q, 'ghrepo'); },
+            pick: function(id){ wsGhPickSettingsRepo(id === _rOrig ? '__original__' : id); }
+          });
+          _destBelow += wsDestBelowSection('Select a target repository', _rCtl, false, 'The settings are applied to the repository you choose.', !crossSelected);
+        }
+      }
+    }
     ws._destDetailAnim = false;   // one-shot consumed — next re-render won't replay the slide
   }
   // Region — not a wizard-level choice in MVP. Cross-region is
@@ -48052,7 +48023,7 @@ function wsRenderReview(part) {
   // Destination lives on its own step now — return its body early when
   // rendering that step, with the restore-mode banner above the cards.
   // (Conflict / Content stay on the Configure step.)
-  if (part === 'dest') return wsDestStepHtml('<div class="ws-cfg-rows">' + targetBody + '</div>', modeBannerHtml);
+  if (part === 'dest') return wsDestStepHtml('<div class="ws-cfg-rows">' + targetBody + '</div>', modeBannerHtml, _destBelow);
   // Conflict handling — only meaningful in Additive mode. Decides
   // what happens when a restored item collides with an existing
   // same-named item at the destination above.
@@ -49025,6 +48996,7 @@ function wsRenderD365Destination() {
       sourceEnvName = r.name;
     }
   });
+  var _envNames = _wsCartAncestorNames('Environment'); if (_envNames.length) sourceEnvName = _wsMetaLine(_envNames, 'environment');
   var targetEnv = cfg.d365TargetEnv || 'source';
   var sourceSelected = targetEnv === 'source';
   var crossSelected  = targetEnv === 'cross';
@@ -49036,84 +49008,32 @@ function wsRenderD365Destination() {
   var otherEnvs = RESOURCES.filter(function(r){
     return r.wl === 'Dynamics 365' && r.type === 'Environment';
   });
-  var crossEnvMeta = crossSelected && cfg.d365TargetEnvName
-    ? cfg.d365TargetEnvName : '— pick on select';
-  var crossEnvMetaCls = crossSelected && cfg.d365TargetEnvName ? '' : 'ws-target-card-meta';
-  var html = '<div class="ws-step-pad">';
-  html += '<div class="ws-step-header">'
-    + '<div class="ws-step-title">Destination</div>'
-    + '<div class="ws-step-description">Where the restored items will land. By default the records go back into the environment they came from.</div>'
-  + '</div>';
-  // Destination cards
-  html += '<div class="ws-cfg-section">'
-    + '<div class="ws-cfg-section-body">'
-      + '<div class="ws-target-cards" role="radiogroup" aria-label="Destination environment">'
-        + '<div class="ws-target-card' + (sourceSelected ? ' is-selected' : '') + '" role="radio"'
-          + ' aria-checked="' + (sourceSelected ? 'true' : 'false') + '"'
-          + ' onclick="wsSetD365TargetEnv(\'source\')">'
-          + '<span class="ws-target-card-dot"></span>'
-          + '<span class="ws-target-card-title">Source environment</span>'
-          + '<span class="ws-target-card-meta">' + wsEscape(sourceEnvName) + '</span>'
-          + '<span class="ws-target-card-body">Restore back into the original environment. Standard recovery path.</span>'
-        + '</div>'
-        + '<div class="ws-target-card' + (crossSelected ? ' is-selected' : '') + '" role="radio"'
-          + ' aria-checked="' + (crossSelected ? 'true' : 'false') + '"'
-          + ' onclick="wsSetD365TargetEnv(\'cross\')">'
-          + '<span class="ws-target-card-dot"></span>'
-          + '<span class="ws-target-card-title">Different environment</span>'
-          + '<span class="ws-target-card-meta">' + (crossSelected && cfg.d365TargetEnvName ? wsEscape(cfg.d365TargetEnvName) : '— pick on select') + '</span>'
-          + '<span class="ws-target-card-body">Cross-environment transfer. For migrations, isolation, or compliance audits.</span>'
-          + (crossSelected ? (function(){
-              var triggerOpen = !!ws.crossOrgPickerOpen;
-              var selectedEnv = cfg.d365TargetEnvName
-                ? otherEnvs.find(function(e){ return e.name === cfg.d365TargetEnvName; })
-                : null;
-              var checkSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
-              return '<div style="position:relative;margin-top:10px">'
-                + '<button class="ws-target-org-trigger' + (triggerOpen ? ' is-open' : '') + '" type="button"'
-                  + ' onclick="event.stopPropagation();wsOpenCrossOrgPicker(event)">'
-                  + '<span class="ws-target-org-trigger-text">'
-                    + '<span class="ws-target-org-trigger-name">' + (selectedEnv ? wsEscape(selectedEnv.name) : 'Select environment') + '</span>'
-                    + (selectedEnv ? '<span class="ws-target-org-trigger-meta">' + wsEscape(selectedEnv.meta || '') + '</span>' : '')
-                  + '</span>'
-                  + '<svg class="ws-target-org-trigger-chev" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>'
-                + '</button>'
-                + (triggerOpen
-                  ? '<div class="ws-cross-org-popover' + (otherEnvs.length >= _WS_PICKER_GRP_MIN ? ' is-grouped' : '') + '" role="listbox" aria-label="Choose destination environment">'
-                    // Search at the top — same ruling and same scale argument
-                    // as the Power Platform environment picker below (user
-                    // 2026-09-17). Patched together rather than exempted: it
-                    // is the same affordance with the same gap.
-                    + _wsPickerSearchHtml('Search name or type…')
-                    // was: + _wsPickerCatsHtml(...) — chips PARKED (see the PP twin)
-                    + _wsPickerGrouped(otherEnvs, function(e){ return ((typeof _invItemSubType === 'function') ? _invItemSubType(e) : ''); }, function(env, _grouped){
-                        var sel = cfg.d365TargetEnvName === env.name;
-                        var _t = ((typeof _invItemSubType === 'function') ? _invItemSubType(env) : '');
-                        return '<button class="ws-cross-org-row' + (sel ? ' is-selected' : '') + '" type="button" role="option"'
-                          + ' data-picker-type="' + _aiEsc(_t) + '"'
-                          + ' aria-selected="' + (sel ? 'true' : 'false') + '"'
-                          + ' onclick="event.stopPropagation();wsD365PickTargetEnv(\'' + wsEscape(env.id) + '\',\'' + wsEscape(env.name) + '\')">'
-                          + '<span class="ws-cross-org-row-text">'
-                          // Env Type badge (spec 2026-07-30): the grey res-type
-                          // badge — same treatment as the browsing grid's Type
-                          // column — so environments read apart at a glance.
-                          // Suppressed under a type header, which states it once.
-                            + '<span class="ws-cross-org-row-name">' + wsEscape(env.name) + ' <span class="res-type sm" style="vertical-align:1px">' + wsEscape(_t) + '</span>' + '</span>'
-                            + '<span class="ws-cross-org-row-meta">' + wsEscape(_wsPickerRowMeta(env.meta, _t)) + '</span>'
-                          + '</span>'
-                          + (sel ? '<span class="ws-cross-org-row-check">' + checkSvg + '</span>' : '')
-                        + '</button>';
-                      })
-                  + '</div>'
-                  : '')
-              + '</div>';
-            })() : '')
-        + '</div>'
-        // Export — a peer destination card, the same as Okta, GitHub, PP and AD: choosing it flips the whole wizard into an export job.
-        + wsExportTargetCard('ws-target-card-full', exportSelected, "wsSetD365TargetEnv('export')")
-      + '</div>'
+  var _cardsH = '<div class="ws-target-cards ws-target-cards--row3" role="radiogroup" aria-label="Destination environment">'
+    + '<div class="ws-target-card' + (sourceSelected ? ' is-selected' : '') + '" role="radio" aria-checked="' + (sourceSelected ? 'true' : 'false') + '" onclick="wsSetD365TargetEnv(\'source\')">'
+      + '<span class="ws-target-card-dot"></span><span class="ws-target-card-title">Original environment</span>'
+      + '<span class="ws-target-card-meta">' + wsEscape(sourceEnvName) + '</span>'
+      + '<span class="ws-target-card-body">Restore back into the original environment. Standard recovery path.</span>'
     + '</div>'
+    + '<div class="ws-target-card' + (crossSelected ? ' is-selected' : '') + '" role="radio" aria-checked="' + (crossSelected ? 'true' : 'false') + '" onclick="wsSetD365TargetEnv(\'cross\')">'
+      + '<span class="ws-target-card-dot"></span><span class="ws-target-card-title">Different environment</span>'
+      + (crossSelected && cfg.d365TargetEnvName ? '<span class="ws-target-card-meta">' + wsEscape(cfg.d365TargetEnvName) + '</span>' : '<span class="ws-target-card-meta is-prompt">Select an environment</span>')
+      + '<span class="ws-target-card-body">Cross-environment transfer. For migrations, isolation, or compliance audits.</span>'
+    + '</div>'
+    + wsExportTargetCard('', exportSelected, "wsSetD365TargetEnv('export')")
   + '</div>';
+  var _below = '';
+  if (crossSelected) {
+    var _srcEnvs = [{ name: sourceEnvName }];
+    var _ctl = wsComboHtml('d365', {
+      data: function(q){ var c = ws.config || cfg; var cur = otherEnvs.filter(function(e){ return e.name === c.d365TargetEnvName; })[0]; return _ppEnvPickData(q, { key: 'd365', items: otherEnvs, selId: cur ? cur.id : null, cNoun: 'environment', cTyped: true }); },
+      pick: function(id){ var e = otherEnvs.filter(function(x){ return x.id === id; })[0]; if (e) wsD365PickTargetEnv(e.id, e.name); }
+    });
+    var _anim = !!ws._d365BelowAnim; ws._d365BelowAnim = false;
+    _below = wsDestBelowSection('Select a target environment', _ctl, _anim, _ppSourceLine('environment', _srcEnvs));
+  }
+  var html = '<div class="ws-step-pad">'
+    + '<div class="ws-step-header"><div class="ws-step-title">Destination</div><div class="ws-step-description">Where the restored items will land. By default the records go back into the environment they came from.</div></div>'
+    + '<div class="ws-cfg-card"><div class="ws-cfg-sections"><div class="ws-cfg-section"><div class="ws-cfg-section-body">' + _cardsH + '</div></div>' + _below + '</div></div>';
   html += (typeof _d365RelDepAlert === 'function') ? _d365RelDepAlert() : '';   // advice about parents missing at the destination
   html += '</div>'; // /.ws-step-pad
   return html;
@@ -49517,7 +49437,7 @@ function wsRenderPpDestination(n, noun, cfg) {
         pick: function(id){ var e = _ppEnvById(id); wsPpPickTargetEnv(id, e ? e.name : ''); }
       });
     }
-    below = wsDestBelowSection('Target ' + cNoun, _ctl, _anim, _ppSourceLine(cNoun, srcEnvs));
+    below = wsDestBelowSection('Select a target ' + cNoun, _ctl, _anim, _ppSourceLine(cNoun, srcEnvs));
   }
   var cards = '<div class="ws-target-cards ws-target-cards--row3" role="radiogroup" aria-label="Destination">'
     // 1 · Original location — existing card, unchanged copy
@@ -49525,7 +49445,7 @@ function wsRenderPpDestination(n, noun, cfg) {
       + ' aria-checked="' + (sourceSelected ? 'true' : 'false') + '" tabindex="0"'
       + ' onclick="wsSetPpDest(\'source\')">'
       + '<span class="ws-target-card-dot"></span>'
-      + '<span class="ws-target-card-title">Original location</span>'
+      + '<span class="ws-target-card-title">Original ' + cNoun + '</span>'
       // The choice on this step is about the ENVIRONMENT (or workspace): "Original" and "Different" are two answers to the same question. So the card names that container only; the tenant already sits in the header path and title, and naming it here as well read as a second, competing destination (user 2026-12-07). The tenant is the fallback only when no container can be found.
       + '<span class="ws-target-card-meta">' + (srcEnvs.length === 1 ? wsEscape(srcEnvs[0].name)
              : (srcEnvs.length > 1 ? srcEnvs.length + ' ' + cNounPl : wsEscape(tenantName))) + '</span>'
@@ -49549,7 +49469,7 @@ function wsRenderPpDestination(n, noun, cfg) {
           : ' onclick="wsSetPpDest(\'cross\')"') + '>'
       + '<span class="ws-target-card-dot"></span>'
       + '<span class="ws-target-card-title">Different ' + cNoun + '</span>'
-      + (crossNoneAvail ? '<span class="ws-target-card-meta">— none available</span>' : (crossSelected && cfg.ppTargetEnvName ? '<span class="ws-target-card-meta">' + wsEscape(cfg.ppTargetEnvName) + '</span>' : ''))
+      + (crossNoneAvail ? '<span class="ws-target-card-meta">— none available</span>' : (crossSelected && cfg.ppTargetEnvName ? '<span class="ws-target-card-meta">' + wsEscape(cfg.ppTargetEnvName) + '</span>' : '<span class="ws-target-card-meta is-prompt">Select ' + (isWs ? 'a workspace' : 'an environment') + '</span>'))
       // The Sandbox->Production framing is an ENVIRONMENT concept; a workspace has no such ladder, so its copy states the move plainly.
       + '<span class="ws-target-card-body">' + (isWs
           ? 'Restore into a different Power BI workspace.'
@@ -49579,7 +49499,7 @@ function _ppEnvPickData(q, o) {
   var match = function(e){ return !q || e.name.toLowerCase().indexOf(q) >= 0 || (o.cTyped && typeOf(e).toLowerCase().indexOf(q) >= 0); };
   var row = function(e, on){
     var t = o.cTyped ? typeOf(e) : '', meta = o.cTyped ? _wsPickerRowMeta(e.meta, t) : '';
-    return wsComboItem('pp', e.id, '<span class="tnwl-text"><span class="tnwl-name">' + wsEscape(e.name) + (t ? ' <span class="res-type sm">' + wsEscape(t) + '</span>' : '') + '</span>' + (meta ? '<span class="tnwl-meta">' + wsEscape(meta) + '</span>' : '') + '</span>', on);
+    return wsComboItem(o.key || 'pp', e.id, '<span class="tnwl-text"><span class="tnwl-name">' + wsEscape(e.name) + (t ? ' <span class="res-type sm">' + wsEscape(t) + '</span>' : '') + '</span>' + (meta ? '<span class="tnwl-meta">' + wsEscape(meta) + '</span>' : '') + '</span>', on);
   };
   var hits = o.items.filter(function(e){ return match(e) && !(sel && e.id === sel.id); });
   var rows = (sel && match(sel) ? row(sel, true) : '') + _wsPickerGrouped(hits, typeOf, function(e){ return row(e, false); }, o.cTyped);
@@ -49653,6 +49573,8 @@ function wsPpPickTargetEnv(envId, envName) {
 }
 function wsSetD365TargetEnv(val) {
   if (!ws.config) ws.config = {};
+  if (val === 'cross' && ws.config.d365TargetEnv !== 'cross') ws._d365BelowAnim = true;
+  if (val !== 'cross') wsComboReset('d365');
   ws.config.d365TargetEnv = val;
   if (val === 'source') ws.config.d365TargetEnvName = null;
   wsRenderAll();
@@ -69683,6 +69605,7 @@ Object.assign(window.__SECURITI_ICONS, {
     'vdc-notif-voiced',           // what the assistant has already said in conversation
     'vdc-notif-read',             // which notifications have been read
     'vdc-agent-task-overrides',   // approve/decline on the pending agent tasks
+    'vdc-agent-tasks',            // sessions the panel opened at an agent spawn
     'vdc-ai-transcript',          // a conversation carried between pages
     'vdc-facts',                  // sealed facts that strike through resolved recommendations
     'vdc-session-declined',       // requests declined from a session detail (agent-sessions.js)
@@ -69717,9 +69640,16 @@ Object.assign(window.__SECURITI_ICONS, {
       if (!done){ el.removeAttribute('data-decided'); return; }
       if (el.getAttribute('data-decided') === done[0]) return;
       el.setAttribute('data-decided', done[0]);
-      el.innerHTML = '<div class="aiac-decide-done ' + done[0] + '" role="status">' + esc(done[1]) + '</div>';
+      el.innerHTML = '<div class="aiac-decide-done vdc-rcpt ' + done[0] + '" role="status" aria-label="' + esc(done[1]) + '">' + window.vdcReceiptInner(done[0] === 'approved' ? 'Activated' : 'Dismissed', s.ts ? new Date(s.ts).toLocaleTimeString('en-US', { hour:'numeric', minute:'2-digit' }) : '', done[0] === 'dismissed') + (done[0] === 'dismissed' ? '<button type="button" class="vdc-rcpt-undo" onclick="vdcRotUndoDismiss()">Undo</button>' : '') + '</div>';
       var _ch = el.closest && el.closest('.vdc-appr'); if (_ch){ var _c = _ch.querySelector('.vdc-appr-chip'); if (_c) _c.style.display = 'none'; }   // the approval's Awaiting decision chip goes with the decision it announced
     });
+    // The agent says the outcome inline, once, and points at the audit trail. The Policies page speaks for itself (rotAgentSave), and a decision older than a few seconds is history, not news.
+    try {
+      if (s.rec === 'approved' && !s.spoken && els.length && typeof window.rotAgentSave !== 'function' && s.ts && Date.now() - s.ts < 15000){
+        s.spoken = 1; jset(KEY_ROT, s);
+        setTimeout(function(){ say('<p>Done. The policy is active and runs for the first time tonight. Nothing is excluded until the 30-day review window ends, so everything stays recoverable until then.</p><p>Review it in ' + window.vdcAuditLink('policies') + '.</p>'); }, 400);
+      }
+    } catch(e){}
     // Once the recommendation is decided its follow-up prompts have nothing left to ask about ("Why do you recommend this?" after activating it), so they go too.
     // Only the ROT set: prompts offered for a different topic stay.
     try { if (s.rec && typeof aiAgent !== 'undefined' && aiAgent._qpPool && aiAgent._qpPool.join('|') === ROT_FOLLOWUPS.join('|') && typeof window.vdcClearQuickPrompts === 'function') window.vdcClearQuickPrompts(); } catch(e){}
@@ -69738,28 +69668,52 @@ Object.assign(window.__SECURITI_ICONS, {
     reasons:['Wrong scope', 'Inaccurate', 'Not needed right now', 'Already handled elsewhere', 'Something else'],
     note:'Sending dismisses the recommendation. Feedback helps improve the assistant. Your conversation is not shared unless you include it.' };
   function say(html){ if (typeof aiPushAgent === 'function') aiPushAgent(html); else if (typeof aiAgent !== 'undefined'){ aiAgent.msgs.push({ role:'agent', html:html }); if (typeof aiRender === 'function') aiRender(); } }
+  // ── DISMISSING IS A DECISION, NOT FEEDBACK (user 2026-12-15) ───────────────────────────────────────────────────
+  // It used to open the thumbs-down reasons card and record nothing until Send, so dismissing a recommendation read as rating a reply.
+  // Now it is the same kind of act as Decline on an approval: it takes effect at once, the card settles in place with its receipt
+  // (and an Undo), and the audit trail says you dismissed it. The reason is an optional follow-up, never a gate. The dismissal message
+  // carries no thumbs row: that row rates a reply, and this is not one.
+  var WHY = ROT_DISMISS_CFG.reasons;
+  function sayQuiet(html){ if (typeof aiPushAgent === 'function') aiPushAgent(html, null, true); else say(html); }
+  function whyBlock(){
+    return '<!--why--><div class="vdc-why"><p>Want to tell me why? It is optional.</p><div class="vdc-why-chips">' + WHY.map(function(r, i){ return '<button type="button" class="ai-chip-qp" onclick="vdcRotDismissWhy(' + i + ')">' + esc(r) + '</button>'; }).join('') + '</div></div><!--/why-->';
+  }
+  function stripWhy(to){ if (typeof aiAgent === 'undefined') return; aiAgent.msgs.forEach(function(m){ if (m && m.html && m.html.indexOf('<!--why-->') > -1) m.html = m.html.replace(/<!--why-->[\s\S]*<!--\/why-->/, to); }); }
+  window.vdcRotDismissedSay = function(){
+    sayQuiet('<p>Dismissed. No policy was created for Retail Taxes, Retail Archive and Retail Ops, and I won’t raise this one again unless the situation changes.</p>' + whyBlock());
+  };
   window.vdcRotDismissAsk = function(){
     if (typeof window.rotDismissAsk === 'function') return window.rotDismissAsk();
     if (typeof aiAgent === 'undefined') return;
     if (typeof aiOpen === 'function') aiOpen();
     var s = jget(KEY_ROT, {});
-    if (s.rec){ say('<p>' + (s.rec === 'approved' ? 'That recommendation was already accepted.' : 'You already dismissed that recommendation.') + '</p>'); return; }
-    aiAgent.msgs = aiAgent.msgs.filter(function(m){ return !(m && m.fbCfg && m.fbCfg.hook === 'vdcRotDismissSent' && !m.fbSent); });   // one open dismissal at a time
-    aiAgent.msgs.push({ role:'agent', html:'<p>Dismissing this recommendation means no policy is created for Retail Taxes, Retail Archive and Retail Ops, and I won\u2019t raise this one again unless the situation changes.</p><p>Tell me what\u2019s off about it and I\u2019ll recommend better.</p>',
-      fb:'down', fbOpen:true, fbReasons:{}, fbCfg:ROT_DISMISS_CFG });
-    aiAgent._scrollAnchor = 'bottom'; if (typeof aiRender === 'function') aiRender();
-  };
-  window.vdcRotDismissSent = function(i, reasons, comment){
-    var s = jget(KEY_ROT, {}); if (s.rec) return;
-    s.rec = 'dismissed'; s.by = 'Darren Lasso'; s.note = comment || ''; s.ts = Date.now();
-    if (reasons && reasons.length){ s.reason = reasons.join('|'); s.reasonLabel = reasons.join(', '); }
+    if (s.rec){ sayQuiet('<p>' + (s.rec === 'approved' ? 'That recommendation was already accepted.' : 'You already dismissed that recommendation.') + '</p>'); return; }
+    s.rec = 'dismissed'; s.by = 'Darren Lasso'; s.note = ''; s.ts = Date.now(); delete s.reason; delete s.reasonLabel;
     jset(KEY_ROT, s);
     window.vdcSyncDecisions();
-    // a plain string: every page's showToast takes one (the object form is not universal)
-    if (typeof showToast === 'function') showToast('Recommendation dismissed. ' + ((reasons && reasons.length) ? 'Reason recorded: ' + reasons.join(', ') + '. ' : '') + 'No policy was created.');
-    say('<p>Dismissed \u2014 no policy was created.' + ((reasons && reasons.length) ? ' I\u2019ve noted: ' + esc(reasons.join(', ').toLowerCase()) + '.' : '') + ' You can undo this from the File ROT list.</p>');
+    if (typeof showToast === 'function') showToast('Recommendation dismissed. No policy was created.');
+    window.vdcRotDismissedSay();
     refresh();
+    setTimeout(function(){ if (typeof window.vdcReofferStarters === 'function') window.vdcReofferStarters(); }, 500);   // backed out: the starters come back
     if (typeof window.vdcCloseRotReview === 'function') window.vdcCloseRotReview();   // dismissed from inside the overlay: nothing left to review
+  };
+  // the optional reason, attached to the decision that already stands
+  window.vdcRotDismissWhy = function(i){
+    var r = WHY[i], s = jget(KEY_ROT, {}); if (!r || s.rec !== 'dismissed') return;
+    s.reason = r; s.reasonLabel = r; jset(KEY_ROT, s);
+    stripWhy('<p>Noted: ' + esc(r.toLowerCase()) + '.</p>');
+    if (typeof aiRender === 'function') aiRender();
+    refresh();
+  };
+  window.vdcRotUndoDismiss = function(){
+    var s = jget(KEY_ROT, {}); if (s.rec !== 'dismissed') return;
+    if (typeof window.rotUndoDismiss === 'function') window.rotUndoDismiss();   // the Policies page re-draws its own list and banner
+    s = jget(KEY_ROT, {}); ['rec', 'by', 'ts', 'note', 'reason', 'reasonLabel', 'spoken'].forEach(function(k){ delete s[k]; }); jset(KEY_ROT, s);
+    stripWhy('');
+    window.vdcSyncDecisions();
+    if (typeof aiRender === 'function') aiRender();   // the card comes back with its decision buttons
+    sayQuiet('<p>Undone. The recommendation is open again.</p>');
+    refresh();
   };
 
   // ── the notification stream ─────────────────────────────────────────────────────────────────────────────────
@@ -69976,7 +69930,20 @@ Object.assign(window.__SECURITI_ICONS, {
     // The picked concern is sealed in the committed copy: it has been taken up, so it must not keep reading as an
     // open offer. Left live it was also inert — pendingVoice() no longer returns it, so a second click did nothing.
     // Clones .aiac-act.sealed's treatment rather than inventing one.
-    var html = aiAgent._arrivalHtml;
+    var html = aiAgent._arrivalHtml, held = '';
+    // THE STARTERS LEAVE WHEN A TURN IS TAKEN (user 2026-12-15): What else I can do for you is onboarding for someone who has not engaged yet.
+    // Once a card is picked it has done its job, so the label and the starter cards come out of the committed copy; the concerns stay (they are real
+    // work items). The removed block rides on the message so backing out of the decision can bring it back (vdcReofferStarters).
+    try {
+      var tmp0 = document.createElement('div'); tmp0.innerHTML = html;
+      var lbl0 = tmp0.querySelector('.ai-home-label');
+      if (lbl0){
+        var box0 = document.createElement('div'), nd0 = lbl0;
+        while (nd0){ var nx0 = nd0.nextElementSibling; box0.appendChild(nd0); nd0 = nx0; }
+        held = '<div class="ai-home is-inthread">' + box0.innerHTML + '</div>';
+        html = tmp0.innerHTML;
+      }
+    } catch(e){}
     if (pickedId){
       try {
         var tmp = document.createElement('div'); tmp.innerHTML = html;
@@ -69985,8 +69952,50 @@ Object.assign(window.__SECURITI_ICONS, {
         html = tmp.innerHTML;
       } catch(e){}
     }
-    aiAgent.msgs.push({ role:'agent', _voiced:true, _arrival:true, noFb:true, html:html });
+    aiAgent.msgs.push({ role:'agent', _voiced:true, _arrival:true, noFb:true, html:html, _held:held });
   }
+  // Backing out of the decision (dismissing the recommendation, declining an approval) puts the starters back at the foot of the thread, once.
+
+  // ── APPROVAL FEEDBACK, ONE GRAMMAR (user 2026-12-15, option A) ──────────────────────────────────────────────────
+  // The card is the decision: once made its verbs go and it carries one neutral receipt row (check, verb, who, when).
+  // The agent then speaks the outcome inline, and that sentence always links back to the audit trail: Backup policies for
+  // a policy, Activity sessions for a job or an approved task. No second result card, no coloured status text.
+  var _RCK = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+  var _RCX = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>';
+  window.vdcReceiptInner = function(verb, at, neg){
+    return (neg ? _RCX : _RCK) + '<span><b>' + esc(verb) + '</b> by you</span><span class="sp"></span>' + (at ? '<span>' + esc(at) + '</span>' : '');
+  };
+  window.vdcReceiptHtml = function(g, kind){
+    var cls = kind === 'gate' ? 'ai-gate-done' : 'ai-approval-done', ch = String((g && g.choice) || 'Approved');
+    if (g && g.superseded) return '<div class="' + cls + '" style="color:var(--black-60,#626469)"><span>⟲ ' + esc(ch) + '</span></div>';
+    return '<div class="' + cls + '">' + window.vdcReceiptInner(ch, g && g.decidedAt, /^(declin|den|reject)/i.test(ch)) + '</div>';
+  };
+  var _AUDIT = { activity:['agent-library.html#agents', 'Activity sessions'], policies:['backup-policies.html', 'Backup policies'] };
+  window.vdcAuditLink = function(kind, sid){   // sid: a session the panel opened (lvN), so the link lands on it rather than the list
+    var a = _AUDIT[kind] || _AUDIT.activity; if (kind === 'activity' && /^lv\d+$/.test(sid || '')) a = [a[0] + '/' + sid, a[1]];
+    // The words of a reply are wrapped in inline-block spans while it types in, and an underline on the link does not reach into those, so only the space between
+    // the words was underlined and it read as Activity_sessions. The spans carry the underline themselves.
+    if (!document.getElementById('vdc-audit-css')){ var st = document.createElement('style'); st.id = 'vdc-audit-css'; st.textContent = '.vdc-audit-link, .vdc-audit-link .vdc-w { color:var(--em-green,#01804a); text-decoration:underline; }'; document.head.appendChild(st); }
+    return '<a class="vdc-audit-link" href="' + a[0] + '" onclick="return vdcAuditGo(\'' + a[0] + '\')">' + a[1] + '</a>';
+  };
+  window.vdcAuditGo = function(dest){
+    try {
+      var base = String(dest).split('#')[0].replace(/\.html$/, ''), hash = String(dest).split('#')[1];
+      if (new RegExp('/' + base.replace(/[^\w-]/g, '\\$&') + '(\\.html)?$').test(location.pathname)){
+        if (hash){ location.hash = '#' + hash; if (hash === 'agents' && typeof setActView === 'function') setActView('agents'); }
+        return false;
+      }
+      if (typeof aiacGo === 'function'){ aiacGo('nav', dest); return false; }
+    } catch(e){}
+    return true;
+  };
+  window.vdcReofferStarters = function(){
+    if (typeof aiAgent === 'undefined' || !aiAgent.msgs) return;
+    var src = aiAgent.msgs.filter(function(m){ return m && m._arrival && m._held; })[0]; if (!src) return;
+    var h = src._held; src._held = '';
+    aiAgent.msgs.push({ role:'agent', _voiced:true, noFb:true, html:h });
+    aiAgent._scrollAnchor = 'bottom'; if (typeof aiRender === 'function') aiRender();
+  };
   // ── FOLLOW-UP PROMPTS, SHARED ───────────────────────────────────────────────────────────────────────────────
   // The Quick Prompts pattern (protected-data, 2026-09-23): a suggested QUESTION after an answer that does not
   // itself point to a next step — never an action, so it cannot collide with the no-acknowledge-only-actions rule.
@@ -71161,6 +71170,11 @@ Object.assign(window.__SECURITI_ICONS, {
     + '@container (max-width: 303px) { .aiac-decide .ai-gate-pair { margin-left:0; } }\n'
     + '.aiac-decide-done { font-size:14px; line-height:20px; font-weight:500; color:var(--em-green,#01804a); }\n'
     + '.aiac-decide-done.dismissed { color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt { display:flex; align-items:center; gap:8px; margin-top:12px; padding-top:12px; border-top:1px solid var(--border-light,#e9e9ea); font-size:14px; line-height:20px; font-weight:450; color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt b { font-weight:500; color:var(--black-100,#1f2229); }\n'
+    + '.aiac-decide-done.vdc-rcpt svg { color:var(--em-green,#01804a); flex-shrink:0; }\n'
+    + '.aiac-decide-done.vdc-rcpt.dismissed svg { color:var(--black-60,#626469); }\n'
+    + '.aiac-decide-done.vdc-rcpt .sp { flex:1; }\n'
     + '.ai-head-brand { font-size:12px; line-height:16px; font-weight:450; color:var(--black-60,#626469); }\n'
     + '.ai-head-text.has-topic .ai-head-title { line-height:22px; }\n'
     + '.ai-head-tx { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }\n'
@@ -72746,6 +72760,28 @@ function aiFbRow(i){
   return row;
 }
 /* ── Reasoning messages: collapsed "Thought for Ns" bar, expandable ── */
+// A SESSION EXISTS FROM THE SPAWN (user 2026-12-15). Spawning an agent is the start of its task, so the task lands in Activity's agent sessions at that step,
+// not after the approval: held for a decision when the agent asks first ("Awaiting decision"), running when it only reads. Approving settles it Done,
+// declining Cancelled. The reasoning step and every audit link then open THIS session (#agents/lvN), not the list. Written to vdc-agent-tasks, the key
+// Activity already reads (the old dock mirror, retired 2026-09-17, was its only writer); lvN is the index, so the list is append-only.
+function _aiTasksRead(){ var raw = null; try { raw = JSON.parse(localStorage.getItem('vdc-agent-tasks')); } catch(e){} return (raw && Array.isArray(raw.tasks)) ? raw : { ts: Date.now(), tasks: [] }; }
+function _aiTasksWrite(raw){ try { raw.ts = Date.now(); localStorage.setItem('vdc-agent-tasks', JSON.stringify(raw)); } catch(e){} }
+window.vdcSessionStart = function(m, st){
+  if (!m || m._session || !st || !st.spawn) return;
+  if (typeof aiAgent !== 'undefined' && aiAgent._hubReq) return;   // a request carried from the Agent Hub already has its session
+  var held = /asks first/i.test(String(st.spawn.granted || ''));
+  var raw = _aiTasksRead();
+  raw.tasks.push({ title: st.spawn.task, status: held ? 'awaiting' : 'running', kind: held ? 'Restore' : 'Report', by: 'Darren Lasso', ts: Date.now(),
+    wl: (typeof WL_MAP !== 'undefined' && typeof state !== 'undefined' && WL_MAP[state.wl]) || 'Microsoft 365' });
+  _aiTasksWrite(raw);
+  m._session = 'lv' + (raw.tasks.length - 1); m._sessionHeld = held;
+  if (typeof aiAgent !== 'undefined') aiAgent._sessionTask = m._session;
+};
+window.vdcSessionSet = function(id, status){
+  var mm = /^lv(\d+)$/.exec(id || ''); if (!mm || !status) return;
+  var raw = _aiTasksRead(), t = raw.tasks[Number(mm[1])]; if (!t) return;
+  t.status = status; _aiTasksWrite(raw);
+};
 function aiPushReasoning(){
   var m = { role: 'reasoning', steps: [], t0: Date.now(), done: false, open: false, stepOpen: {} };
   aiAgent.msgs.push(m); aiRender();
@@ -72762,6 +72798,7 @@ function aiFinishReasoning(m){
     if (aiAgent._traceBlock === m) aiAgent._traceBlock = null;
     m.done = true; aiRender(); return;
   }
+  if (m._session && !m._sessionHeld && typeof window.vdcSessionSet === 'function') window.vdcSessionSet(m._session, 'done');   // a read-only agent has nothing to wait for: its session ends with its reasoning
   // segments accumulate: a reopened turn-block adds only its live stretch
   m.done = true; m.ms = (m.ms || 0) + (Date.now() - (m._t0seg || m.t0));
   // Named traces auto-open during the live reveal (watching steps land is
@@ -72775,7 +72812,18 @@ function aiFinishReasoning(m){
 function _aiSecondAgent(reason, en){
   return !!(en && en.kind === 'agent' && en.spawn && (reason.steps || []).some(function(s){ return s && s.kind === 'agent' && s.spawn; }));
 }
-function aiToggleReason(i){
+// A LIVE REASONING CARD OPENS FROM ANYWHERE ON IT (user 2026-12-15). While it runs the thread re-renders every step, so a press that starts on one
+// copy of the header and ends on the rebuilt one never becomes a click, and only a lucky press (the chevron) landed. The press itself toggles now; the
+// click that may follow is ignored. Keyboard activation (a click with no press before it) still works, and a settled card keeps the plain click.
+document.addEventListener('pointerdown', function(e){
+  if (e.button) return;
+  var c = e.target && e.target.closest && e.target.closest('#aiBody .ai-reason'); if (!c || e.target.closest('.ai-reason-steps')) return;
+  if (!c.querySelector('.ai-reason-head.live')) return;
+  var i = +c.getAttribute('data-mi'); if (isNaN(i)) return;
+  window.__rsDown = Date.now(); aiToggleReason(i, true);
+}, true);
+function aiToggleReason(i, viaPress){
+  if (!viaPress && window.__rsDown && Date.now() - window.__rsDown < 600){ window.__rsDown = 0; return; }
   var m = aiAgent.msgs[i]; if(!m || m.role !== 'reasoning') return;
   m.open = !m.open; m._userToggled = true;
   // Opening anchors the panel's top to the top of the view; closing keeps
@@ -73633,6 +73681,7 @@ function aiRender(){
       // Plain string steps keep the legacy flat row.
       var _stepsHtml = m.steps.map(function(st, si){
         if (typeof st === 'string') return '<div class="ai-reason-step">' + _aiEsc(st) + '</div>';
+        if (st.spawn && !m.done && !m._session && typeof window.vdcSessionStart === 'function') window.vdcSessionStart(m, st);   // idempotent: the first live render of a spawn step opens its session
         var running = !m.done && si === m.steps.length - 1;
         var isDone = m.done || si < m.steps.length - 1;
         var open = !!(m.stepOpen && m.stepOpen[si]);
@@ -73659,7 +73708,7 @@ function aiRender(){
                + (st.spawn ? [['task', st.spawn.task], ['granted', st.spawn.granted], ['not granted', st.spawn.denied], ['lifetime', 'Retired when the task completes']].map(function(kv){ return '<div class="ai-tr2-kv"><span class="k">' + _aiEsc(kv[0]) + '</span><span class="v">' + _aiEsc(kv[1]) + '</span></div>'; }).join('') : '')
                + (st.detail || []).map(function(kv){ return '<div class="ai-tr2-kv"><span class="k">' + _aiEsc(kv[0]) + '</span><span class="v">' + _aiEsc(kv[1]) + '</span></div>'; }).join('')
                + (st.result ? '<div class="ai-tr2-kv res"><span class="k">result</span><span class="v">' + _aiEsc(st.result) + '</span></div>' : '')
-               + (st.spawn ? '<div class="ai-tr2-kv"><span class="k"></span><button type="button" style="border:none;background:none;padding:0;font-family:inherit;font-size:12px;color:var(--em-green);cursor:pointer" onclick="event.stopPropagation();aiacGo(\'nav\', \'agent-library.html#agents\')">View in Agent activity</button></div>' : '')
+               + (st.spawn ? '<div class="ai-tr2-kv"><span class="k"></span><button type="button" style="border:none;background:none;padding:0;font-family:inherit;font-size:12px;color:var(--em-green);cursor:pointer" onclick="event.stopPropagation();aiacGo(\'nav\', \'agent-library.html#agents' + (m._session ? '/' + m._session : '') + '\')">' + (m._session ? 'Open session' : 'View in Agent activity') + '</button></div>' : '')
                + '</div>'
              : '')
           + '</div>';
@@ -73776,7 +73825,7 @@ function aiRender(){
         + apRows
         + apTrail
         + apBtns
-        + '<div class="ai-approval-done"' + (m.gate.superseded ? ' style="color:var(--black-50)"' : '') + '>'+(m.gate.superseded?'⟲ ':'✓ ')+_aiEsc(m.gate.choice||'Approved')+(m.gate.superseded?'':' · you')+' · '+(m.gate.decidedAt||'')+'</div>'
+        + window.vdcReceiptHtml(m.gate)
         + '</div>';
     } else if(m.gate){
       var btns = m.gate.resolved
@@ -73789,7 +73838,7 @@ function aiRender(){
         // Marker = DS ai-sparkle (agent context update); was ⟲, illegible at 13px
         + (m.gate._syncNote && !m.gate.resolved ? '<div class="ai-gate-sync">'+(typeof _dsStoreIconSvg==='function' ? (_dsStoreIconSvg('ai-sparkle', 13)||'') : '')+'<span>'+m.gate._syncNote+'</span></div>' : '')
         + btns
-        + '<div class="ai-gate-done"' + (m.gate.superseded ? ' style="color:var(--black-50)"' : '') + '>'+(m.gate.superseded?'⟲ ':'✓ ')+_aiEsc(m.gate.choice||'Approved')+'</div>'
+        + window.vdcReceiptHtml(m.gate, 'gate')
         + '</div>';
     }
     // data-msgi (2026-09-21): a stable per-message index the scroll-anchor
@@ -73922,8 +73971,8 @@ function _aiPersistTranscript(){
         // page it left — it stays live here instead of reading "Interrupted". Rebuilt as the same two verbs; "Show me" is gone because you are there.
         var _cr = r.gate.carry, _done = function(msg){ if (typeof aiPushAgent === 'function') aiPushAgent('<p>' + msg + '</p>'); };
         r.gate.buttons = [
-          { label: 'Approve', primary: true, choice: 'Approved', fn: function(){ _carryDecide(_cr, true); if (typeof showToast === 'function') showToast('Approved \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Approved. ' + (_cr.task ? 'The task shows as approved in the Agent Library and Activity.' : 'The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.')); } },
-          { label: 'Decline', primary: false, choice: 'Declined', fn: function(){ _carryDecide(_cr, false); if (typeof showToast === 'function') showToast('Declined \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Declined. Nothing runs, and the request is recorded as denied.'); } }
+          { label: 'Approve', primary: true, choice: 'Approved', fn: function(){ _carryDecide(_cr, true); if (typeof showToast === 'function') showToast('Approved \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Approved. ' + (_cr.task ? 'The task shows as approved in the Agent Library and ' + window.vdcAuditLink('activity') + '.' : 'The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.')); } },
+          { label: 'Decline', primary: false, choice: 'Declined', fn: function(){ _carryDecide(_cr, false); if (typeof showToast === 'function') showToast('Declined \u2014 ' + _cr.skill + ' on ' + _cr.wlName); _done('Declined. Nothing runs, and the request is recorded as denied in ' + window.vdcAuditLink('activity') + '.'); } }
         ];
         r.gate.resolved = false; r.gate.superseded = false; window.__carriedGate = r;
       } else if (r.gate && !r.gate.resolved){
@@ -74536,7 +74585,7 @@ function aiOpenHeldGate(id){
     },
     buttons: [{ label: 'Approve', primary: true, choice: 'Approved', fn: function(){
       _aiTaskOverride(id, 'done');
-      aiPushAgent('Approved — the agent resumes from the commit. The record lands in <strong>Activity</strong>.');
+      aiPushAgent('Approved — the agent resumes from the commit. The record lands in ' + window.vdcAuditLink('activity') + '.');
       aiSetBusy(false);
     } }]
   });
@@ -75474,6 +75523,7 @@ function aiGateClick(i){
   // approving the write makes the API-only plan the real cart
   if (m.gate.approval && btn.primary) _aiBgPlanInstall();
   m.gate.resolved = true; m.gate.choice = btn.choice || btn.label;
+  if (aiAgent._sessionTask && !m.gate.carry && typeof window.vdcSessionSet === 'function') window.vdcSessionSet(aiAgent._sessionTask, btn.primary ? 'done' : (/^decline/i.test(String(btn.choice || btn.label || '')) ? 'cancelled' : ''));   // the decision settles the session the spawn opened
   if (typeof vdcClearQuickPrompts === 'function') vdcClearQuickPrompts();   // the decision is made: its questions are moot
   aiAgent._traceBlock = null; aiAgent._sayBlock = null;   // an answered gate ends the thinking turn
   // gate answered → the board task is the agent's again
@@ -75489,6 +75539,7 @@ function aiGateClick(i){
   m.gate.decidedAt = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });   // decision receipt (PRD FR-09)
   aiAgent.activeGate = null; aiRender();
   if(typeof btn.fn === 'function') btn.fn();
+  if (/^decline/i.test(String(btn.choice || btn.label || ''))) setTimeout(function(){ if (typeof window.vdcReofferStarters === 'function') window.vdcReofferStarters(); }, 500);   // backed out: the starters come back
 }
 function _aiActionHtml(label, running){
   var ic = running
@@ -77793,7 +77844,7 @@ function _carryDecide(cr, approve){
 function _hubApproveRequest(cr){
   if (!cr) return; _carryDecide(cr, true);
   if (typeof showToast === 'function') showToast('Approved \u2014 ' + (cr.skill || 'Restore data') + ' on ' + (cr.wlName || 'the workload'));
-  if (typeof aiPushAgent === 'function') aiPushAgent('<p>Approved. ' + (cr.task ? 'The task shows as approved in the Agent Library and Activity.' : 'The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.') + '</p>');
+  if (typeof aiPushAgent === 'function') aiPushAgent('<p>Approved. ' + (cr.task ? 'The task shows as approved in the Agent Library and ' + window.vdcAuditLink('activity') + '.' : 'The request is out of the Agent Hub\u2019s awaiting list and Activity lists it as approved.') + '</p>');
 }
 // Shared Decline for approval gates that were authored with Approve only. Nothing runs; the walk-through ends and the agent says so.
 function _aiDeclineButton(){
@@ -77803,7 +77854,7 @@ function _aiDeclineButton(){
     aiAgent._released = true; if (typeof aiGlow === 'function') aiGlow(false);
     aiAgent.steps = []; aiAgent.idx = 0; if (typeof aiSetBusy === 'function') aiSetBusy(false);
     if (typeof showToast === 'function') showToast('Declined \u2014 nothing was restored');
-    if (typeof aiPushAgent === 'function') aiPushAgent('<p>Declined. Nothing runs, and the request is recorded as denied.</p>');
+    if (typeof aiPushAgent === 'function') aiPushAgent('<p>Declined. Nothing runs, and the request is recorded as denied in ' + window.vdcAuditLink('activity', aiAgent._sessionTask) + '.</p>');
   } };
 }
 function _hubDeclineButton(rq){
@@ -77812,7 +77863,7 @@ function _hubDeclineButton(rq){
     if (aiAgent.showing === true && typeof aiShowStop === 'function') aiShowStop(true);
     aiAgent.steps = []; aiAgent.idx = 0; if (typeof aiSetBusy === 'function') aiSetBusy(false);
     if (typeof showToast === 'function') showToast('Declined \u2014 ' + (rq.skill || 'Restore data') + ' on ' + (rq.wlName || 'the workload'));
-    if (typeof aiPushAgent === 'function') aiPushAgent('<p>Declined. Nothing runs, and the request is recorded as denied.</p>');
+    if (typeof aiPushAgent === 'function') aiPushAgent('<p>Declined. Nothing runs, and the request is recorded as denied in ' + window.vdcAuditLink('activity') + '.</p>');
   } };
 }
 function _hubStageSilently(sc, rq){
@@ -79141,10 +79192,10 @@ function aiOnRestoreStarted(n, rcOpts){
   //   { tone:'n', chip:'Job running', txt:'Track the job and per-item results in Activity', sub:'Session detail, timings and the audit trail', btn:'Open Activity', nav:'agent-library.html#agents' },
   //   { tone:'n', chip:'Follow-up', txt:'Spot-check the restored data once the job finishes', sub:'Preview any restored item to confirm its values came back as expected', btn:'Got it', toast:'Spot-check noted' }
   // ]
-  aiPushCard({
-    headline: 'Restore job started — ' + n + ' ' + itemsWord + ' queued.',
-    headsub: 'Writing in place to the source ' + wlLbl + ' environment · ' + approvedBy + ' · progress is live on the Summary and in <a href="agent-library.html#agents" class="aiac-more">Activity</a>'
-  });
+  // ONE SPOKEN OUTCOME, LINKED TO THE AUDIT TRAIL (user 2026-12-15, replaces the separate result card): the agent says what started and
+  // where the record lives. The job is async, so it says started, never finished.
+  var _more = !(typeof _aiRecQueue !== 'undefined' && _aiRecQueue.length);
+  aiPushAgent('<p>Restore started. ' + n + ' ' + itemsWord + ' queued, writing in place to the source ' + wlLbl + ' environment (' + approvedBy + '). Follow it, and the audit trail of who approved what, in ' + window.vdcAuditLink('activity', aiAgent._sessionTask) + '.</p>' + (_more ? '<p>Anything else you\u2019d like to recover?</p>' : ''));
   var _bt = (typeof _aiBoardActive === 'function') ? _aiBoardActive() : null;
   if (_bt){
     // set on the TASK, not by flow id \u2014 the same flow can appear twice
@@ -79165,7 +79216,6 @@ function aiOnRestoreStarted(n, rcOpts){
     setTimeout(_aiRecQueueNext, 900);
     return;
   }
-  aiPushAgent("Anything else you'd like to recover?");
   aiSetBusy(false);
 }
 </script>
@@ -82093,6 +82143,63 @@ window.cpRemeasure = function (list) {
   l.addEventListener('blur', function () { hot = false; kick(); });
   if (window.MutationObserver) new MutationObserver(kick).observe(l, { attributes: true, attributeFilter: ['class'] });
   kick();
+})();
+</script>
+<script id="dock-js">
+/* Auto-dock. Collaborative moments (the agent opens a page surface) step a full-width panel down to its docked width, automatically and with no message.
+   Agent-led answers never reach these hooks, so they stay full width. Expanding again during a workflow is the user's override until New chat or close.
+   Why: overlays and editors are laid out as right: var(--ai-w), which is 100vw at full width, so they opened invisibly behind the panel.
+   Each hook is wrapped only where the page defines it. */
+(function(){
+  var userFull = false, flow = false;
+  function autoDock(){
+    /* no override memory (user 2026-12-15): whatever the agent or a Review click opens is invisible behind a full-width panel, so it docks every time, not just the first */
+    flow = true;
+    if (!document.body.classList.contains('ai-full')) return false;
+    aiToggleFull();
+    return true;   /* docked by this call */
+  }
+  /* SCROLL ANCHOR across a width change: the transcript re-wraps and the Quick Prompts strip changes height, and the browser clamps scrollTop,
+     which cropped the approval card. Remember the bottom (or the first visible message) and hold it until layout settles. */
+  var settle = null;
+  function holdScroll(){
+    var bd = document.getElementById('aiBody'); if (!bd) return;
+    var atBottom = bd.scrollHeight - bd.scrollTop - bd.clientHeight < 48, anchor = null, off = 0;
+    if (!atBottom){
+      var top = bd.getBoundingClientRect().top;
+      for (var i = 0; i < bd.children.length; i++){ var r = bd.children[i].getBoundingClientRect(); if (r.bottom > top){ anchor = bd.children[i]; off = r.top - top; break; } }
+    }
+    function restore(){
+      if (atBottom) bd.scrollTop = bd.scrollHeight;
+      else if (anchor && anchor.isConnected) bd.scrollTop += (anchor.getBoundingClientRect().top - bd.getBoundingClientRect().top) - off;
+    }
+    if (settle) settle.stop();
+    var ro = new ResizeObserver(restore); ro.observe(bd); var ch = document.getElementById('aiChips'); if (ch) ro.observe(ch);
+    var t = setTimeout(function(){ restore(); ro.disconnect(); settle = null; }, 520);
+    settle = { stop: function(){ clearTimeout(t); ro.disconnect(); } };
+    requestAnimationFrame(restore);
+  }
+  function wrap(name, when){
+    var f = window[name]; if (typeof f !== 'function' || f.__dock) return;
+    /* Whatever the agent opens is laid out from --ai-w, which changes the instant the class flips while the panel is still sliding. Opening it at once put it on top of
+       the panel's old width (a ghost of both states), so when this call docked the panel the opening waits for the width transition (.24s) to finish. */
+    var w = function(){
+      var self = this, args = arguments;
+      if (when && !when.apply(self, args)) return f.apply(self, args);
+      if (autoDock()){ setTimeout(function(){ f.apply(self, args); }, 270); return; }
+      return f.apply(self, args);
+    };
+    w.__dock = true; window[name] = w;
+  }
+  function wrapAll(){
+    ['_wsReveal', 'aiShowStart', 'vdcOpenRotReview', 'openSessionModal', 'openAgentTaskModal', 'openAgentRunModal', 'openAgentRunDrawer', 'openJobDrawer'].forEach(function(n){ wrap(n); });
+    wrap('rotShowView', function(closePanel, openDetail){ return openDetail === true; });   /* Policies page: only the Review path (open the detail), not the left-nav File ROT click */
+  }
+  var _tog = window.aiToggleFull;
+  window.aiToggleFull = function(){ var was = document.body.classList.contains('ai-full'); holdScroll(); var r = _tog.apply(this, arguments); if (!was && flow) userFull = true; return r; };
+  var _new = window.aiNewChat; if (typeof _new === 'function') window.aiNewChat = function(){ userFull = false; flow = false; return _new.apply(this, arguments); };
+  var _close = window.aiClose; if (typeof _close === 'function') window.aiClose = function(){ userFull = false; flow = false; return _close.apply(this, arguments); };
+  wrapAll(); window.addEventListener('load', function(){ wrapAll(); setTimeout(wrapAll, 50); setTimeout(wrapAll, 600); });
 })();
 </script>
 </body>
