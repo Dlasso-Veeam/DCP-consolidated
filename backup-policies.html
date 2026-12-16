@@ -5,12 +5,14 @@
 var ROT_EMBED = /[?&]embed=1\b/.test(location.search);
 function tellHost(m){ try { parent.postMessage(m, '*'); } catch (e) {} }
 try { if (ROT_EMBED) document.documentElement.classList.add('rot-embed'); } catch (e) {}
+try { if (/[?&]noask=1\b/.test(location.search)) document.documentElement.classList.add('rot-noask'); } catch (e) {}   /* the AI-mode prototype: its panel is open beside this frame */
 </script>
 <style>
 html.rot-embed, html.rot-embed body { background: transparent !important; }
 html.rot-embed body > *:not(#rotEditor):not(script):not(style) { display: none !important; }
 html.rot-embed .rot-editor { left: 0; right: 0; top: 0; }
 /* shown inside the host's modal: the host carries the close, so the page header's breadcrumb and help are dropped; the policy title and its actions remain */
+html.rot-noask .rot-alert-acts { justify-content: flex-end; }   /* AI-mode prototype: the decision buttons sit at the card's right edge, like Edit Policy */
 html.rot-embed .rot-ed-bc, html.rot-embed .rot-help { display: none; }   /* the breadcrumb and help are the page's; the policy's own title stays, left of its actions */
 </style>
 <script>/* gate pre-hide: a still-valid session hides the password gate before the first paint (the in-body check sits behind blocking scripts, so the gate flashed on every page-to-page jump) */
@@ -16415,7 +16417,7 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
     // recommendation card offers. "Ask Veeam Intelligence" only makes sense while the panel is closed — with it already open
     // beside the page it reads like a mistake — so it appears for a visitor who arrived here directly. The strip redraws when the
     // panel opens or closes (see the observer below). DS buttons, same as Edit Policy above: Primary + Secondary at 36px.
-    var panelOpen = document.body.classList.contains('ai-open');
+    var panelOpen = document.body.classList.contains('ai-open') || /[?&]noask=1/.test(location.search);   /* noask=1: the AI-mode prototype embeds this page beside its own open panel */
     var acts = '<div class="rot-alert-acts"><button type="button" class="plv-btn plv-btn-primary" data-tooltip="Activates the policy exactly as drafted" onclick="rotAgentSave()">Activate</button>'
       + '<button type="button" class="plv-btn plv-btn-secondary" data-tooltip="Decline this recommendation. No policy is created." onclick="rotDismissAsk()">Dismiss</button>'
       + (panelOpen ? '' : (typeof vdcAiAsk === 'function' ? vdcAiAsk({ onclick:'rotAsk()' }) : ''))   /* shared lit icon button (2026-12-09); last in the row so it never splits the two decision buttons (2026-12-10) */
