@@ -8832,6 +8832,15 @@ body.aim.ai-open #aimVeil { --aim-t: calc(var(--aim-dj) + var(--aim-inset)); --a
 body.aim.ai-open :is(.ws-overlay, .policy-ladder-backdrop, .diff-drawer-backdrop, .ws-followup-backdrop, .pol-drawer-backdrop, .bn-backdrop) {
   inset: auto; top: calc(var(--aim-dj) + var(--aim-inset)); left: calc(72px + var(--aim-gap-l)); right: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px)); bottom: var(--aim-inset); border-radius: var(--aim-radius); }
 body.aim.ai-open .ws-modal { top: calc(var(--aim-dj) + var(--aim-inset) + 24px); left: calc(72px + var(--aim-gap-l) + 24px); right: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px) + 24px); bottom: calc(var(--aim-inset) + 24px); }
+/* THE RESTORE WIZARD IS A PAGE IN AI MODE, NOT A MODAL (user 2026-12-17, "i like the layer version"; navigation rule B).
+   It takes the policy page's grammar: no scrim, no margin, no shadow, the workspace card's own box and radius. Its header carries the way back
+   (icon-only back button, tooltip names the page the person came from), a trail whose first crumb is that page, and the title; the close X is retired in AI mode. */
+body.aim.ai-open .ws-overlay { background: transparent; }
+body.aim.ai-open .ws-modal { top: calc(var(--aim-dj) + var(--aim-inset)); left: calc(72px + var(--aim-gap-l)); right: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px)); bottom: var(--aim-inset); border: 0; border-radius: var(--aim-radius); box-shadow: none; }
+@media (prefers-reduced-motion: no-preference) {
+  body.aim.ai-open .ws-overlay.open { animation: none; }
+  body.aim.ai-open .ws-overlay.open .ws-modal { animation: wsOvIn 180ms ease; }   /* a page arrives by fading in place: nothing rises or scales */
+}
 #aimBokeh { position: absolute; inset: 0; overflow: hidden; background: var(--aim-shell); transition: filter 0.7s ease;
   -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000),
     radial-gradient(circle at 100% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), radial-gradient(circle at 0% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)),
@@ -9111,6 +9120,8 @@ body.aim { --nv-top: 52px; }   /* the breadcrumb row's height: the page starts h
 .nv-head { flex: none; display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: var(--nv-top); padding: 12px 24px; min-width: 0; background: var(--white); }   /* the height is fixed so the control on the row never moves the page */
 .nv-back { flex: none; }
 .nv-back svg { flex: none; display: block; }
+.nv-back-i { width: 28px; padding: 0; justify-content: center; }   /* icon-only: the destination rides the tooltip and the accessible name, so it never has to fit in the row */
+
 /* Vision Breadcrumbs (Figma Veeam Vision, node 93:33765): Body/B3 14/20 Circular Pro Book, Black/S70 text, 12px chevron, 4px gaps */
 .nv-crumbs { min-width: 0; }
 .nv-crumbs ol { display: flex; align-items: center; gap: 4px; margin: 0; padding: 0; list-style: none; }
@@ -9201,6 +9212,57 @@ body.aim.ai-open #vdcRotOv.aim-rl.is-in { animation: nvBg .45s ease-out both; }
 body.aim #vdcRotOv.is-in > .nv-head, body.aim #vdcRotOv.is-in > iframe { animation: aimFadeIn .45s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .nv-load, #vdcRotOv.is-in, #vdcRotOv.is-in > *, .nv-steps li > .nv-st::before { animation: none !important; } }
 </style>
+<script id="vdc-wf">
+/* VDC WAYFINDING (2026-12-17), the one header for every page the agent brings the person to in AI mode: back, trail, object name, actions.
+   Four slots, always in this order, always the same geometry:
+     back     icon-only 36px button; its tooltip and accessible name say where it goes ("Back to Protected Data"). Omitted when there is nowhere to go back to.
+     trail    where this page lives in the product. A crumb that goes somewhere is a link (Black/S100, underlined); one that does not is plain (Black/S60).
+     title    the name of the object (18/22 Medium), one line.
+     actions  whatever the page needs, right-aligned; `wf-act` styles an icon-only 36px action.
+   Usage: VdcWf.html({ back: { label: 'Protected Data', onclick: 'goBack()' }, trail: [{ t: 'Policies' }, { t: 'File ROT', cur: 1 }], title: 'Stale SharePoint content', actions: '' })
+   The same code is in backup-policies.html (the policy page the review frame loads); they render one header, so change both together. */
+(function(){
+  if (window.VdcWf) return;
+  var CSS = ''
+    + '.wf { flex: none; display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 72px; padding: 0 24px; min-width: 0; background: var(--white); border-bottom: 1px solid var(--border-light); font-family: "Circular Pro", sans-serif; color: var(--black-100); }\n'
+    + '.wf-back, .wf-act { flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 4px; background: var(--white); color: var(--black-100); cursor: pointer; }\n'
+    + '.wf-back:hover, .wf-act:hover { background: var(--black-5); }\n'
+    + '.wf-back:focus-visible, .wf-act:focus-visible, .wf-link:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #008436; }\n'
+    + '.wf-back svg, .wf-act svg { display: block; flex: none; }\n'
+    + '.wf-back svg path, .wf-act svg path { fill: currentColor; }\n'
+    + '.wf-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n'
+    + '.wf-trail ol { display: flex; align-items: center; gap: 4px; height: 20px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; font-weight: 450; letter-spacing: 0.07px; color: var(--black-60); white-space: nowrap; min-width: 0; }\n'
+    + '.wf-trail li { display: inline-flex; align-items: center; gap: 4px; flex: none; }\n'
+    + '.wf-trail li:last-child { flex: 0 1 auto; min-width: 0; }\n'
+    + '.wf-trail li > span:not(.wf-sep) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n'
+    + '.wf-sep { display: inline-flex; flex: none; color: var(--black-30); }\n'
+    + '.wf-link { color: var(--black-100); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 2px; }\n'
+    + '.wf-link:hover { color: var(--green); }\n'
+    + '.wf-title { min-width: 0; font-size: 18px; line-height: 22px; font-weight: 500; color: var(--black-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n'
+    + '.wf-acts { flex: none; display: flex; align-items: center; gap: 8px; }\n';
+  var BACK = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
+  var CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>';
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function inject(){
+    if (document.getElementById('vdc-wf-css')) return;
+    var s = document.createElement('style'); s.id = 'vdc-wf-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s);
+  }
+  function html(o){
+    inject(); o = o || {};
+    var back = o.back ? '<button type="button" class="wf-back" data-tooltip="Back to ' + esc(o.back.label) + '" aria-label="Back to ' + esc(o.back.label) + '" onclick="' + esc(o.back.onclick) + '">' + BACK + '</button>' : '';
+    var trail = (o.trail || []).map(function(c, i){
+      var inner = c.onclick
+        ? '<a class="wf-link" role="link" tabindex="0" onclick="' + esc(c.onclick) + '" onkeydown="if(event.key===\'Enter\'){' + esc(c.onclick) + '}">' + esc(c.t) + '</a>'
+        : '<span' + (c.cur ? ' aria-current="page"' : '') + '>' + esc(c.t) + '</span>';
+      return '<li>' + (i ? '<span class="wf-sep" aria-hidden="true">' + CHEV + '</span>' : '') + inner + '</li>';
+    }).join('');
+    return '<div class="wf" role="banner">' + back
+      + '<div class="wf-main"><nav class="wf-trail" aria-label="Breadcrumb"><ol>' + trail + '</ol></nav><div class="wf-title" title="' + esc(o.title) + '">' + esc(o.title) + '</div></div>'
+      + (o.actions ? '<div class="wf-acts">' + o.actions + '</div>' : '') + '</div>';
+  }
+  window.VdcWf = { html: html, css: CSS };
+})();
+</script>
 </head>
 <body>
 <script>/* A conversation-led handoff lands with the panel ALREADY OPEN (user 2026-11-12: the panel collapsed while navigating and only reopened after the page loaded). Same open state aiOpen sets, applied before first paint. */
@@ -44233,6 +44295,11 @@ function _wsHeaderPath(wl) {
     + '<span' + (user ? '' : ' class="bc-current"') + ' data-tooltip="' + wsEscape(noun + orgs[0].name) + '">' + wsEscape(orgs[0].name) + '</span>'
     + (user ? sep + '<span class="bc-current" data-tooltip="' + wsEscape('User ' + user.name) + '">' + wsEscape(user.name) + '</span>' : '') + '</nav>';
 }
+// AI mode: the wizard is a page the agent brought the person to, so its header carries the way back (rule B). The back button, the first crumb and the
+// old close X all do the one thing the X did: cancel (with its confirm) before the job starts, close once it has been handed off.
+function wsAimB() { return document.body.classList.contains('aim') && document.body.classList.contains('ai-open'); }
+function wsAimFrom() { return (document.title || '').split(/\s[\u2014\u2013-]\s/)[0] || 'Protected Data'; }
+function wsAimBack() { if (ws.restoreInitiated) closeWorkspace(); else wsCancel(); }
 function wsRenderTopbar() {
   // OVERLAY HEADER (Figma 9303:90358, 2026-09-04): restore-point tile +
   // "Restore N items • <Workload>" (Single Line/Title, Avant Garde 24/32,
@@ -44247,6 +44314,15 @@ function wsRenderTopbar() {
   var wl = (typeof planActiveWorkload === 'function') ? planActiveWorkload() : null;
   var _tbExp = (typeof wsIsOktaExport === 'function') && wsIsOktaExport();
   var _ic = function(name, size){ return (typeof _dsStoreIconSvg === 'function' ? (_dsStoreIconSvg(name, size) || '') : ''); };
+  if (wsAimB() && window.VdcWf) {   // AI mode: the shared wayfinding header (back, trail, object name, actions), the same one the policy page wears
+    var _from = wsAimFrom(), _orgs = (typeof _wsCartOrgCounts === 'function') ? _wsCartOrgCounts() : [], _u = (typeof _wsGwsJobUser === 'function') ? _wsGwsJobUser() : null;
+    var _trail = [{ t: _from, onclick: 'wsAimBack()' }, { t: _tbExp ? 'Export job' : 'Restore job' }];
+    if (wl && _orgs.length === 1) { _trail.push({ t: wl === 'Okta WIC' ? 'Okta' : wl }); _trail.push({ t: _orgs[0].name }); if (_u) _trail.push({ t: _u.name }); }
+    _trail[_trail.length - 1].cur = 1;
+    el.innerHTML = VdcWf.html({ back: { label: _from, onclick: 'wsAimBack()' }, trail: _trail, title: _wsJobTitle(noun),
+      actions: '<button class="wf-act" type="button" data-tooltip="' + (_tbExp ? 'Export' : 'Restore') + ' guide" aria-label="' + (_tbExp ? 'Export' : 'Restore') + ' guide" onclick="wsToggleHelpDrawer()">' + _ic('help-circle-outlined', 20) + '</button>' });
+    return;
+  }
   el.innerHTML =
     '<div class="ws-hd">'
       + '<span class="ws-hd-tile">' + _ic('restore-point', 24) + '</span>'
@@ -83051,15 +83127,8 @@ window.cpRemeasure = function (list) {
   function crumbCtl(){ return ''; }   /* placement settled on Inside: the review control is retired */
   function rlBuild(){
     var ov = document.createElement('div'); ov.id = 'vdcRotOv'; ov.className = 'aim-rl'; ov.setAttribute('role', 'region'); ov.setAttribute('aria-label', 'Policy review'); ov.tabIndex = -1;
-    var src = (window.VDC_BASE || '') + (location.protocol === 'file:' ? 'backup-policies.html' : 'backup-policies') + '?embed=1&noask=1#rot-review';   /* the local server drops the query from .html, which would turn the embed off */
-    ov.innerHTML = '<div class="nv-head">'
-      + '<button type="button" class="ws-btn ws-btn-secondary ws-btn-sm nv-back" data-rl-close aria-label="Back to ' + esc(RL.origin) + '" title="Back to ' + esc(RL.origin) + '">' + NV_BACK + '<span>Back</span></button>'
-      + '<nav class="nv-crumbs" aria-label="Breadcrumb"><ol>'
-      +   '<li class="nv-crumb"><span>Policies</span>' + NV_CHEV + '</li>'
-      +   '<li class="nv-crumb"><span>File ROT</span>' + NV_CHEV + '</li>'
-      +   '<li class="nv-crumb" aria-current="page"><span id="vroTitle">Stale SharePoint content \u2014 Retail Division</span></li>'
-      + '</ol></nav>'
-      + crumbCtl() + '</div>'
+    var src = (window.VDC_BASE || '') + (location.protocol === 'file:' ? 'backup-policies.html' : 'backup-policies') + '?embed=1&noask=1&from=' + encodeURIComponent(RL.origin) + '#rot-review';   /* the local server drops the query from .html, which would turn the embed off */
+    ov.innerHTML = ''   /* the header is the page's own, built from the shared wayfinding component (wayfinding.js), so the policy and the restore wizard wear the same one */
       + '<div class="nv-load" role="status" aria-live="polite"></div>'
       + '<iframe id="vdcRotFrame" title="Policy review" src="' + esc(src) + '"></iframe>';
     ov.addEventListener('click', function(e){ if (e.target.closest('[data-rl-close]')) { rlClose(); return; } var cb = e.target.closest('[data-crumb]'); if (cb) setCrumb(cb.getAttribute('data-crumb')); });
