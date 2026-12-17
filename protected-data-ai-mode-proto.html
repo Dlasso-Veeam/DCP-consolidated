@@ -3927,6 +3927,9 @@ body.ai-hx-transcript .ai-foot { display: none; }
 .aiac-exec.off .aiac-exec-lock { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; border-radius: 50%; background: var(--white); border: 1px solid var(--border-light); display: inline-flex; align-items: center; justify-content: center; color: var(--black-60); }
 .aiac-exec.off .aiac-exec-lock svg { width: 11px; height: 11px; margin: 0; }
 .aiac-act + .aiac-act { margin-top: 8px; }
+/* the tile's action sits at the right edge of the card, as every decision row in the panel does (user 2026-12-17: one rule for single and multiple actions). A second button (Watch) lands to its left. flow-root lets the card contain the float. */
+.aiac-act { display: flow-root; }
+.aiac-act > .aiac-btn { float: right; margin-left: 8px; }
 /* subtle hover (user 2026-09-02) — border deepens one ramp step + a soft
    lift; same treatment on the approval tile (decision-unit grammar) */
 .aiac-act:hover { border-color: var(--border); }
@@ -8767,6 +8770,7 @@ body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-i
 @property --aim-fill { syntax: '<number>'; inherits: true; initial-value: 0; }   /* 0 = the card is a hole in the background, 1 = the background runs across it (a loading state) */
 @property --aim-t   { syntax: '<length>'; inherits: true;  initial-value: 0px; }
 @property --aim-l   { syntax: '<length>'; inherits: true;  initial-value: 0px; }
+@property --aim-lb  { syntax: '<length>'; inherits: true;  initial-value: 0px; }   /* the rail band's width: grows leftwards out of the card's left edge (see the veil) */
 @property --aim-rt  { syntax: '<length>'; inherits: true;  initial-value: 0px; }
 @property --aim-b   { syntax: '<length>'; inherits: true;  initial-value: 0px; }
 @property --aim-rad { syntax: '<length>'; inherits: true;  initial-value: 0px; }
@@ -8787,6 +8791,7 @@ body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-i
   --aim-ink-40: #8f9094;
   --aim-green: #5bbc7b;                      /* the AI gradient's own green stop: text and fills on dark (6.8:1 on the shell), with shell-dark text on a fill */
   --aim-green-line: #2f6b4c;
+  --aim-green-hover: color-mix(in srgb, var(--aim-green) 78%, var(--aim-ink));      /* ADAPTATION (the DS publishes no dark Button): primary hover steps toward the ink. The panel's remap points --em-green-accent at the fill's own green, so the published hover (Green/S70) was identical to rest */
   --chip-green: #01804a;                     /* Vision Chip, Mode=Dark, Type=Green, State=Default: fill (Figma 26278:555709 main component) */
   --chip-green-hover: #1a9e66;               /* same set, State=Hover */
   --chip-ink: #ffffff;                       /* same set: label and icon are white */
@@ -8819,9 +8824,14 @@ body.aim.ai-open { --ai-w: 450px; }
 /* the veil: a full-window layer that paints the living background everywhere EXCEPT a rounded hole where the
    workspace card shows through. The hole is cut by four bands and four corner pieces, all driven by the same five
    registered lengths, so card, rim and background transition as one. */
-#aimVeil { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; --aim-r: 200vmax; clip-path: circle(var(--aim-r) at var(--aim-ox, 36px) var(--aim-oy, 50vh)); transition: --aim-fill 0.45s ease, --aim-t 0.24s ease, --aim-l 0.24s ease, --aim-rt 0.24s ease, --aim-b 0.24s ease, --aim-rad 0.24s ease; }
-body.aim #aimVeil { display: block; }
-body.aim.ai-open #aimVeil { --aim-t: calc(var(--aim-dj) + var(--aim-inset)); --aim-l: calc(72px + var(--aim-gap-l)); --aim-rt: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px)); --aim-b: var(--aim-inset); --aim-rad: var(--aim-radius); }
+#aimVeil { position: fixed; inset: 0; z-index: 40; pointer-events: none; display: none; --aim-r: 200vmax; clip-path: circle(var(--aim-r) at var(--aim-ox, 36px) var(--aim-oy, 50vh)); transition: --aim-fill 0.45s ease, --aim-t 0.24s ease, --aim-lb 0.24s ease, --aim-rt 0.24s ease, --aim-b 0.24s ease, --aim-rad 0.24s ease; }
+body.aim #aimVeil { display: block; --aim-l: calc(72px + var(--aim-gap-l)); }   /* the card's left edge never travels: it is where the rail ends from the first frame. The rail's background grows out of it to the left (--aim-lb), instead of a strip sweeping in from x=0 to the right (user 2026-12-17) */
+body.aim.ai-open #aimVeil { --aim-t: calc(var(--aim-dj) + var(--aim-inset)); --aim-lb: calc(72px + var(--aim-gap-l)); --aim-rt: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px)); --aim-b: var(--aim-inset); --aim-rad: var(--aim-radius); }
+/* scrims in AI mode: the workspace card is the only surface a scrim may dim. They used to cover the full window height (and the wizard's ran from the dev bar to the bottom edge), so the shim showed
+   above and below the card on the dark shell and had square corners. Same geometry and corner radius as the card; the restore wizard's own margin is measured from the card, not the window. */
+body.aim.ai-open :is(.ws-overlay, .policy-ladder-backdrop, .diff-drawer-backdrop, .ws-followup-backdrop, .pol-drawer-backdrop, .bn-backdrop) {
+  inset: auto; top: calc(var(--aim-dj) + var(--aim-inset)); left: calc(72px + var(--aim-gap-l)); right: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px)); bottom: var(--aim-inset); border-radius: var(--aim-radius); }
+body.aim.ai-open .ws-modal { top: calc(var(--aim-dj) + var(--aim-inset) + 24px); left: calc(72px + var(--aim-gap-l) + 24px); right: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px) + 24px); bottom: calc(var(--aim-inset) + 24px); }
 #aimBokeh { position: absolute; inset: 0; overflow: hidden; background: var(--aim-shell); transition: filter 0.7s ease;
   -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000), linear-gradient(#000, #000),
     radial-gradient(circle at 100% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), radial-gradient(circle at 0% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)),
@@ -8830,15 +8840,20 @@ body.aim.ai-open #aimVeil { --aim-t: calc(var(--aim-dj) + var(--aim-inset)); --a
     radial-gradient(circle at 100% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), radial-gradient(circle at 0% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)),
     radial-gradient(circle at 100% 0%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), radial-gradient(circle at 0% 0%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), linear-gradient(rgb(0 0 0 / var(--aim-fill)), rgb(0 0 0 / var(--aim-fill)));
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-size: 100% var(--aim-t), 100% var(--aim-b), var(--aim-l) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
-  mask-size: 100% var(--aim-t), 100% var(--aim-b), var(--aim-l) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
-  -webkit-mask-position: left 0 top 0, left 0 bottom 0, left 0 top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0;
-  mask-position: left 0 top 0, left 0 bottom 0, left 0 top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0; }
+  -webkit-mask-size: 100% var(--aim-t), 100% var(--aim-b), var(--aim-lb) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
+  mask-size: 100% var(--aim-t), 100% var(--aim-b), var(--aim-lb) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
+  -webkit-mask-position: left 0 top 0, left 0 bottom 0, left calc(var(--aim-l) - var(--aim-lb)) top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0;
+  mask-position: left 0 top 0, left 0 bottom 0, left calc(var(--aim-l) - var(--aim-lb)) top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0; }
 #aimFrame { position: absolute; top: var(--aim-t); left: var(--aim-l); right: var(--aim-rt); bottom: var(--aim-b); border-radius: var(--aim-rad); }
 #aimFrame::before { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--aim-rad) + 2px); padding: 2px; opacity: 0; pointer-events: none;
   background: conic-gradient(from calc(90deg + var(--aim-a)), var(--ai-stops));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 body.aim.ai-open #aimFrame::before { opacity: 0.2; }
+/* the running edge outlines the workspace card, not the viewport: same box, same radius (user 2026-12-17: it extended above and below the card and did not follow the rounded corners). The container's overflow clip carries the radius, so the blurred halo stops at the card edge too. */
+body.aim.ai-open #aiWorkingGlow { top: calc(var(--aim-dj) + var(--aim-inset)); left: calc(72px + var(--aim-gap-l)); right: calc(var(--ai-w) + var(--aim-gap-r) + var(--aim-sb, 0px)); bottom: var(--aim-inset); border-radius: var(--aim-radius); }
+body.aim.ai-open #aiWorkingGlow::before, body.aim.ai-open #aiWorkingGlow::after { border-radius: var(--aim-radius); }
+body.aim.ai-open:not(.ai-full) #aimFrame::before { transition: opacity 0.3s ease; }
+body.aim.ai-full #aimFrame::before { opacity: 0; }   /* full screen has no workspace card to outline: the frame's width is negative there (the panel is wider than the room beside the rail), which left its 2px rim as a 4px vertical strip beside the rail */
 .app, .main, .ai-panel { transition-property: width, margin, border-radius; transition-duration: 0.24s; transition-timing-function: ease; }
 
 /* ---------- the living background: gradients that travel, change colour and turn; bokeh blurred to colour ---------- */
@@ -8909,11 +8924,21 @@ body.aim-in .ai-body > :nth-child(n+5) { animation-delay: 0.62s; }
 body.aim-in .ai-foot { animation: aimRise 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) 0.5s both; }
 @keyframes aimRise { from { opacity: 0; transform: translateY(16px); filter: blur(6px); } to { opacity: 1; transform: none; filter: blur(0); } }
 
-/* ---------- exit: quicker than the entrance, content gives way first ---------- */
-body.aim-out #aimVeil { transition-duration: 0.46s; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
-body.aim-out .app, body.aim-out .main, body.aim-out .ai-panel { transition-duration: 0.46s; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); }
+/* ---------- exit: the entrance played backwards (user 2026-12-17) ----------
+   Open: the shape grows first, then the panel content rises in (head, transcript, composer) and the rail background grows out of the card edge.
+   Close: the content gives way in the reverse order (composer, transcript, head), the shape closes once the content has started to leave, and the rail
+   returns last. Same family of curve as the entrance but symmetric, so the end of the close is as soft as the start of the open. The veil, the card
+   and the panel share one duration, delay and curve, so the hole in the background never drifts from the card edge. */
+body.aim-out { --aim-out-dur: 0.62s; --aim-out-delay: 0.14s; --aim-out-ease: cubic-bezier(0.65, 0, 0.35, 1); }
+body.aim-out #aimVeil, body.aim-out .app, body.aim-out .main, body.aim-out .ai-panel { transition-duration: var(--aim-out-dur); transition-delay: var(--aim-out-delay); transition-timing-function: var(--aim-out-ease); }
 body.aim-out .ai-panel > * { opacity: 0; transition: opacity 0.16s ease; }
-body.aim-out #aimFrame::before { opacity: 0; transition: opacity 0.2s ease; }
+body.aim-out #aiPanel > :is(.ai-head, .ai-body, .ai-foot) { opacity: 0; transform: translateY(8px); filter: blur(4px); transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.4, 0, 1, 1), filter 0.24s ease; }
+body.aim-out #aiPanel > .ai-foot { transition-delay: 0s; }
+body.aim-out #aiPanel > .ai-body { transition-delay: 0.04s; }
+body.aim-out #aiPanel > .ai-head { transition-delay: 0.08s; }
+body.aim-out #aimFrame::before { opacity: 0; transition: opacity 0.3s ease 0.1s; }
+body.aim-out .sidenav-logo svg rect, body.aim-out .sidenav-logo svg > path { transition: opacity 0.4s ease 0.34s; }      /* the square comes back once the card has nearly settled */
+body.aim-out .aim-logo-mark { transition: opacity 0.22s ease; }
 body.ai-nofx #aimVeil { transition: none !important; animation: none !important; }
 /* the resize handle: same full-height grab strip, but what shows on hover and while dragging is a short pill centered on the panel edge, not a green line down the whole viewport */
 body.aim .ai-resize { background: transparent !important; }
@@ -8933,6 +8958,7 @@ body.aim #aiPanel {
   --em-green: var(--aim-green); --blue: var(--aim-green); --blue-dark: var(--aim-green); --green-s90: var(--aim-green); --em-green-accent: var(--aim-green); --green-s30: var(--aim-green-line); --blue-30: var(--aim-green-line);
   color: var(--aim-ink); color-scheme: dark; scrollbar-color: var(--aim-line-strong) transparent;
 }
+body.aim #aiPanel :is(.ai-gate-btn.primary, .aiac-btn.primary, .ws-apply-btn, .rw-use-side-btn, .btn-blue):hover:not(.ai-show-lit) { --em-green-accent: var(--aim-green-hover); }   /* hover = a visible step lighter than the fill, on the hovered button only (links keep the remap) */
 body.aim .ai-head, body.aim .ai-body, body.aim .ai-foot { background: transparent; border: none; }
 body.aim .ai-head-btn { background: transparent; border-color: var(--aim-line-strong); color: var(--aim-ink); }
 body.aim .ai-head-btn:hover { background: var(--aim-surface-2); color: var(--aim-ink); }
@@ -8945,10 +8971,10 @@ body.aim .ai-head { position: absolute; top: 0; left: 0; right: 0; z-index: 5; h
 body.aim .ai-head::before { content: none; }
 /* The scroller is exactly the stretch between the header and the input, so its scrollbar track is too: it never runs behind the pinned header or footer, which do not scroll.
    The transcript still dissolves into both ends, with the fade drawn inside the scroller's own first and last stretch. */
-body.aim .ai-body { position: absolute; inset: var(--aim-head-h) 0 var(--aim-foot-h, 130px) 0; flex: none; padding-top: 28px; padding-bottom: 12px;
+body.aim .ai-body { --aim-fade-b: 40px; position: absolute; inset: var(--aim-head-h) 0 var(--aim-foot-h, 130px) 0; flex: none; padding-top: 28px; padding-bottom: var(--aim-fade-b);   /* the bottom padding is the fade's own height, so at the end of the scroll the last line rests above the fade, fully opaque (it sat inside the fade with 12px) */
   /* content arrives gradually below the header and leaves gradually above the input; the first item rests fully opaque */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 40px), transparent 100%), linear-gradient(#000, #000);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - 40px), transparent 100%), linear-gradient(#000, #000);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - var(--aim-fade-b)), transparent 100%), linear-gradient(#000, #000);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 28px, #000 calc(100% - var(--aim-fade-b)), transparent 100%), linear-gradient(#000, #000);
   /* a mask fades the scrollbar along with the content, so the mask gets a second, solid layer as wide as the scrollbar: the scrollbar sits above the fades */
   -webkit-mask-size: 100% 100%, var(--aim-sb-w, 12px) 100%; mask-size: 100% 100%, var(--aim-sb-w, 12px) 100%;
   -webkit-mask-position: 0 0, right 0 top 0; mask-position: 0 0, right 0 top 0;
@@ -8976,7 +9002,7 @@ body.aim #aiPanel :is(.aiac, .ai-reason.module, .ai-home-card, .ai-qp, .ai-appro
   background: var(--aim-card-bg); border: 1px solid var(--aim-card-bd); box-shadow: var(--aim-card-hl); -webkit-backdrop-filter: var(--aim-card-blur); backdrop-filter: var(--aim-card-blur); color: var(--aim-ink); }
 /* the transcript is masked (it fades out under the input), which makes it its own backdrop root, so blur there would have nothing to sample: translucent fill only */
 body.aim .ai-body :is(.aiac, .ai-reason.module, .ai-home-card, .ai-approval, .ai-dash-card, .ai-hx-card, .ai-thinking) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.aim #aiPanel .ai-msg.user .ai-bubble { background: var(--aim-bub-bg); border: 1px solid var(--aim-bub-bd); color: var(--aim-ink); }
+body.aim #aiPanel .ai-msg.user .ai-bubble { background: var(--aim-bub-bg); border: 1px solid var(--aim-bub-bd); color: var(--aim-ink); border-top-right-radius: 0; }   /* the corner nearest the sender is square (was 4px, which read as rounded) */
 body.aim #aiPanel .ai-composer { background: var(--aim-comp-bg); border: 1px solid var(--aim-comp-bd); -webkit-backdrop-filter: var(--aim-comp-blur); backdrop-filter: var(--aim-comp-blur); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); transition: border-color 0.2s ease, box-shadow 0.2s ease; }
 body.aim[data-aim-style="gradient"] #aiPanel .ai-composer { border: 1px solid transparent; animation: aimSpinLoop 14s linear infinite; }
 body.aim #aiPanel .ai-composer:focus-within { border-color: var(--aim-green); box-shadow: 0 0 0 3px rgba(91, 188, 123, 0.18), 0 0 26px rgba(91, 188, 123, 0.2); }
@@ -9003,6 +9029,7 @@ body.aim #aiPanel .ai-chip-qp:hover, body.aim #aiPanel .ai-chip-qp:focus-visible
 @keyframes aimQpIn { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } to { opacity: 1; transform: none; filter: blur(0); } }
 @keyframes aimQpOut { to { opacity: 0; transform: translateY(-4px); filter: blur(3px); } }
 /* the spotlight: only after a prompt is tapped, pointing at the control it is about */
+.aim-spot-clip { position: fixed; z-index: 965; overflow: hidden; pointer-events: none; border-radius: var(--aim-radius, 12px); }   /* holds a ring aimed at something inside the workspace card */
 .aim-spot { position: fixed; z-index: 965; pointer-events: none; border-radius: 8px; animation: aimSpot 2.2s ease-out both; }
 @keyframes aimSpot { 0% { opacity: 0; box-shadow: 0 0 0 10px rgba(91, 188, 123, 0); } 14% { opacity: 1; box-shadow: 0 0 0 2px var(--aim-green), 0 0 0 7px rgba(91, 188, 123, 0.28), 0 0 36px rgba(91, 188, 123, 0.5); }
   50% { opacity: 1; box-shadow: 0 0 0 2px var(--aim-green), 0 0 0 11px rgba(91, 188, 123, 0.10), 0 0 44px rgba(17, 158, 231, 0.4); } 100% { opacity: 0; box-shadow: 0 0 0 2px var(--aim-green), 0 0 0 16px rgba(91, 188, 123, 0), 0 0 50px rgba(91, 188, 123, 0); } }
@@ -9035,7 +9062,7 @@ body.aim.ai-full .ai-head, body.aim.ai-full .ai-body, body.aim.ai-full .ai-foot 
 .aim-wel-ht { display: flex; flex-direction: column; min-width: 0; }
 .aim-wel-k { font-size: 14px; line-height: 20px; color: var(--aim-ink-60); }
 /* variants of the welcome share the glyph, type and spotlight behaviour; each lays them out differently */
-.aim-wel { min-height: 100%; box-sizing: border-box; }
+.aim-wel { min-height: 100%; box-sizing: border-box; flex-shrink: 0; }   /* never shrink below its content: shrunk to the scroller's height (as when the Quick Prompts dock takes the space) its content overflowed it, and the scroller's bottom padding was not counted, so the last card could only be scrolled up to the fade */
 .aim-wel-g { display: flex; }
 .aim-wel.v-note { justify-content: center; padding-bottom: 24px; }
 .v-note .aim-wel-glyph { width: 40px; height: 40px; }
@@ -76183,6 +76210,13 @@ function aiSend(text, scenarioId, opts){
   // a live key.
   if(!scenarioId && /space|volume|consum/i.test(text)){ aiDashFlow(); return; }
   if(!scenarioId && AILIVE.on() && !aiAgent.started){ aiLiveAsk(text); return; }
+  // PROTOTYPE REPLY (user 2026-12-17): free text that matches no scripted flow used to start the default manufacturing demo (or, mid-run,
+  // answer "already running a restore"), which read as nonsense. Say what this is instead. Recognized: the keywords that pick a scripted
+  // flow below. A preset scenario that has not started (launcher pick) still starts on any text. Nothing here waits: no simulated thinking beat.
+  if(!scenarioId && (!aiAgent.scenario || aiAgent.started) && !AILIVE.on() && !/owner|delet|recover/i.test(text)){
+    aiPushAgent('<p>This is a prototype, so I can only respond to a set of prepared requests, and I cannot answer that one. Try one of the suggested prompts, or ask me to find something that was deleted.</p>', null, true);
+    return;
+  }
   if(!aiAgent.started){
     if(!scenarioId && !aiAgent.scenario){
       // Free text without a live key: pick the closest scripted demo by
@@ -78638,7 +78672,7 @@ function aiStepsMs365Overnight(){
         headsub: '42 sessions overnight · no threat, license, or lifecycle signals',
         strip: [ ['Succeeded', 40, 'var(--chart-soft-green)'], ['Failed', 1, 'var(--chart-soft-red)'], ['Stale', 1, 'var(--chart-soft-gold)'] ],
         actions: [
-          { tone:'bad', chip:'Critical', txt:'SharePoint Sites — Retail Division failed', sub:'Permission-drift signature · 3 same-named folders — SharePoint one selected', btn:'Recover the site', flow:'ms365SiteRollback', say:'Go ahead and recover the Retail Division site.', ack:'On it \u2014 recovering the Retail Division site. Nothing gets written until you approve the plan.' },   // was: btn 'Review session — Activity', nav activity.html (insight→action bridge 2026-09-02); tightened 2026-09-21
+          { tone:'bad', chip:'Critical', txt:'SharePoint Sites — Retail Division failed', sub:'Permission-drift signature · 3 same-named folders — SharePoint one selected', btn:'Review plan', flow:'ms365SiteRollback', say:'Show me the plan for recovering the Retail Division site.', ack:'On it \u2014 preparing the recovery plan for the Retail Division site. Nothing gets written until you approve it.' },   // was: btn 'Review session — Activity', nav activity.html (insight→action bridge 2026-09-02); tightened 2026-09-21
           { tone:'warn', chip:'Warning', txt:'Executive Mailboxes — 11h behind RPO', sub:'Schedule throttled — restore the 10-minute cadence', btn:'Fix the schedule', factId:'exec-mail-rpo', nav:'backup-policies.html#edit/pol_gws_exec_mail', look:true, grant:'Configure policies' }
         ],
         table: { label: 'Exceptions', cols: ['Exception', 'Detail', 'Status'], rows: [
@@ -78675,7 +78709,7 @@ function aiStepsMs365Coverage(){
             { label: 'Teams Files', frac: 6/24, color: 'var(--chart-soft-green)', val: '6h / 24h' } ] },
         actions: [
           { tone:'warn', chip:'Warning', txt:'Executive Mailboxes — 11h behind RPO', sub:'Schedule throttled — restore the 10-minute cadence', btn:'Fix the schedule', factId:'exec-mail-rpo', nav:'backup-policies.html#edit/pol_gws_exec_mail', look:true, grant:'Configure policies' },
-          { tone:'bad', chip:'Critical', txt:'SharePoint Sites — Retail Division failed', sub:'Permission-drift signature · 3 same-named folders — SharePoint one selected', btn:'Recover the site', flow:'ms365SiteRollback', say:'Go ahead and recover the Retail Division site.', ack:'On it \u2014 recovering the Retail Division site. Nothing gets written until you approve the plan.' },   // was: btn 'Review session — Activity', nav activity.html (insight→action bridge 2026-09-02)
+          { tone:'bad', chip:'Critical', txt:'SharePoint Sites — Retail Division failed', sub:'Permission-drift signature · 3 same-named folders — SharePoint one selected', btn:'Review plan', flow:'ms365SiteRollback', say:'Show me the plan for recovering the Retail Division site.', ack:'On it \u2014 preparing the recovery plan for the Retail Division site. Nothing gets written until you approve it.' },   // was: btn 'Review session — Activity', nav activity.html (insight→action bridge 2026-09-02)
           // the "any gaps?" clause — seeded gap facts, same tiles as the
           // estate health check's roll-up (2026-09-02 overflow staging)
           { tone:'warn', chip:'Warning', txt:'2 mailbox types unsupported on Express', sub:'Draft a Flex policy — eDiscovery + Boardroom A/V', btn:'Draft the Flex policy', nav:'backup-policies.html#new', look:true, grant:'Configure policies' },
@@ -78756,7 +78790,7 @@ function aiStepsMs365Health(){
         strip: [ ['Critical', 2, 'var(--chart-soft-red)'], ['Warning', 3, 'var(--chart-soft-gold)'], ['Info', 1, 'var(--chart-soft-blue)'] ],
         insight: 'Ranked by blast radius: the <strong>failed SharePoint session</strong> and the <strong>stale Express policy</strong> are live data-loss exposure; everything below them costs money or coverage, not data. Each of these also appears in its focused report — this view is the roll-up. <strong>Also worth noting:</strong> finance-shared is at 94% of the 50GB seat threshold — 2.8GB of headroom before it consumes a license seat. Multi-geo teams may need a region review — Known 502 signature on multi-geo backups.',
         actions: [
-          { tone:'bad',  chip:'Critical', txt:'SharePoint Sites — Retail Division failed', sub:'Permission-drift signature · 3 same-named folders — SharePoint one selected', btn:'Recover the site', flow:'ms365SiteRollback', say:'Go ahead and recover the Retail Division site.', ack:'On it \u2014 recovering the Retail Division site. Nothing gets written until you approve the plan.' },   // was: btn 'Review session — Activity', nav activity.html (insight→action bridge 2026-09-02); tightened 2026-09-21
+          { tone:'bad',  chip:'Critical', txt:'SharePoint Sites — Retail Division failed', sub:'Permission-drift signature · 3 same-named folders — SharePoint one selected', btn:'Review plan', flow:'ms365SiteRollback', say:'Show me the plan for recovering the Retail Division site.', ack:'On it \u2014 preparing the recovery plan for the Retail Division site. Nothing gets written until you approve it.' },   // was: btn 'Review session — Activity', nav activity.html (insight→action bridge 2026-09-02); tightened 2026-09-21
           { tone:'bad',  chip:'Critical', txt:'Executive Mailboxes — 11h behind RPO', sub:'Schedule throttled — restore the 10-minute cadence', btn:'Fix the schedule', factId:'exec-mail-rpo', nav:'backup-policies.html#edit/pol_gws_exec_mail', look:true, grant:'Configure policies' },
           { tone:'warn', chip:'Warning', txt:'2 mailbox types unsupported on Express', sub:'Draft a Flex policy — eDiscovery + Boardroom A/V', btn:'Draft the Flex policy', nav:'backup-policies.html#new', look:true, grant:'Configure policies' },
           { tone:'warn', chip:'Warning', txt:'Team Posts backup — off by default', sub:'One policy toggle closes the only coverage gap', btn:'Enable Team Posts backup', nav:'backup-policies.html', look:true, grant:'Configure policies' }
@@ -82616,7 +82650,7 @@ window.cpRemeasure = function (list) {
     clearTimeout(A.t1); clearTimeout(A.t2);
     B.classList.remove('aim-in'); B.classList.add('aim-out');
     var r = run();
-    A.t2 = setTimeout(function(){ B.classList.remove('aim', 'aim-out'); }, 560);
+    A.t2 = setTimeout(function(){ B.classList.remove('aim', 'aim-out'); }, 820);      /* the exit's delay + duration (0.14s + 0.62s) plus a frame of margin */
     return r;
   }
   function wrap(){
@@ -82703,10 +82737,25 @@ window.cpRemeasure = function (list) {
   /* the slot belongs to whoever put the prompts there: an answer follow-up or a decision always wins, context only fills a free slot or its own */
   function pool(){ try { return (aiAgent._qpPool || []).join('|'); } catch(e){ return ''; } }
   function slotMine(){ return !!A.own && pool() === A.own; }
-  function slotFree(){
+  function slotFree(s){
     if (typeof aiAgent === 'undefined' || aiAgent.busy || aiAgent.thinking) return false;
     try { var g = aiAgent.activeGate; if (g && g.gate && !g.gate.resolved) return false; } catch(e){}
-    return !pool() || slotMine();
+    if (!pool() || slotMine()) return true;
+    return !!s && s.key !== 'page';      /* follow-ups to an answer (the recommendation's) give way to what the person is working in now; paint() remembers them and a return to the page gives them back */
+  }
+  /* the follow-ups a context displaced come back when the person leaves it */
+  function restoreStash(){
+    var st = A.stash; A.stash = null; if (!st || !st.pool || !st.pool.length) return false;
+    var decided = false; try { decided = !!(JSON.parse(localStorage.getItem('vdc-rot-state') || '{}').rec); } catch(e){}
+    var rot = typeof window.vdcRotFollowups === 'function' ? window.vdcRotFollowups() : [];
+    if (decided && rot.length && st.pool[0] === rot[0]) return false;      /* a decided recommendation has nothing left to ask */
+    var left = st.pool.filter(function(q){ return !st.asked[q]; }); if (!left.length) return false;
+    var card = document.querySelector('#aiChips .ai-qp'), labels = left.slice(0, 3);
+    A.own = ''; A.shownKey = 'page'; A.label = ''; A.shownN = 0;
+    if (card && patch(card, labels)){ try { aiAgent._qpPool = st.pool.slice(); aiAgent._qpAsked = st.asked; aiAgent._qp = null; } catch(e){} head(card, true); return true; }
+    try { aiAgent._qpPool = st.pool.slice(); aiAgent._qpAsked = st.asked; } catch(e){}
+    if (typeof window.vdcNextQuickPrompts === 'function') window.vdcNextQuickPrompts();
+    return true;
   }
 
   function head(card, swap){
@@ -82738,6 +82787,7 @@ window.cpRemeasure = function (list) {
     var def = SCOPES[s.key]; if (!def || !regAnswers()) return;
     var labels = def.pool.map(function(p){ return p.q; });
     var card = document.querySelector('#aiChips .ai-qp'), mine = slotMine();      /* asked before the owner changes */
+    if (!mine && pool()){ try { A.stash = { pool: aiAgent._qpPool.slice(), asked: Object.assign({}, aiAgent._qpAsked || {}) }; } catch(e){} }      /* someone else's follow-ups are being displaced: keep them */
     A.label = labelFor(s); A.shownKey = s.key; A.shownN = s.n || 0; A.own = labels.join('|');
     if (card && mine && patch(card, labels)){ try { aiAgent._qpPool = labels.slice(); aiAgent._qpAsked = {}; aiAgent._qp = null; } catch(e){} head(card, true); return; }
     if (typeof window.vdcRenderQuickPrompts === 'function') window.vdcRenderQuickPrompts(labels);
@@ -82788,7 +82838,8 @@ window.cpRemeasure = function (list) {
     if (s.key !== 'page') A.engaged = true;
     if (s.key === 'page' && !A.engaged && !(aiAgent.msgs && aiAgent.msgs.length)) return;      /* nothing until a prompt is entered or an action area is used */
     if (A.shownKey && now - A.rawAt < (s.key === 'page' ? 1500 : 220)) return;      /* opening something answers fast, going back settles slowly */
-    if (!slotFree()) return;
+    if (!slotFree(s)) return;
+    if (s.key === 'page' && A.stash){ if (slotMine() && restoreStash()) return; A.stash = null; }      /* leaving a context: the answer's follow-ups return, if they are still the person's */
     paint(s);
   }
   setInterval(reconcile, 250);
@@ -82800,11 +82851,39 @@ window.cpRemeasure = function (list) {
     if (!els.length) return;
     els[0].scrollIntoView && els[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });      /* the first is the one that scrolls into view; the rest ring where they are */
     els.forEach(function(el){
+      var r2 = visibleRect(el); if (!r2) return;
       var s = document.createElement('div'); s.className = 'aim-spot';
-      var r2 = el.getBoundingClientRect();
-      s.style.cssText = 'left:' + (r2.left - 4) + 'px;top:' + (r2.top - 4) + 'px;width:' + (r2.width + 8) + 'px;height:' + (r2.height + 8) + 'px';
-      document.body.appendChild(s); setTimeout(function(){ s.remove(); }, 2300);
+      var card = cardRect(el), host = document.body;
+      if (card){        /* a target inside the workspace card: the ring and its glow are clipped to the card, never drawn over the shell or the conversation */
+        host = document.createElement('div'); host.className = 'aim-spot-clip';
+        host.style.cssText = 'left:' + card.left + 'px;top:' + card.top + 'px;width:' + (card.right - card.left) + 'px;height:' + (card.bottom - card.top) + 'px';
+        document.body.appendChild(host);
+        s.style.cssText = 'position:absolute;left:' + (r2.left - card.left - 4) + 'px;top:' + (r2.top - card.top - 4) + 'px;width:' + (r2.width + 8) + 'px;height:' + (r2.height + 8) + 'px';
+        host.appendChild(s); setTimeout(function(){ host.remove(); }, 2300);
+      } else {
+        s.style.cssText = 'left:' + (r2.left - 4) + 'px;top:' + (r2.top - 4) + 'px;width:' + (r2.width + 8) + 'px;height:' + (r2.height + 8) + 'px';
+        document.body.appendChild(s); setTimeout(function(){ s.remove(); }, 2300);
+      }
     });
+  }
+  /* the part of the element that is actually showing: a wide row inside a horizontally scrolling table is only as wide as the table's window */
+  function visibleRect(el){
+    var r = el.getBoundingClientRect(), L = r.left, T = r.top, R = r.right, Bt = r.bottom;
+    for (var p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement){
+      var cs = getComputedStyle(p), ox = cs.overflowX !== 'visible', oy = cs.overflowY !== 'visible'; if (!ox && !oy) continue;
+      var pr = p.getBoundingClientRect();
+      if (ox){ L = Math.max(L, pr.left); R = Math.min(R, pr.right); }
+      if (oy){ T = Math.max(T, pr.top); Bt = Math.min(Bt, pr.bottom); }
+    }
+    return R - L > 4 && Bt - T > 4 ? { left: L, top: T, width: R - L, height: Bt - T } : null;
+  }
+  /* the workspace card's window, when the target is inside it (AI mode open) */
+  function cardRect(el){
+    if (!B.classList.contains('ai-open')) return null;
+    var m = document.querySelector('.app > .main'); if (!m || !m.contains(el)) return null;
+    var cs = getComputedStyle(B), n = function(k){ return parseFloat(cs.getPropertyValue(k)) || 0; };
+    var r = { left: 72 + n('--aim-gap-l'), top: n('--aim-dj') + n('--aim-inset'), right: innerWidth - (n('--ai-w') + n('--aim-gap-r') + n('--aim-sb')), bottom: innerHeight - n('--aim-inset') };
+    return r.right > r.left && r.bottom > r.top ? r : null;
   }
   A.spot = spot;
 
@@ -83157,6 +83236,8 @@ window.cpRemeasure = function (list) {
 .sm-slot #aiListPop { left: 0; width: 100%; max-width: none; box-sizing: border-box; }
 .sm-slot #aiSpdPop { left: 4px; }
 .sm-slot #aiPillX { display: none; }                     /* no close: Pause and Resume are the controls, and the card stays in the conversation */
+/* playing: the card wears the Walkthrough button's spectrum rim, turning. It stops on pause and on complete, like the glyph. The 2px rim replaces the 1px outline and takes 1px from the padding, so the card does not change size. No glow: it sits in a scrolling conversation. The card fill is translucent, so an opaque shell layer sits under it or the rim would show through the whole card. */
+.sm-slot .ai-pill.sm-run { border: 2px solid transparent; padding: 11px 15px; background: linear-gradient(var(--aim-card-bg, var(--white)), var(--aim-card-bg, var(--white))) padding-box, linear-gradient(var(--aim-shell, var(--white)), var(--aim-shell, var(--white))) padding-box, conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops)) border-box; animation: aiShowRot 4s linear infinite; }
 /* playback finished or paused: the agent glyph comes to rest */
 #aiWorkingGlow.done .ai-gl, .ai-pill.sm-done .ai-gl, .ai-pill.sm-paused .ai-gl { animation: none; --ai-r: 0deg; scale: 1; }
 .ai-pill.sm-done #aiPillGo { display: none; }
@@ -83206,7 +83287,8 @@ window.cpRemeasure = function (list) {
   function place(){
     var p = pill(), g = glow(); if (!p || !g) return;
     p.classList.toggle('sm-final', !!(SM.owner && SM.owner === SM.cand && SM.owner.resolved));
-    p.classList.toggle('sm-done', g.classList.contains('done')); p.classList.toggle('sm-paused', g.classList.contains('paused'));   /* the pill's own state: in the conversation it sits outside the glow these states are styled from */
+    p.classList.toggle('sm-done', g.classList.contains('done')); p.classList.toggle('sm-paused', g.classList.contains('paused'));
+    p.classList.toggle('sm-run', g.classList.contains('on') && !g.classList.contains('pill-off') && !g.classList.contains('done') && !g.classList.contains('paused'));      /* playing right now: the spectrum rim turns */   /* the pill's own state: in the conversation it sits outside the glow these states are styled from */
     var slot = document.getElementById('smSlot');
     if (slot){
       var was = slot.classList.contains('on'), live = g.classList.contains('on') && !g.classList.contains('pill-off');
