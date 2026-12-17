@@ -11,8 +11,10 @@ try { if (/[?&]noask=1\b/.test(location.search)) document.documentElement.classL
 html.rot-embed, html.rot-embed body { background: transparent !important; }
 html.rot-embed body > *:not(#rotEditor):not(script):not(style) { display: none !important; }
 html.rot-embed .rot-editor { left: 0; right: 0; top: 0; }
+html.rot-embed .rot-editor .wf { position: sticky; top: 0; z-index: 2; margin: 0 -24px 24px; }   /* full-bleed, and it stays put like the wizard's */
 /* shown inside the host's modal: the host carries the close, so the page header's breadcrumb and help are dropped; the policy title and its actions remain */
 html.rot-noask .rot-alert-acts { justify-content: flex-end; }   /* AI-mode prototype: the decision buttons sit at the card's right edge, like Edit Policy */
+html.rot-noask .rot-alert-acts .plv-btn-primary { order: 2; }   /* the primary sits at the far right edge; Dismiss reads to its left (DOM and tab order unchanged) */
 html.rot-embed .rot-ed-bc, html.rot-embed .rot-help { display: none; }   /* the breadcrumb and help are the page's; the policy's own title stays, left of its actions */
 </style>
 <script>/* gate pre-hide: a still-valid session hides the password gate before the first paint (the in-body check sits behind blocking scripts, so the gate flashed on every page-to-page jump) */
@@ -2540,6 +2542,57 @@ body .vdc-np-ai { --s: 28px; }
 body .vdc-ai-glyph { --s: var(--g, 16px); }
 body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-ic svg, body .rot-reco-ic svg, body .aiac-exec svg, body .vdc-ai-glyph svg, body .vdc-decide-ai svg, body .vdc-np-ai svg { width: calc(var(--s, 20px) * 0.9); height: calc(var(--s, 20px) * 0.9); margin: 0; }
 </style>
+<script id="vdc-wf">
+/* VDC WAYFINDING (2026-12-17), the one header for every page the agent brings the person to in AI mode: back, trail, object name, actions.
+   Four slots, always in this order, always the same geometry:
+     back     icon-only 36px button; its tooltip and accessible name say where it goes ("Back to Protected Data"). Omitted when there is nowhere to go back to.
+     trail    where this page lives in the product. A crumb that goes somewhere is a link (Black/S100, underlined); one that does not is plain (Black/S60).
+     title    the name of the object (18/22 Medium), one line.
+     actions  whatever the page needs, right-aligned; `wf-act` styles an icon-only 36px action.
+   Usage: VdcWf.html({ back: { label: 'Protected Data', onclick: 'goBack()' }, trail: [{ t: 'Policies' }, { t: 'File ROT', cur: 1 }], title: 'Stale SharePoint content', actions: '' })
+   The same code is in protected-data-ai-mode-proto.html (the restore wizard); they render one header, so change both together. */
+(function(){
+  if (window.VdcWf) return;
+  var CSS = ''
+    + '.wf { flex: none; display: flex; align-items: center; gap: 16px; box-sizing: border-box; height: 72px; padding: 0 24px; min-width: 0; background: var(--white); border-bottom: 1px solid var(--border-light); font-family: "Circular Pro", sans-serif; color: var(--black-100); }\n'
+    + '.wf-back, .wf-act { flex: none; width: 36px; height: 36px; padding: 0; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--border); border-radius: 4px; background: var(--white); color: var(--black-100); cursor: pointer; }\n'
+    + '.wf-back:hover, .wf-act:hover { background: var(--black-5); }\n'
+    + '.wf-back:focus-visible, .wf-act:focus-visible, .wf-link:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #008436; }\n'
+    + '.wf-back svg, .wf-act svg { display: block; flex: none; }\n'
+    + '.wf-back svg path, .wf-act svg path { fill: currentColor; }\n'
+    + '.wf-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }\n'
+    + '.wf-trail ol { display: flex; align-items: center; gap: 4px; height: 20px; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 20px; font-weight: 450; letter-spacing: 0.07px; color: var(--black-60); white-space: nowrap; min-width: 0; }\n'
+    + '.wf-trail li { display: inline-flex; align-items: center; gap: 4px; flex: none; }\n'
+    + '.wf-trail li:last-child { flex: 0 1 auto; min-width: 0; }\n'
+    + '.wf-trail li > span:not(.wf-sep) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }\n'
+    + '.wf-sep { display: inline-flex; flex: none; color: var(--black-30); }\n'
+    + '.wf-link { color: var(--black-100); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 2px; }\n'
+    + '.wf-link:hover { color: var(--green); }\n'
+    + '.wf-title { min-width: 0; font-size: 18px; line-height: 22px; font-weight: 500; color: var(--black-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n'
+    + '.wf-acts { flex: none; display: flex; align-items: center; gap: 8px; }\n';
+  var BACK = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
+  var CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>';
+  function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  function inject(){
+    if (document.getElementById('vdc-wf-css')) return;
+    var s = document.createElement('style'); s.id = 'vdc-wf-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s);
+  }
+  function html(o){
+    inject(); o = o || {};
+    var back = o.back ? '<button type="button" class="wf-back" data-tooltip="Back to ' + esc(o.back.label) + '" aria-label="Back to ' + esc(o.back.label) + '" onclick="' + esc(o.back.onclick) + '">' + BACK + '</button>' : '';
+    var trail = (o.trail || []).map(function(c, i){
+      var inner = c.onclick
+        ? '<a class="wf-link" role="link" tabindex="0" onclick="' + esc(c.onclick) + '" onkeydown="if(event.key===\'Enter\'){' + esc(c.onclick) + '}">' + esc(c.t) + '</a>'
+        : '<span' + (c.cur ? ' aria-current="page"' : '') + '>' + esc(c.t) + '</span>';
+      return '<li>' + (i ? '<span class="wf-sep" aria-hidden="true">' + CHEV + '</span>' : '') + inner + '</li>';
+    }).join('');
+    return '<div class="wf" role="banner">' + back
+      + '<div class="wf-main"><nav class="wf-trail" aria-label="Breadcrumb"><ol>' + trail + '</ol></nav><div class="wf-title" title="' + esc(o.title) + '">' + esc(o.title) + '</div></div>'
+      + (o.actions ? '<div class="wf-acts">' + o.actions + '</div>' : '') + '</div>';
+  }
+  window.VdcWf = { html: html, css: CSS };
+})();
+</script>
 </head>
 <body>
 <script>/* A conversation-led handoff lands with the panel ALREADY OPEN (user 2026-11-12: the panel collapsed while navigating and only reopened after the page loaded). Same open state aiOpen sets, applied before first paint. */
@@ -16464,6 +16517,12 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
     var acts = view
       ? '<button type="button" class="plv-btn plv-btn-primary" onclick="rotEdit()">' + ic('edit-outlined', 20) + 'Edit Policy</button>' + help
       : '<button type="button" class="plv-btn plv-btn-primary" id="rotCreate1" onclick="' + (made ? 'rotSaveEdits()' : 'rotSave()') + '">' + ic('save-outlined', 20) + (blank ? 'Create Policy' : 'Update Policy') + '</button><button type="button" class="plv-btn plv-btn-secondary" onclick="rotCancelEdit()">' + ic('close-outlined', 20) + 'Cancel</button>' + help;
+    if (ROT_EMBED && window.VdcWf) {   // AI mode: the shared wayfinding header, the same one the restore wizard wears (back, trail, object name, actions)
+      var from = ''; try { from = new URLSearchParams(location.search).get('from') || ''; } catch (e) {}
+      var edit = draft && draft._mode === 'edit';
+      return VdcWf.html({ back: { label: edit ? 'the policy' : (from || 'Protected Data'), onclick: 'rotBack()' }, trail: [{ t: 'Policies' }, { t: 'File ROT', cur: 1 }], title: view ? draft.name : 'File ROT Policy Editor', actions: acts })
+        + '<div class="rot-ed-card" id="rotEdBody"></div>';
+    }
     return '<div class="rot-ed-hd"><div>' + bc + '<div class="rot-ed-title">' + title + '</div></div><div class="rot-ed-act">' + acts + '</div></div><div class="rot-ed-card" id="rotEdBody"></div>';
   }
   function rotDraw(){
@@ -16485,6 +16544,7 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
     rotDraw(); rotRender();
   }
   window.rotEdit = function(){ if (!draft) return; draft._mode = 'edit'; rotDraw(); };
+  window.rotBack = function(){ if (draft && draft._mode === 'edit') rotCancelEdit(); else rotCloseEditor(); };   // the wayfinding back button: out of editing first, then out of the page to where the person came from
   window.rotCancelEdit = function(){
     if (!draft || draft._blank) { rotCloseEditor(); return; }
     var s = st(); draft = (s.rec === 'approved' && s.policy) ? draftFromCreated(s.policy) : Object.assign(JSON.parse(JSON.stringify(PROPOSED)), { _blank:false, _proposal:true, active:false, _mode:'view' });
