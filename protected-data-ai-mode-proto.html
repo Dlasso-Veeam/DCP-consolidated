@@ -21,6 +21,42 @@
 -->
 <html lang="en">
 <head>
+<script id="vdc-fresh-reset">
+/* FRESH LOAD = FRESH DEMO (user 2026-12-18: "when i load the page for the first time or load from a refresh, the scenarios
+   should totally reset"). This supersedes the 2026-10-29 "no refresh wipe" ruling for this file. Before, only a reload
+   cleared 3 of the scenario keys, so opening the page fresh showed whatever an earlier session left (an activated ROT
+   policy hides its card). It runs before every other script so nothing reads stale state.
+   Resets on: a reload, or an open that did not come from another page of this demo (typed URL, new tab, outside link).
+   Keeps state on: a hop from another demo page (same-origin referrer), back/forward, and the page loaded inside a layer. */
+window.VDC_DEMO_KEYS = [
+    'vdc-rot-state',              // the ROT recommendation's decision + the policy it created
+    'vdc-notif-voiced',           // what the assistant has already said in conversation
+    'vdc-notif-read',             // which notifications have been read
+    'vdc-agent-task-overrides',   // approve/decline on the pending agent tasks
+    'vdc-agent-tasks',            // sessions the panel opened at an agent spawn
+    'vdc-ai-transcript',          // a conversation carried between pages
+    'vdc-facts',                  // sealed facts that strike through resolved recommendations
+    'vdc-session-declined',       // requests declined from a session detail (agent-sessions.js)
+    'vdc-session-resolved',       // requests approved from the Agent Hub (agent-sessions.js)
+    'vdc-ai-topic',               // the open thread's title in the panel header
+    'vdc-ai-brief-seen',          // which waiting set the panel's opening briefing has already announced (sessionStorage)
+    'vdc-quick-prompts',          // Quick Prompts switched off from the thumbs-down: reset turns them back on (user 2026-10-30)
+    'vdc-agent-notif'             // the old per-kind notification switches. Nothing in the UI writes them any more (Agent Settings no longer renders them), but a value saved earlier still gates the ROT recommendation (build()), so a stale 'off' left the launcher dark and the panel without the staged scenario with no way to undo it. Reset clears it.
+  ];
+(function(){
+  try {
+    if (window.top !== window) return;
+    var nav = performance.getEntriesByType('navigation')[0], type = nav ? nav.type : 'navigate';
+    var fromDemo = false; try { fromDemo = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch(e){}
+    if (!(type === 'reload' || (type === 'navigate' && !fromDemo))) return;
+    window.VDC_DEMO_KEYS.forEach(function(k){ localStorage.removeItem(k); sessionStorage.removeItem(k); });
+    ['vdc-ai-handoff', 'vdc-ai-flow', 'vdc-rot-activate'].forEach(function(k){ sessionStorage.removeItem(k); });
+    var br = JSON.parse(localStorage.getItem('dcc-jobs-bridge') || '[]');   /* only the jobs the agent put there */
+    localStorage.setItem('dcc-jobs-bridge', JSON.stringify(br.filter(function(b){ return b.origin !== 'agent'; })));
+  } catch(e){}
+})();
+</script>
+
 <script>/* gate pre-hide: a still-valid session hides the password gate before the first paint (the in-body check sits behind blocking scripts, so the gate flashed on every page-to-page jump) */
 (function(){try{var r=localStorage.getItem('_sw_s')||sessionStorage.getItem('_sw_s'),p=r&&JSON.parse(r);if(p&&p.expires&&Date.now()<p.expires){var s=document.createElement('style');s.textContent='#passwordGate{display:none!important}';document.documentElement.appendChild(s);}}catch(e){}})();
 </script>
@@ -2799,6 +2835,7 @@ body.okov-mode .floating-thead { display: none !important; }
    wizard uses). The only new bit is a small icon container that
    matches the workload icon's footprint in that header. */
 #wsTopbar { border-bottom: 1px solid var(--border-light); }
+#wsTopbar:has(> .wf) { border-bottom: 0; }   /* the wayfinding header carries its own hairline; two would stack into 2px */
 /* Overlay header (Figma 9303:90358, 2026-09-04): 12px pad, 8px gap; 32px
    Black/S5 tile w/ 1px Black/S20 border + 24px restore-point glyph; title =
    Single Line/Title (ITC Avant Garde Medium 24/32); trailing 36px Action
@@ -2863,6 +2900,7 @@ body.ai-open { --ai-w: 420px; }
 }
 body.ai-open #aiWorkingGlow { right: var(--ai-w); }
 #aiWorkingGlow.on { opacity: 1; }
+#aiWorkingGlow:not(.on), #aiWorkingGlow:not(.on) *, #aiWorkingGlow:not(.on)::before, #aiWorkingGlow:not(.on)::after { animation-play-state: paused !important; }   /* hidden, so nothing should be ticking: its animations kept the main thread producing a frame every 16ms */
 /* Running edge + agent pill (user 2026-10-23, prototyped in agent-takeover-options.html option G and agent-pill-character.html option E):
    a 4px rainbow edge runs around the workspace; a fixed-width pill names the current action, carries the agent mark with a ring that
    fills over each step at the scrubber's own pace, and offers Pause / Resume. It dismisses with the x and lets go when the user
@@ -8812,6 +8850,7 @@ body.aim { background: var(--aim-shell); }
 body.aim .app { background: transparent; }
 body.aim.ai-open .app { --devjump-h: calc(var(--aim-dj) + var(--aim-inset)); }   /* sticky children stick below the card edge, not the dev bar */
 body.aim .sidenav { top: var(--aim-dj); height: calc(100vh - var(--aim-dj)); z-index: 60; }
+body.aim.ai-open .app > .sidenav { margin-top: var(--aim-dj); }   /* the rail does not move when AI mode opens: the host steps every .app child down by --devjump-h, which AI mode redefines to include the card's 16px inset, so the whole rail used to drop 16px in one frame */
 body.aim .sidenav-logo, body.aim .sidenav-body { background: transparent; }          /* the living background runs behind the rail too */
 body.aim .main { isolation: isolate; }
 /* the page scrollbar is hidden in AI mode (scrolling still works): its 11px track sat between the card and the panel as dead space */
@@ -8849,10 +8888,13 @@ body.aim.ai-open .ws-modal { top: calc(var(--aim-dj) + var(--aim-inset)); left: 
     radial-gradient(circle at 100% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), radial-gradient(circle at 0% 100%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)),
     radial-gradient(circle at 100% 0%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), radial-gradient(circle at 0% 0%, transparent var(--aim-rad), #000 calc(var(--aim-rad) + 0.7px)), linear-gradient(rgb(0 0 0 / var(--aim-fill)), rgb(0 0 0 / var(--aim-fill)));
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-size: 100% var(--aim-t), 100% var(--aim-b), var(--aim-lb) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
-  mask-size: 100% var(--aim-t), 100% var(--aim-b), var(--aim-lb) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
-  -webkit-mask-position: left 0 top 0, left 0 bottom 0, left calc(var(--aim-l) - var(--aim-lb)) top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0;
-  mask-position: left 0 top 0, left 0 bottom 0, left calc(var(--aim-l) - var(--aim-lb)) top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0; }
+  -webkit-mask-size: calc(100% - var(--aim-l) + var(--aim-lb)) var(--aim-t), calc(100% - var(--aim-l) + var(--aim-lb)) var(--aim-b), var(--aim-lb) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
+  mask-size: calc(100% - var(--aim-l) + var(--aim-lb)) var(--aim-t), calc(100% - var(--aim-l) + var(--aim-lb)) var(--aim-b), var(--aim-lb) 100%, var(--aim-rt) 100%, var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), var(--aim-rad) var(--aim-rad), 100% 100%;
+  -webkit-mask-position: left calc(var(--aim-l) - var(--aim-lb)) top 0, left calc(var(--aim-l) - var(--aim-lb)) bottom 0, left calc(var(--aim-l) - var(--aim-lb)) top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0;
+  mask-position: left calc(var(--aim-l) - var(--aim-lb)) top 0, left calc(var(--aim-l) - var(--aim-lb)) bottom 0, left calc(var(--aim-l) - var(--aim-lb)) top 0, right 0 top 0, left var(--aim-l) top var(--aim-t), right var(--aim-rt) top var(--aim-t), left var(--aim-l) bottom var(--aim-b), right var(--aim-rt) bottom var(--aim-b), left 0 top 0; }
+/* the top and bottom bands start where the rail band's leading edge is, not at x=0 (user 2026-12-18: the rail fill "appears to shrink... i can see the top
+   and bottom"): they used to span the whole width from the first frame, so they ran ahead of the band above and below the rail. Now the fill's left edge
+   is one full-height line that slides left. */
 #aimFrame { position: absolute; top: var(--aim-t); left: var(--aim-l); right: var(--aim-rt); bottom: var(--aim-b); border-radius: var(--aim-rad); }
 #aimFrame::before { content: ""; position: absolute; inset: -2px; border-radius: calc(var(--aim-rad) + 2px); padding: 2px; opacity: 0; pointer-events: none;
   background: conic-gradient(from calc(90deg + var(--aim-a)), var(--ai-stops));
@@ -8866,32 +8908,25 @@ body.aim.ai-full #aimFrame::before { opacity: 0; }   /* full screen has no works
 .app, .main, .ai-panel { transition-property: width, margin, border-radius; transition-duration: 0.24s; transition-timing-function: ease; }
 
 /* ---------- the living background: gradients that travel, change colour and turn; bokeh blurred to colour ---------- */
-@property --aim-w1x { syntax: '<percentage>'; inherits: false; initial-value: 14%; }
-@property --aim-w1y { syntax: '<percentage>'; inherits: false; initial-value: 86%; }
-@property --aim-w2x { syntax: '<percentage>'; inherits: false; initial-value: 90%; }
-@property --aim-w2y { syntax: '<percentage>'; inherits: false; initial-value: 8%; }
-@property --aim-w3x { syntax: '<percentage>'; inherits: false; initial-value: 70%; }
-@property --aim-w3y { syntax: '<percentage>'; inherits: false; initial-value: 92%; }
-@property --aim-wang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
-@property --aim-wc1 { syntax: '<color>'; inherits: false; initial-value: rgba(20, 205, 115, 0.58); }
-@property --aim-wc2 { syntax: '<color>'; inherits: false; initial-value: rgba(40, 120, 255, 0.54); }
-@property --aim-wc3 { syntax: '<color>'; inherits: false; initial-value: rgba(230, 60, 205, 0.4); }
-/* the wash: three light sources that wander the dark and change colour as they go, plus a slow conic turn under them */
-.aim-wash { position: absolute; inset: 0; pointer-events: none;
-  background:
-    radial-gradient(ellipse 36vmax 28vmax at var(--aim-w1x) var(--aim-w1y), var(--aim-wc1), transparent 70%),
-    radial-gradient(ellipse 32vmax 38vmax at var(--aim-w2x) var(--aim-w2y), var(--aim-wc2), transparent 70%),
-    radial-gradient(ellipse 30vmax 26vmax at var(--aim-w3x) var(--aim-w3y), var(--aim-wc3), transparent 70%),
-    conic-gradient(from var(--aim-wang) at 50% 138%, rgba(40, 210, 120, 0.16), transparent 22%, rgba(40, 130, 255, 0.15) 50%, transparent 76%, rgba(40, 210, 120, 0.16));
-  animation: aimW1 29s ease-in-out infinite alternate, aimW2 37s ease-in-out infinite alternate, aimW3 43s ease-in-out infinite alternate,
-    aimWc1 31s linear infinite, aimWc2 47s linear infinite, aimWc3 53s linear infinite, aimWang 80s linear infinite; }
-@keyframes aimW1 { 0% { --aim-w1x: 14%; --aim-w1y: 86%; } 50% { --aim-w1x: 40%; --aim-w1y: 56%; } 100% { --aim-w1x: 6%; --aim-w1y: 26%; } }
-@keyframes aimW2 { 0% { --aim-w2x: 90%; --aim-w2y: 8%; } 50% { --aim-w2x: 60%; --aim-w2y: 38%; } 100% { --aim-w2x: 96%; --aim-w2y: 66%; } }
-@keyframes aimW3 { 0% { --aim-w3x: 70%; --aim-w3y: 92%; } 50% { --aim-w3x: 42%; --aim-w3y: 72%; } 100% { --aim-w3x: 80%; --aim-w3y: 46%; } }
-@keyframes aimWc1 { 0%, 100% { --aim-wc1: rgba(20, 205, 115, 0.58); } 33% { --aim-wc1: rgba(15, 195, 205, 0.56); } 66% { --aim-wc1: rgba(110, 220, 70, 0.5); } }
-@keyframes aimWc2 { 0%, 100% { --aim-wc2: rgba(40, 120, 255, 0.54); } 40% { --aim-wc2: rgba(30, 190, 235, 0.52); } 70% { --aim-wc2: rgba(25, 175, 245, 0.54); } }
-@keyframes aimWc3 { 0%, 100% { --aim-wc3: rgba(35, 175, 235, 0.42); } 50% { --aim-wc3: rgba(55, 210, 125, 0.4); } }
-@keyframes aimWang { to { --aim-wang: 360deg; } }
+/* the wash: three light sources that wander the dark and change colour as they go, plus a slow conic turn under them.
+   PERFORMANCE: every motion here is a transform or a filter, so the compositor runs it without repainting anything. It used to animate gradient
+   positions and colours through registered custom properties, which re-rasterized the whole window on every frame for as long as AI mode was open
+   (software-rendered test: 1251ms of raster per 2s while idle, 36ms with the wash frozen). Same boxes, same gradients, same paths and periods;
+   the colour drift is a filter on the source's own colour. */
+.aim-wash { position: absolute; inset: 0; pointer-events: none; }
+.aim-wash > b { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform, filter; }
+.aim-wash > .w1 { width: 72vmax; height: 56vmax; margin: -28vmax 0 0 -36vmax; background: radial-gradient(ellipse closest-side, rgba(20, 205, 115, 0.58), transparent 70%); animation: aimW1 29s ease-in-out infinite alternate, aimH1 31s linear infinite; }
+.aim-wash > .w2 { width: 64vmax; height: 76vmax; margin: -38vmax 0 0 -32vmax; background: radial-gradient(ellipse closest-side, rgba(40, 120, 255, 0.54), transparent 70%); animation: aimW2 37s ease-in-out infinite alternate, aimH2 47s linear infinite; }
+.aim-wash > .w3 { width: 60vmax; height: 52vmax; margin: -26vmax 0 0 -30vmax; background: radial-gradient(ellipse closest-side, rgba(35, 175, 235, 0.42), transparent 70%); animation: aimW3 43s ease-in-out infinite alternate, aimH3 53s linear infinite; }
+.aim-wash > .wc { left: 50%; top: 138%; width: calc(2 * hypot(50vw, 138vh)); height: calc(2 * hypot(50vw, 138vh));
+  background: conic-gradient(from 0deg, rgba(40, 210, 120, 0.16), transparent 22%, rgba(40, 130, 255, 0.15) 50%, transparent 76%, rgba(40, 210, 120, 0.16)); animation: aimWang 80s linear infinite; }   /* the box is just big enough to reach the far corner from its centre */
+@keyframes aimW1 { 0% { transform: translate3d(14vw, 86vh, 0); } 50% { transform: translate3d(40vw, 56vh, 0); } 100% { transform: translate3d(6vw, 26vh, 0); } }
+@keyframes aimW2 { 0% { transform: translate3d(90vw, 8vh, 0); } 50% { transform: translate3d(60vw, 38vh, 0); } 100% { transform: translate3d(96vw, 66vh, 0); } }
+@keyframes aimW3 { 0% { transform: translate3d(70vw, 92vh, 0); } 50% { transform: translate3d(42vw, 72vh, 0); } 100% { transform: translate3d(80vw, 46vh, 0); } }
+@keyframes aimH1 { 0%, 100% { filter: hue-rotate(0deg) saturate(1) brightness(1); } 33% { filter: hue-rotate(36deg) saturate(1.05) brightness(1); } 66% { filter: hue-rotate(-40deg) saturate(0.8) brightness(1.15); } }   /* the three values were fitted so each stop lands on the original colour keyframe (within 3 RGB units) */
+@keyframes aimH2 { 0%, 100% { filter: hue-rotate(0deg) saturate(1) brightness(1); } 40% { filter: hue-rotate(-32deg) saturate(0.65) brightness(1.4); } 70% { filter: hue-rotate(-24deg) saturate(0.75) brightness(1.3); } }
+@keyframes aimH3 { 0%, 100% { filter: hue-rotate(0deg) saturate(1) brightness(1); } 50% { filter: hue-rotate(-58deg) saturate(0.75) brightness(1.15); } }
+@keyframes aimWang { from { transform: translate(-50%, -50%) rotate(0deg); } to { transform: translate(-50%, -50%) rotate(360deg); } }
 /* ribbons of light: wide soft ellipses that turn through different angles at different speeds, so the direction of the gradient keeps changing */
 .aim-band { position: absolute; left: 50%; top: 50%; width: 190vmax; height: 38vmax; margin: -19vmax 0 0 -95vmax; pointer-events: none; will-change: transform; opacity: 0.55; }
 .aim-band.a { background: radial-gradient(ellipse closest-side at 32% 50%, rgba(40, 210, 120, 0.30), transparent), radial-gradient(ellipse closest-side at 68% 50%, rgba(40, 130, 255, 0.28), transparent); animation: aimBandA 47s ease-in-out infinite alternate; }
@@ -8908,12 +8943,14 @@ body.aim.ai-full #aimFrame::before { opacity: 0; }   /* full screen has no works
 /* a calmer stretch of the background behind the conversation, so text stays legible wherever the light pools wander; the colour stays strong everywhere else */
 .aim-scrim { position: absolute; top: 0; bottom: 0; right: 0; width: calc(var(--ai-w, 450px) + 180px); pointer-events: none;
   background: linear-gradient(to left, color-mix(in srgb, var(--aim-shell) 66%, transparent) calc(100% - 200px), transparent); }
-#aimBokeh::before { content: ""; position: absolute; left: 88%; top: 128%; width: 320vmax; height: 320vmax; margin: -160vmax 0 0 -160vmax; pointer-events: none; animation: aimSweep 90s linear infinite;
+#aimBokeh::before { content: ""; position: absolute; left: 88%; top: 128%; width: calc(2 * hypot(88vw, 128vh)); height: calc(2 * hypot(88vw, 128vh)); margin: calc(-1 * hypot(88vw, 128vh)) 0 0 calc(-1 * hypot(88vw, 128vh)); pointer-events: none; will-change: transform; animation: aimSweep 90s linear infinite;
   background: conic-gradient(transparent 0 16%, rgba(91, 188, 123, 0.11) 26%, transparent 38%, rgba(17, 158, 231, 0.10) 54%, transparent 66%, rgba(24, 170, 160, 0.10) 80%, transparent 92%); }
 @keyframes aimSweep { to { transform: rotate(360deg); } }
 #aimBokeh::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22128%22 height=%22128%22%3E%3Cfilter id=%22n%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%22.85%22 numOctaves=%222%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23n)%22/%3E%3C/svg%3E"); }
-body.aim-busy #aimBokeh { filter: saturate(1.7) brightness(1.22); }          /* the agent is working: the light picks up */
+body.aim-busy #aimBokeh { filter: saturate(1.7) brightness(1.22); }
+/* while the card and the panel are travelling the ambient light holds still (it resumes where it stopped), so the frames go to the transition */
+body:is(.aim-in, .aim-out) :is(.aim-wash > b, .aim-band, .aim-bk), body:is(.aim-in, .aim-out) #aimBokeh::before { animation-play-state: paused; }          /* the agent is working: the light picks up */
 
 /* ---------- entrance: one container that changes shape, not two layers overlapping ---------- */
 body.aim-in #aimVeil { transition-duration: var(--aim-dur); transition-timing-function: var(--aim-ease); animation: aimFadeIn 0.5s ease-out both; }
@@ -8945,9 +8982,15 @@ body.aim-out #aiPanel > :is(.ai-head, .ai-body, .ai-foot) { opacity: 0; transfor
 body.aim-out #aiPanel > .ai-foot { transition-delay: 0s; }
 body.aim-out #aiPanel > .ai-body { transition-delay: 0.04s; }
 body.aim-out #aiPanel > .ai-head { transition-delay: 0.08s; }
+/* full screen in/out: the panel's content sits out the width change (see aiToggleFull), so the text is laid out once, not squeezed and unfolded */
+body.ai-fs-swap #aiPanel > :is(.ai-head, .ai-body, .ai-foot) { opacity: 0; transition: opacity 0.09s ease-in; }
+body.ai-fs-swap.ai-fs-cut #aiPanel > :is(.ai-head, .ai-body, .ai-foot) { transition: none; }
+body.ai-fs-in #aiPanel > :is(.ai-head, .ai-body, .ai-foot) { transition: opacity 0.18s ease-out; }
 body.aim-out #aimFrame::before { opacity: 0; transition: opacity 0.3s ease 0.1s; }
-body.aim-out .sidenav-logo svg rect, body.aim-out .sidenav-logo svg > path { transition: opacity 0.4s ease 0.34s; }      /* the square comes back once the card has nearly settled */
-body.aim-out .aim-logo-mark { transition: opacity 0.22s ease; }
+body.aim-out .sidenav-logo svg rect { transition: opacity 0.4s ease 0.34s; }      /* the square comes back once the card has nearly settled */
+body.aim-out .sidenav-logo svg > path { transition: transform var(--aim-out-dur) var(--aim-out-ease) var(--aim-out-delay), opacity 0s; }   /* the white chevron comes back at once, under the gradient one, and shrinks with it */
+body.aim-out .aim-logo-mark { transition: transform var(--aim-out-dur) var(--aim-out-ease) var(--aim-out-delay), opacity 0.45s ease-in-out var(--aim-out-delay); }
+body.aim-out .aim-logo-v, body.aim-out .aim-logo-glow { transition: stroke-width var(--aim-out-dur) var(--aim-out-ease) var(--aim-out-delay); }
 body.ai-nofx #aimVeil { transition: none !important; animation: none !important; }
 /* the resize handle: same full-height grab strip, but what shows on hover and while dragging is a short pill centered on the panel edge, not a green line down the whole viewport */
 body.aim .ai-resize { background: transparent !important; }
@@ -8989,7 +9032,12 @@ body.aim .ai-body { --aim-fade-b: 40px; position: absolute; inset: var(--aim-hea
   -webkit-mask-position: 0 0, right 0 top 0; mask-position: 0 0, right 0 top 0;
   -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 body.aim .ai-foot { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding-top: 0; padding-bottom: 12px; }
-body.aim:not(.ai-full) .ai-body, body.aim:not(.ai-full) .ai-foot { padding-left: var(--aim-pad); padding-right: var(--aim-pad); }
+/* THE COLUMN FOLLOWS THE PANEL (transition audit 2026-12-18, user: "I expect the content to transition"). One rule for docked and full screen,
+   read from the panel's own rendered width (100cqw: #aiPanel is a size container), so while the panel's width moves the conversation
+   re-wraps with it every frame: no padding that jumps to its full-screen value while the panel is still narrow (the old crush), and no fade.
+   Docked it resolves to --aim-pad (the column is wider than the panel); full screen to the 720px reading column, as before. */
+body.aim .ai-body, body.aim .ai-foot { padding-left: max(var(--aim-pad), calc((100cqw - 720px) / 2)); padding-right: max(var(--aim-pad), calc((100cqw - 720px) / 2)); }
+body.aim :is(.ai-head, .ai-body, .ai-foot) { transition: none; }   /* the padding is live already: a .24s padding transition on top would lag behind the edge */
 
 /* ---------- surfaces: three treatments, one set of variables (switch from the dev bar) ---------- */
 body.aim #aiPanel, body.aim[data-aim-style="glass"] #aiPanel {
@@ -9009,6 +9057,8 @@ body.aim[data-aim-style="gradient"] #aiPanel {
 }
 body.aim #aiPanel :is(.aiac, .ai-reason.module, .ai-home-card, .ai-qp, .ai-approval, .ai-dash-card, .ai-hx-card, .ai-thinking) {
   background: var(--aim-card-bg); border: 1px solid var(--aim-card-bd); box-shadow: var(--aim-card-hl); -webkit-backdrop-filter: var(--aim-card-blur); backdrop-filter: var(--aim-card-blur); color: var(--aim-ink); }
+/* a card's receipt separator is the card's own outline colour (user 2026-12-18), not the light theme's border remapped */
+body.aim #aiPanel .vdc-rcpt { border-top-color: var(--aim-card-bd); }
 /* the transcript is masked (it fades out under the input), which makes it its own backdrop root, so blur there would have nothing to sample: translucent fill only */
 body.aim .ai-body :is(.aiac, .ai-reason.module, .ai-home-card, .ai-approval, .ai-dash-card, .ai-hx-card, .ai-thinking) { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.aim #aiPanel .ai-msg.user .ai-bubble { background: var(--aim-bub-bg); border: 1px solid var(--aim-bub-bd); color: var(--aim-ink); border-top-right-radius: 0; }   /* the corner nearest the sender is square (was 4px, which read as rounded) */
@@ -9045,23 +9095,30 @@ body.aim #aiPanel .ai-chip-qp:hover, body.aim #aiPanel .ai-chip-qp:focus-visible
 
 /* ---------- the proto's style switch (lives in the dev bar, not in the product) ---------- */
 
-/* ---------- the logo: the green square gives way to a free-floating gradient chevron (user 2026-12-16) ---------- */
+/* ---------- the logo: the green square gives way to a free-floating gradient chevron (user 2026-12-16) ----------
+   One chevron throughout (user 2026-12-18: the glyph faded out and a second one faded in, so the shape read as swapped, not transformed).
+   The white chevron and the gradient one are the same path. They grow together to the AI size, and the gradient one gains its rounded corners
+   (a stroke that widens from nothing) while it fades in over the white one, so what changes is colour and softness, never the shape. The white one
+   stays opaque underneath until the gradient one covers it, so the shape never thins out in between. The square fades behind them. */
 .sidenav-logo { --aim-logo-a: #009B50; --aim-logo-b: #1DD867; --aim-logo-c: #86F49C; --aim-logo-d: #4AEB7C; }   /* the logo's own ramp, reused */
-.sidenav-logo svg rect, .sidenav-logo svg > path { transition: opacity 0.45s ease; }                  /* a plain crossfade: nothing scales, nothing changes shape */
-.aim-logo-mark { opacity: 0; transform: scale(1.36); transform-origin: 47px 47px; transition: opacity 0.5s ease 0.1s; }   /* already at its final size: it only fades in */
+.sidenav-logo svg rect { transition: opacity 0.6s ease-out 0.05s; }
+.sidenav-logo svg > path { transform-origin: 47px 47px; transition: transform var(--aim-dur, 0.95s) var(--aim-ease, ease) , opacity 0s var(--aim-dur, 0.95s); }   /* hidden only once the gradient chevron fully covers it */
+.aim-logo-mark { opacity: 0; transform: scale(1); transform-origin: 47px 47px; transition: transform var(--aim-dur, 0.95s) var(--aim-ease, ease), opacity 0.7s ease-in-out; }
+.aim-logo-v, .aim-logo-glow { stroke-width: 0; transition: stroke-width var(--aim-dur, 0.95s) var(--aim-ease, ease); }
 .aim-logo-glow { opacity: 0.5; transform-origin: 47px 47px; }
 body.aim:not(.aim-out) .sidenav-logo svg rect { opacity: 0; }                                         /* the square fades out where it is */
-body.aim:not(.aim-out) .sidenav-logo svg > path { opacity: 0; }                                       /* the white chevron fades while the gradient one fades in */
-body.aim:not(.aim-out) .aim-logo-mark { opacity: 1; }
-body.aim:not(.aim-out) .aim-logo-float { animation: aimLogoFloat 5.5s ease-in-out infinite; }
-body.aim:not(.aim-out) .aim-logo-glow { animation: aimLogoBreathe 3.6s ease-in-out infinite; }
+body.aim:not(.aim-out) .sidenav-logo svg > path { transform: scale(1.36); opacity: 0; }
+body.aim:not(.aim-out) .aim-logo-mark { opacity: 1; transform: scale(1.36); }
+body.aim:not(.aim-out) .aim-logo-v, body.aim:not(.aim-out) .aim-logo-glow { stroke-width: 3; }       /* rounds the chevron's corners */
+body.aim .aim-logo-float { animation: aimLogoFloat 5.5s ease-in-out infinite; }                      /* keeps floating through the exit too, so it never snaps back */
+body.aim .aim-logo-glow { animation: aimLogoBreathe 3.6s ease-in-out infinite; }
 @keyframes aimLogoFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6px); } }
 @keyframes aimLogoBreathe { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.9; } }
 
 /* full screen: the panel takes the room beside the rail, never the rail (the navigation stays visible and usable) */
 body.aim.ai-open.ai-full { --ai-w: calc(100vw - 72px) !important; }
 /* full screen: the width (100vw less the rail) with right:0 already puts the panel's left edge at the rail; an explicit left would snap it there before the width moves, so it would appear to slide in from the left */
-body.aim.ai-full .ai-head, body.aim.ai-full .ai-body, body.aim.ai-full .ai-foot { padding-left: max(16px, calc(50vw - 396px)); padding-right: max(16px, calc(50vw - 396px)); }
+body.aim .ai-head { padding-left: max(16px, calc((100cqw - 720px) / 2)); padding-right: max(var(--aim-pad), calc((100cqw - 720px) / 2)); }   /* same column as the conversation (see THE COLUMN FOLLOWS THE PANEL) */
 /* ---------- the welcome: where you are, what you can do, how the agent helps ---------- */
 .aim-wel { display: flex; flex-direction: column; padding: 8px 4px 8px; }
 .aim-wel-glyph { flex: none; box-sizing: border-box; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: 12px; border: 1.5px solid transparent;
@@ -9083,8 +9140,8 @@ body.aim-in .ai-body > .aim-wel { animation: none; }                 /* the welc
 .aim-wel.is-fresh .aim-wa { animation: aimRise 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) both; animation-delay: calc(0.3s + var(--n, 0) * 0.06s); }
 
 @media (prefers-reduced-motion: reduce) {
-  body.aim-in #aimVeil, body.aim-in .ai-head, body.aim-in .ai-body > *, body.aim-in .ai-foot, .aim-wash, .aim-band, .aim-bk, #aimBokeh::before, .aim-spot, .aim-wel .aim-wa, .aim-wel-glyph, .aim-logo-float, .aim-logo-glow { animation: none !important; }
-  #aimVeil, .app, .main, .ai-panel { transition-duration: 0.01s !important; }
+  body.aim-in #aimVeil, body.aim-in .ai-head, body.aim-in .ai-body > *, body.aim-in .ai-foot, .aim-wash > b, .aim-band, .aim-bk, #aimBokeh::before, .aim-spot, .aim-wel .aim-wa, .aim-wel-glyph, .aim-logo-float, .aim-logo-glow { animation: none !important; }
+  #aimVeil, .app, .main, .ai-panel, .sidenav-logo svg *, .aim-logo-mark { transition-duration: 0.01s !important; transition-delay: 0s !important; }
 }
 
 /* ---------- Waiting on you (pending agent decisions, one at a time) ---------- */
@@ -9104,7 +9161,7 @@ body.aim #aiPanel .aim-wait-card:focus-visible { outline: 2px solid var(--aim-gr
    here is adapted dark: a white page in the workspace card's place, a Vision breadcrumb row above it, and the rail changed to match
    (see navEnter in the script). Geometry is the workspace card's, so the AI panel and the card frame keep their places.
    The card underneath is hidden (visibility only: its state and scroll stay) so a click or a corner pixel of it can never show through. */
-body.aim.ai-open #vdcRotOv.aim-rl {
+body.aim:is(.ai-open, .aim-out) #vdcRotOv.aim-rl {   /* .aim-out: AI mode leaving keeps the page in place while it drops away (was: it lost its position in one frame) */
   position: fixed; z-index: 1190; display: flex; flex-direction: column; overflow: hidden;
   top: var(--aim-inset); left: calc(72px + var(--aim-gap-l)); right: calc(var(--ai-w) + var(--aim-gap-r)); bottom: var(--aim-inset);
   background: var(--white); border: 0; border-radius: var(--aim-radius); box-shadow: none;
@@ -9112,7 +9169,9 @@ body.aim.ai-open #vdcRotOv.aim-rl {
 }
 body.aim:has(> #vdcRotOv.aim-rl) .app > .main { visibility: hidden; }
 body.aim.ai-resizing #vdcRotOv.aim-rl { transition: none; }
-body.aim.ai-full #vdcRotOv.aim-rl { display: none; }   /* full-screen conversation steps the page aside; the policy keeps its place */
+body.aim.ai-full #vdcRotOv.aim-rl { display: none; }
+body.aim.ai-full.aim-fs-move #vdcRotOv.aim-rl { display: flex; }   /* during the full-screen move the page stays and is covered / uncovered by the edge */
+body.aim.aim-fs-move #vdcRotOv.aim-rl > iframe { width: var(--rl-pin, 100%); align-self: flex-start; }   /* one layout for the whole move: the edge clips it, nothing re-lays out */   /* full-screen conversation steps the page aside; the policy keeps its place */
 #vdcRotOv.aim-rl > iframe { flex: 1; min-height: 0; width: 100%; border: 0; background: var(--white); }
 
 body.aim { --nv-top: 52px; }   /* the breadcrumb row's height: the page starts here whichever way the row is placed */
@@ -9207,10 +9266,15 @@ li.is-done > .nv-st::before { content: ""; width: 9px; height: 5px; border-radiu
 @keyframes nvBg { from { background-color: transparent; } to { background-color: var(--white); } }
 body.aim.ai-open.aim-fill #aimVeil { --aim-fill: 1; }   /* the ONE living background stops having a hole: no copy, nothing but its own alpha moves */
 body.aim.aim-seamless #aimFrame { opacity: 0; transition: opacity .3s ease; }   /* the card's rim goes with it: no outline of a container while there is nothing in it */
-body.aim:has(> #vdcRotOv.is-loading) .app > .main, body.aim:has(> #vdcRotOv.is-in) .app > .main { visibility: visible; }   /* the page you leave stays under the fade until the white layer has covered it */
-body.aim.ai-open #vdcRotOv.aim-rl.is-in { animation: nvBg .45s ease-out both; }
-body.aim #vdcRotOv.is-in > .nv-head, body.aim #vdcRotOv.is-in > iframe { animation: aimFadeIn .45s ease-out both; }
-@media (prefers-reduced-motion: reduce) { .nv-load, #vdcRotOv.is-in, #vdcRotOv.is-in > *, .nv-steps li > .nv-st::before { animation: none !important; } }
+body.aim:has(> #vdcRotOv.is-loading) .app > .main, body.aim:has(> #vdcRotOv.is-in) .app > .main, body.aim:has(> #vdcRotOv.is-out) .app > .main { visibility: visible; }   /* the page you leave stays under the layer while it comes in and goes out */
+/* LAYER MOTION (user 2026-12-18): a layer sits ON TOP of where you were, so it rises in and drops away; it never slides sideways
+   (that reads as a step in a sequence). Open: fade + 8px rise, 200ms, decelerating. Close: fade + 8px drop, 150ms, accelerating.
+   A real trip (rail changes) does not use this: it is a plain content crossfade. */
+body.aim.ai-open #vdcRotOv.aim-rl.is-in { animation: rlIn .2s cubic-bezier(0, 0, .2, 1) both; }
+body.aim:is(.ai-open, .aim-out) #vdcRotOv.aim-rl.is-out { animation: rlOut .15s cubic-bezier(.4, 0, 1, 1) both; pointer-events: none; }
+@keyframes rlIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rlOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .nv-load, #vdcRotOv.is-in, #vdcRotOv.is-out, #vdcRotOv.is-in > *, .nv-steps li > .nv-st::before { animation: none !important; } }
 </style>
 <script id="vdc-wf">
 /* VDC WAYFINDING (2026-12-17), the one header for every page the agent brings the person to in AI mode: back, trail, object name, actions.
@@ -9261,6 +9325,65 @@ body.aim #vdcRotOv.is-in > .nv-head, body.aim #vdcRotOv.is-in > iframe { animati
       + (o.actions ? '<div class="wf-acts">' + o.actions + '</div>' : '') + '</div>';
   }
   window.VdcWf = { html: html, css: CSS };
+})();
+</script>
+<style id="qp-collapse-css">
+/* COLLAPSE PROTO 2026-12-18: Quick Prompts can be collapsed, never closed; no module-level thumbs-down. */
+.ai-qp-hd[role="button"] { cursor: pointer; user-select: none; border-radius: 4px; }
+.ai-qp-hd[role="button"]:hover { color: var(--black-100); }
+.ai-qp-hd[role="button"]:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--em-green); }
+.ai-qp-chev { margin-left: auto; display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; color: var(--black-60); transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.ai-qp-chev svg { width: 10px; height: 7px; }
+.ai-qp-new { display: none; align-items: center; height: 16px; padding: 0 4px; border-radius: 2px; background: var(--em-green-tint); color: var(--em-green); font-size: 10px; font-weight: 500; }
+#aiChips.qp-collapsed .ai-qp:not([data-typed]) .ai-qp-list { display: none; }
+#aiChips.qp-collapsed .ai-qp:not([data-typed]) .ai-qp-hd { margin-bottom: 0; }
+#aiChips.qp-collapsed .ai-qp:not([data-typed]) .ai-qp-chev { transform: rotate(-90deg); }
+#aiChips.qp-collapsed.qp-fresh .ai-qp:not([data-typed]) .ai-qp-new { display: inline-flex; animation: aimQpIn 0.34s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+</style>
+<script id="qp-collapse-js">
+/* COLLAPSE PROTO 2026-12-18. State lives on #aiChips as classes (qp-collapsed, qp-fresh), so every repaint of the
+   row keeps it and nothing here writes inside the row (other observers watch its subtree). In memory only: a fresh
+   load resets it, like the rest of the demo. Typed rows ([data-typed]) always show expanded: they answer the draft. */
+(function(){
+  /* WHO COLLAPSED IT (user 2026-12-18). By the person (header click): their choice, kept for the rest of the visit;
+     new prompts only light "New". By the system at open (so the starters do not cover the first card): a starting
+     position, released once, the first time the conversation moves on (a context opened or a message sent). */
+  var C = { collapsed: false, seen: '', manual: false, sys: false, openAt: 0 };
+  window.vdcQpHeader = function(title){
+    var chev = (window.__SECURITI_ICONS && window.__SECURITI_ICONS['expansion-chevron-down']) || '';
+    return '<div class="ai-qp-hd" role="button" tabindex="0" aria-expanded="' + (!C.collapsed) + '" onclick="vdcQpToggle()" onkeydown="if(event.key===\'Enter\'||event.key===\' \'){event.preventDefault();vdcQpToggle();}">'
+      + '<span>' + (title || 'Quick Prompts') + '</span><span class="ai-qp-new">New</span>'
+      + '<span class="ai-qp-chev" aria-hidden="true">' + chev + '</span></div>';
+  };
+  function el(){ return document.getElementById('aiChips'); }
+  function sig(){ var e = el(); if (!e || e.querySelector('[data-typed]')) return null;
+    return [].map.call(e.querySelectorAll('.ai-qp-list .ai-chip[data-q]'), function(b){ return b.getAttribute('data-q'); }).join('|'); }
+  window.vdcQpToggle = function(){
+    var e = el(); if (!e) return; C.collapsed = !C.collapsed; C.manual = true; C.sys = false;
+    e.classList.toggle('qp-collapsed', C.collapsed); e.classList.remove('qp-fresh');
+    var s = sig(); if (s !== null) C.seen = s;
+    [].forEach.call(e.querySelectorAll('.ai-qp-hd[role="button"]'), function(h){ h.setAttribute('aria-expanded', String(!C.collapsed)); });
+    if (!C.collapsed && window.vdcFollowToEnd) window.vdcFollowToEnd();
+  };
+  function watch(){
+    var e = el(); if (!e){ return setTimeout(watch, 300); }
+    var setOpen = function(open){
+      C.collapsed = !open; e.classList.toggle('qp-collapsed', !open); e.classList.remove('qp-fresh');
+      [].forEach.call(e.querySelectorAll('.ai-qp-hd[role="button"]'), function(h){ h.setAttribute('aria-expanded', String(open)); });
+    };
+    new MutationObserver(function(){
+      var s = sig(); if (s === null || s === '') return;
+      var A = window.__aim || {}, moved = !!A.engaged || !!(typeof aiAgent !== 'undefined' && aiAgent.msgs && aiAgent.msgs.length);
+      if (A.openAt && A.openAt !== C.openAt){      // a new open: start collapsed unless the person has chosen
+        C.openAt = A.openAt;
+        if (!C.manual && !moved){ C.sys = true; setOpen(false); C.seen = s; return; }
+      }
+      if (C.collapsed && C.sys && moved && s !== C.seen){ C.sys = false; setOpen(true); C.seen = s; return; }      // released once
+      if (!C.collapsed){ C.seen = s; return; }
+      if (s !== C.seen) e.classList.add('qp-fresh');   // root class only: no subtree write
+    }).observe(e, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch); else watch();
 })();
 </script>
 </head>
@@ -69902,7 +70025,7 @@ Object.assign(window.__SECURITI_ICONS, {
   ];
 
   // Demo reset: reloading a page reopens the scenario, so "already told" / "already read" start over with it (the pages clear vdc-rot-state the same way).
-  try { var nav = performance.getEntriesByType('navigation')[0]; if (nav && nav.type === 'reload'){ localStorage.removeItem('vdc-notif-voiced'); localStorage.removeItem('vdc-notif-read'); localStorage.removeItem('vdc-rot-state'); } } catch (e) {}
+  // (the reset itself now runs first thing in <head>: see vdc-fresh-reset)
   function jget(k, d){ try { var v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
   function jset(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -70049,20 +70172,7 @@ Object.assign(window.__SECURITI_ICONS, {
   // NOT reset: the user's own preferences (notification choices, panel width, default workload; Quick Prompts is the one
   // preference the reset DOES restore, by request) — those are not
   // scenario state and wiping them would be a surprise.
-  var VDC_DEMO_KEYS = [
-    'vdc-rot-state',              // the ROT recommendation's decision + the policy it created
-    'vdc-notif-voiced',           // what the assistant has already said in conversation
-    'vdc-notif-read',             // which notifications have been read
-    'vdc-agent-task-overrides',   // approve/decline on the pending agent tasks
-    'vdc-agent-tasks',            // sessions the panel opened at an agent spawn
-    'vdc-ai-transcript',          // a conversation carried between pages
-    'vdc-facts',                  // sealed facts that strike through resolved recommendations
-    'vdc-session-declined',       // requests declined from a session detail (agent-sessions.js)
-    'vdc-session-resolved',       // requests approved from the Agent Hub (agent-sessions.js)
-    'vdc-ai-topic',               // the open thread's title in the panel header
-    'vdc-quick-prompts',          // Quick Prompts switched off from the thumbs-down: reset turns them back on (user 2026-10-30)
-    'vdc-agent-notif'             // the old per-kind notification switches. Nothing in the UI writes them any more (Agent Settings no longer renders them), but a value saved earlier still gates the ROT recommendation (build()), so a stale 'off' left the launcher dark and the panel without the staged scenario with no way to undo it. Reset clears it.
-  ];
+  var VDC_DEMO_KEYS = window.VDC_DEMO_KEYS;   // the list lives in the first script in <head> (fresh-load reset), so it is read before anything else runs
   window.vdcResetAgentDemo = function(opts){
     try { VDC_DEMO_KEYS.forEach(function(k){ localStorage.removeItem(k); sessionStorage.removeItem(k); }); } catch(e){}
     // jobs the agent put on the shared bridge — drop only those, other jobs are not ours
@@ -70639,9 +70749,7 @@ Object.assign(window.__SECURITI_ICONS, {
     try { aiAgent._qp = list.slice(); aiAgent._qpPool = pool.slice(); } catch(e){}
     var sparkle = icon('prompt-ai-filled', 14), xIcon = icon('close-outlined', 14);
     el.innerHTML = '<div class="ai-qp">'
-      + '<div class="ai-qp-hd"><span>Quick Prompts</span>'
-      + '<span class="ai-qp-acts"><button type="button" class="ai-qp-x" onclick="vdcQuickPromptsOff()" data-tooltip="Don\u2019t show quick prompts again" aria-label="Don\u2019t show quick prompts again">' + icon('thumb-down-outlined', 14) + '</button>'
-      + '<button type="button" class="ai-qp-x" onclick="vdcClearQuickPrompts()" aria-label="Dismiss">' + xIcon + '</button></span></div>'
+      + window.vdcQpHeader()   // collapse proto: no close, no module thumbs-down
       + '<div class="ai-qp-list">' + list.map(function(q){
           return '<button type="button" class="ai-chip ai-chip-qp" data-q="' + esc(q) + '" onclick="vdcQuickPromptGo(this)">' + sparkle + '<span>' + esc(q) + '</span></button>';
         }).join('') + '</div></div>';
@@ -71286,6 +71394,17 @@ Object.assign(window.__SECURITI_ICONS, {
     // transcript and sets the one-shot marker the destination reads to reopen the panel over it. A raw
     // location.href, which is what this used, bypasses that contract entirely and drops the conversation.
     if (kind === 'rec' || kind === 'rec-activate'){
+      // THE POLICY IS ALREADY OPEN OVER THIS PAGE (user 2026-12-18: "clicking activate in the right panel does nothing"). Asking to
+      // open it again did nothing, and the one-shot directive below stayed set, so the NEXT Review activated the policy on its own.
+      // The card's Activate now does what the page's own Activate does: save the policy exactly as the page shows it, edits included.
+      // By MESSAGE, not by calling into the frame: opened from disk, every file:// page is its own origin and a direct call throws.
+      var _rf = document.querySelector('#vdcRotOv iframe');
+      if (_rf && _rf.contentWindow){
+        try { sessionStorage.removeItem('vdc-rot-activate'); } catch(e){}
+        if (kind === 'rec-activate') _rf.contentWindow.postMessage({ type: 'vdc-rot-activate-now' }, '*');
+        else if (window.__aim && typeof window.__aim.rlUnhide === 'function') window.__aim.rlUnhide();   /* Review again from full screen: bring the open policy back (user 2026-12-18) */
+        return;
+      }
       // Activating from another surface still happens ON the policy page — the policy machinery lives there. The
       // directive rides across with the transcript handoff and is consumed on landing, so the user arrives at the
       // activated policy rather than at a form they still have to act on.
@@ -71692,7 +71811,7 @@ Object.assign(window.__SECURITI_ICONS, {
     + '.vdc-np-dot { display:inline-block; width:8px; height:8px; margin:0 8px 1px 0; border-radius:50%; background:var(--red, #ed2c3d); vertical-align:middle; }\n'
     + '.vdc-np-ai { flex-shrink:0; width:28px; height:28px; border-radius:4px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-np-ai svg { width:40px; height:40px; margin:-6px; display:block; flex-shrink:0; }   /* the sparkle glyph fills only the middle of its viewBox: oversized so the mark reads at tile scale, as on the assistant\'s badges */\n'
-    + '.vdc-decide { display:inline-flex; align-items:center; gap:8px; min-height:28px; padding:2px 8px 2px 4px; border-radius:2px; font-size:16px; font-weight:500; line-height:22px; white-space:nowrap; background:var(--black-5, #f8f8f9); color:var(--black-100, #1f2229); }   /* Vision Chip Default: Black/S5 on Black/S100, r2 */\n'
+    + '.vdc-decide { display:inline-flex; align-items:center; gap:4px; min-height:28px; padding:3px 8px 3px 4px; border-radius:2px; font-size:16px; font-weight:500; line-height:22px; white-space:nowrap; background:var(--black-5, #f8f8f9); color:var(--black-100, #1f2229); }   /* Vision Chip Default: Black/S5 on Black/S100, r2; pad 3/4, 20px pre-icon slot (tile inset 2px), label 4px each side */\n'
     + '.ai-home-card-st { margin-bottom:8px; }\n'
     + '.ai-home-card-st .vdc-decide { min-height:24px; font-size:14px; line-height:20px; }   /* the panel text is 14px: at the page chip size (16px) the chip outranked the card title below it */\n'
     + '.vdc-ai-glyph { flex-shrink:0; width:var(--g,16px); height:var(--g,16px); border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
@@ -71733,7 +71852,7 @@ Object.assign(window.__SECURITI_ICONS, {
     + '@keyframes vdcSparkBreathe { 0%, 100% { scale:.85; } 50% { scale:1.2; } }\n'
     + '@media (prefers-reduced-motion: reduce) { .vdc-ai-ask.is-ico, .vdc-ask-spark { animation:none !important; } }\n'
     + 'body.ai-nofx .vdc-ai-ask.is-ico, body.ai-nofx .vdc-ask-spark { animation:none !important; }\n'
-    + '.vdc-decide-ai { flex-shrink:0; width:16px; height:16px; border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
+    + '.vdc-decide-ai { flex-shrink:0; width:16px; height:16px; margin:2px; border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-decide-ai svg { width:24px; height:24px; margin:-4px; display:block; flex-shrink:0; }   /* glyph fills only the middle of its viewBox: oversized to read at 16px */\n'
     + '.vdc-np-empty { padding:48px 0; text-align:center; font-size:16px; color:var(--black-60, #62656b); }\n'
     + '@media (max-width: 900px) { .vdc-np-side { display:none; } .vdc-np-search { width:160px; } }\n';
@@ -72999,9 +73118,7 @@ function aiRenderQuickPrompts(list){
     // chip): header stays plain text, matching every other section label in
     // this panel (e.g. "Recommended actions"); the sparkle lives on the chip
     // only, where it marks the individual suggestion as AI-generated.
-    + '<div class="ai-qp-hd"><span>Quick Prompts</span>'
-    + '<span class="ai-qp-acts"><button type="button" class="ai-qp-x" onclick="vdcQuickPromptsOff()" data-tooltip="Don\u2019t show quick prompts again" aria-label="Don\u2019t show quick prompts again">' + ((typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('thumb-down-outlined', 14)) || '') + '</button>'
-    + '<button type="button" class="ai-qp-x" onclick="aiRenderChips([])" aria-label="Dismiss">' + xIcon + '</button></span></div>'
+    + window.vdcQpHeader()   // collapse proto: no close, no module thumbs-down
     + '<div class="ai-qp-list">' + list.map(function(q){
         var lbl = (typeof q === 'string') ? q : q.label;
         var sc = (typeof q === 'string') ? '' : (q.sc || '');
@@ -76290,6 +76407,7 @@ function aiSend(text, scenarioId, opts){
   // answer "already running a restore"), which read as nonsense. Say what this is instead. Recognized: the keywords that pick a scripted
   // flow below. A preset scenario that has not started (launcher pick) still starts on any text. Nothing here waits: no simulated thinking beat.
   if(!scenarioId && (!aiAgent.scenario || aiAgent.started) && !AILIVE.on() && !/owner|delet|recover/i.test(text)){
+    var _ga = window.vdcGroundAnswer && window.vdcGroundAnswer(text); if (_ga){ aiPushAgent(_ga, null, true); return; }   // a question about what is on screen (ai-ref-js)
     aiPushAgent('<p>This is a prototype, so I can only respond to a set of prepared requests, and I cannot answer that one. Try one of the suggested prompts, or ask me to find something that was deleted.</p>', null, true);
     return;
   }
@@ -82651,6 +82769,7 @@ window.cpRemeasure = function (list) {
     var w = function(){
       var self = this, args = arguments;
       if (when && !when.apply(self, args)) return f.apply(self, args);
+      if (name === 'vdcOpenRotReview' && window.__aim && typeof window.__aim.rlHand === 'function' && window.__aim.rlHand()){ flow = true; return f.apply(self, args); }   /* the review layer docks and opens in one motion itself (wrapRot) */
       if (autoDock()){ setTimeout(function(){ f.apply(self, args); }, 270); return; }
       return f.apply(self, args);
     };
@@ -82661,7 +82780,51 @@ window.cpRemeasure = function (list) {
     wrap('rotShowView', function(closePanel, openDetail){ return openDetail === true; });   /* Policies page: only the Review path (open the detail), not the left-nav File ROT click */
   }
   var _tog = window.aiToggleFull;
-  window.aiToggleFull = function(){ var was = document.body.classList.contains('ai-full'); holdScroll(); var r = _tog.apply(this, arguments); if (!was && flow) userFull = true; return r; };
+  /* FULL SCREEN WITHOUT THE REFLOW FLICKER (user 2026-12-18: "lots of flickering" going in and out of full screen once the conversation
+     has grown). Full screen pads the conversation to a 720px column from the WINDOW width (100vw), so the moment the class flips the
+     padding is final while the panel is still 450px and growing: the text was crushed to a sliver, then unfolded over .24s, and the
+     scroll keeper chased it every frame. Now the conversation, header and composer fade out, the panel resizes with them hidden
+     (holdScroll re-pins the reading position meanwhile), and they fade back in laid out once at the new width.
+     A click on the button fades out first (90ms, layout switches at 130ms); a call from code keeps its timing (other motion waits on it) and hides at once. */
+  var fsT = [];
+  window.aiToggleFull = function(){
+    var self = this, args = arguments, B = document.body;
+    var was = B.classList.contains('ai-full');
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var byClick = !!(window.event && window.event.type === 'click' && window.event.target && window.event.target.closest && window.event.target.closest('#aiExpandBtn'));
+    function flip(){ holdScroll(); var r = _tog.apply(self, args); if (!was && flow) userFull = true; return r; }
+    if (still || !B.classList.contains('ai-open')) return flip();
+    fsT.forEach(clearTimeout); fsT = [];
+    /* AI MODE: THE CONTENT MOVES (transition audit, user 2026-12-18: "I expect the content to transition, not fade out and fade in").
+       The panel's width slides as before and the conversation re-wraps with it every frame (THE COLUMN FOLLOWS THE PANEL, CSS); nothing fades.
+       What used to break: the workspace card's page re-laid out at every frame of the resize (squeezed to a sliver), and the policy page
+       was display:none in full screen, so it cut in or out. Now the page under the card keeps ONE width for the whole move (the docked
+       width, which it has before going in and gets at once coming out) and the card's moving edge covers or uncovers it; the policy page
+       is shown for the move and clipped by its own moving edge the same way. */
+    if (B.classList.contains('aim') && !B.classList.contains('ai-resizing')){
+      var app = document.querySelector('.app'), main = document.querySelector('.app > .main'), ov = document.getElementById('vdcRotOv');
+      var pinOv = function(w){ if (ov && ov.isConnected) ov.style.setProperty('--rl-pin', Math.round(w) + 'px'); };
+      B.classList.remove('ai-fs-swap', 'ai-fs-in', 'ai-fs-cut');
+      if (app){ if (!was) app.style.width = app.getBoundingClientRect().width + 'px'; app.style.transition = 'none'; }   /* in: hold the docked width; out: take the docked width at once */
+      if (main) main.style.transition = 'none';
+      if (!was && ov) pinOv(ov.getBoundingClientRect().width);
+      B.classList.add('aim-fs-move');
+      if (was && ov) void ov.offsetWidth;   /* coming out the page was display:none: let it exist at its full-screen edge first, so the edge can move */
+      var r = flip();
+      if (was && ov && main) pinOv(main.getBoundingClientRect().width);   /* coming out: the page's final width, known now */
+      fsT.push(setTimeout(function(){
+        B.classList.remove('aim-fs-move');
+        if (app){ app.style.width = ''; app.style.transition = ''; } if (main) main.style.transition = '';
+        if (ov) ov.style.removeProperty('--rl-pin');
+      }, 300));   /* the panel's .24s, and a frame */
+      return r;
+    }
+    B.classList.remove('ai-fs-in'); B.classList.add('ai-fs-swap');
+    var reveal = function(){ B.classList.add('ai-fs-in'); B.classList.remove('ai-fs-swap'); fsT.push(setTimeout(function(){ B.classList.remove('ai-fs-in'); }, 200)); };
+    if (byClick){ fsT.push(setTimeout(function(){ flip(); fsT.push(setTimeout(reveal, 260)); }, 130)); return; }   /* 130: the 90ms fade has fully landed (a frame later the content still read 0.12) */
+    var cut = B.classList.contains('ai-resizing') ? 80 : 260;   /* switched with transitions off (the review hand-off): only the re-wrap to wait for */
+    B.classList.add('ai-fs-cut'); var r = flip(); fsT.push(setTimeout(function(){ B.classList.remove('ai-fs-cut'); reveal(); }, cut)); return r;
+  };
   var _new = window.aiNewChat; if (typeof _new === 'function') window.aiNewChat = function(){ userFull = false; flow = false; return _new.apply(this, arguments); };
   var _close = window.aiClose; if (typeof _close === 'function') window.aiClose = function(){ userFull = false; flow = false; return _close.apply(this, arguments); };
   wrapAll(); window.addEventListener('load', function(){ wrapAll(); setTimeout(wrapAll, 50); setTimeout(wrapAll, 600); });
@@ -82682,7 +82845,7 @@ window.cpRemeasure = function (list) {
   /* ---------- the living background ---------- */
   function bokeh(){
     /* gradients that travel and change colour, three ribbons that turn at different speeds, and a few bokeh shapes blurred until nothing but colour is left */
-    var R = rnd(20261216), h = '<i class="aim-wash"></i><i class="aim-band a"></i><i class="aim-band b"></i><i class="aim-band c"></i>';
+    var R = rnd(20261216), h = '<i class="aim-wash"><b class="w1"></b><b class="w2"></b><b class="w3"></b><b class="wc"></b></i><i class="aim-band a"></i><i class="aim-band b"></i><i class="aim-band c"></i>';
     var cols = ['91,188,123', '17,158,231', '25,185,215', '24,170,160', '50,130,255', '60,210,120', '91,188,123', '17,158,231'];
     for (var i = 0; i < cols.length; i++){
       var s = Math.round(170 + R() * 200), b = Math.round(30 + R() * 22), d = Math.round(44 + R() * 40);
@@ -82722,6 +82885,7 @@ window.cpRemeasure = function (list) {
     return r;
   }
   function leave(run){
+    A.briefOpen = false;   /* the next open decides its briefing afresh */
     if (A.rl && A.rl.close) A.rl.close();   /* the policy review page goes with the mode: back to where the person came from */
     clearTimeout(A.t1); clearTimeout(A.t2);
     B.classList.remove('aim-in'); B.classList.add('aim-out');
@@ -82904,6 +83068,16 @@ window.cpRemeasure = function (list) {
     if (typeof window.vdcQuickPromptsOn === 'function' && !window.vdcQuickPromptsOn()) return;
     var s = scopeNow(), now = Date.now();
     if (s.key !== A.rawKey){ A.rawKey = s.key; A.rawAt = now; }
+    /* 2026-12-18 (user): a cleared row does not stay empty. A decision clears follow-ups that have nothing left to ask (the dismissed
+       ROT policy's) and nothing else repaints while you stay on the page, so once the row has stayed empty a moment after a clear, the
+       page's own prompts come back. Only after a clear: an answer that is still composing leaves the row empty too, and that is not ours */
+    var row = document.getElementById('aiChips'), draft = document.getElementById('aiInput');
+    if (A.cleared && row && row.querySelector('.ai-qp')) A.cleared = 0;      /* something else filled it */
+    if (A.cleared && s.key === 'page' && row && !(draft && draft.value.trim()) && now - A.cleared > 900
+        && !aiAgent.busy && !aiAgent.thinking && !(aiAgent.activeGate && aiAgent.activeGate.gate && !aiAgent.activeGate.gate.resolved)){
+      A.cleared = 0; A.stash = null; try { aiAgent._qpPool = []; } catch(e){}      /* the pool behind a cleared row is spent: not worth stashing */
+      paint(s); return;
+    }
     if (s.key === A.shownKey){
       if (s.key === 'selection' && s.n !== A.shownN){
         A.shownN = s.n; A.label = labelFor(s);
@@ -82912,12 +83086,24 @@ window.cpRemeasure = function (list) {
       return;
     }
     if (s.key !== 'page') A.engaged = true;
-    if (s.key === 'page' && !A.engaged && !(aiAgent.msgs && aiAgent.msgs.length)) return;      /* nothing until a prompt is entered or an action area is used */
+    if (s.key === 'page' && !A.engaged && !(aiAgent.msgs && aiAgent.msgs.length) && now - (A.openAt || 0) < 1000) return;      /* AT OPEN (user 2026-12-18: "show at open"): the page's starters are the panel's offer now that the intro has no links; they wait only for the entrance (aim-dur .95s), not for the person to engage first */
     if (A.shownKey && now - A.rawAt < (s.key === 'page' ? 1500 : 220)) return;      /* opening something answers fast, going back settles slowly */
     if (!slotFree(s)) return;
     if (s.key === 'page' && A.stash){ if (slotMine() && restoreStash()) return; A.stash = null; }      /* leaving a context: the answer's follow-ups return, if they are still the person's */
     paint(s);
   }
+  function wrapSync(){      /* a decision that empties the row (its follow-ups are moot) is noted, so reconcile can refill it; a prompt click also clears, but its answer brings its own */
+    var f = window.vdcSyncDecisions; if (typeof f !== 'function' || f._aimWrap) return;
+    var rec = function(){ try { return JSON.parse(localStorage.getItem('vdc-rot-state') || '{}').rec || ''; } catch(e){ return ''; } };
+    if (A.recSeen === undefined) A.recSeen = rec();
+    var w = function(){
+      var r = f.apply(this, arguments), now = rec(), row = document.getElementById('aiChips');
+      if (now && now !== A.recSeen && row && !row.querySelector('.ai-qp')) A.cleared = Date.now();      /* only when the decision itself just changed: the sync also runs as the card renders */
+      A.recSeen = now; return r;
+    };
+    w._aimWrap = 1; window.vdcSyncDecisions = w;
+  }
+  wrapSync(); window.addEventListener('load', wrapSync);
   setInterval(reconcile, 250);
 
   function spot(target){
@@ -83019,12 +83205,39 @@ window.cpRemeasure = function (list) {
     function wrap(cls, body){ return '<div class="aim-wel v-note' + (fresh ? ' is-fresh' : '') + (pend.length ? ' has-wait' : '') + '">' + body + '</div>'; }
       var d = 0;
       function say(txt){ if (!fresh) return esc(txt); return String(txt).split(/(\s+)/).map(function(w){ return !w.trim() ? esc(w) : '<span class="vdc-w" style="animation-delay:' + (360 + (d++) * 28) + 'ms">' + esc(w) + '</span>'; }).join(''); }
-      function term(i, txt){ return '<button type="button" class="aim-term" data-sp="' + i + '">' + say(txt) + '</button>'; }
+      /* PLAIN TEXT (user 2026-12-18): the green terms here only spotlighted a page control, which read as "the agent does this". The quick
+         prompts are the one place that says what the agent can help with; the spotlight handler (data-sp, SPOTS) is kept, unused. */
+      function term(i, txt){ return say(txt); }
+      /* THE BRIEFING (user 2026-12-18: the fixed "You are in Protected Data for..." intro "would grow tiresome quickly"; it should be
+         "always contextual and dynamic"). News first (what the agent did while you were away), then what waits, then ONE offer that
+         fits where you are, keeping the terms that point at the real controls. It never repeats itself: the same waiting set,
+         already briefed this session, gets one line and no offer. Decided once per open (A.briefOpen), so a re-render while the
+         panel is open does not flip it; "seen" lives in vdc-ai-brief-seen (a demo key: a fresh load briefs again). */
+      var key = pend.map(function(o){ return o.id || o.task || o.title; }).sort().join('|');
+      if (!A.briefOpen){ var seen = null; try { seen = JSON.parse(sessionStorage.getItem('vdc-ai-brief-seen') || 'null'); } catch(x){}
+        A.briefOpen = true; A.briefNews = seen !== key; try { sessionStorage.setItem('vdc-ai-brief-seen', JSON.stringify(key)); } catch(x){} }
+      var rot = pend.filter(function(o){ return o.id === 'rot-rec'; })[0], others = pend.length - (rot ? 1 : 0);
+      var sel = (typeof state !== 'undefined' && state.treeSelectedId) || '', obj = '';
+      if (sel && !/^cat:/.test(sel)){ var row = vis('.tree-node-row.is-selected'); obj = row ? row.textContent.replace(/\s+/g, ' ').trim() : ''; }
+      var brief = { news: A.briefNews, lead: '', offer: '' };
+      if (pend.length && A.briefNews){
+        brief.lead = rot ? say('While you were away I reviewed retention across Retail Division and drafted a ROT policy for you to consider.')
+                         : say('While you were away ' + (pend.length === 1 ? 'a decision came up that needs you.' : pend.length + ' decisions came up that need you.'));
+        if (rot && others) brief.lead += say(' ' + (others === 1 ? 'One more decision is' : others + ' more decisions are') + ' waiting below.');
+      } else if (pend.length){
+        brief.lead = say(rot && pend.length === 1 ? 'The ROT policy is still waiting on you.' : (pend.length === 1 ? 'One decision is still waiting on you.' : pend.length + ' decisions are still waiting on you.'));
+      } else {
+        brief.lead = say('Nothing needs you in ' + wlName() + '.');
+      }
+      if (!pend.length || A.briefNews){
+        brief.offer = obj ? say(' You\u2019re looking at ' + obj + '. I can compare its ') + term(0, 'restore points') + say(' or ') + term(2, 'check a restore') + say(' before it runs.')
+                          : say(pend.length ? ' Here in Protected Data I can also ' : ' I can ') + term(1, 'find') + say(' what went missing or ') + term(2, 'check a restore') + say(' before it runs.');
+      }
       return wrap('', '<div' + at('aim-wel-g') + '>' + glyph + '</div>'
-        + '<p class="aim-note' + (fresh ? ' vdc-typing' : '') + '">' + say('You are in Protected Data for ' + wlName() + '. I can help you ') + term(1, 'find') + say(' what went missing, ') + term(2, 'check a restore') + say(' before it runs, and explain what changed between ') + term(0, 'restore points') + say('.') + '</p>'
+        + '<p class="aim-note' + (fresh ? ' vdc-typing' : '') + '">' + brief.lead + brief.offer + '</p>'
         + (pend.length
             ? '<section class="aim-wait' + (fresh ? ' aim-wa' : '') + '"' + (fresh ? ' style="animation-delay:' + (360 + d * 28 + 80) + 'ms"' : '') + ' aria-label="Decisions waiting on you">' + waitInner(pend) + '</section>'   /* arrives once the last word of the intro is in (d counts the words); the sub-paragraph gives way: the page's own composer already says what to do */
-            : '<p class="aim-note-s' + (fresh ? ' vdc-typing' : '') + '">' + say('Describe what you need, or click anything on the page and I will meet you there. Nothing is restored without your approval.') + '</p>'));
+            : !brief.news ? '' : '<p class="aim-note-s' + (fresh ? ' vdc-typing' : '') + '">' + say('Describe what you need, or click anything on the page and I will meet you there. Nothing is restored without your approval.') + '</p>'));
   }
   /* anything marked data-sp points at the real control */
   document.addEventListener('click', function(e){
@@ -83157,19 +83370,25 @@ window.cpRemeasure = function (list) {
       + '<ul class="nv-steps"><li class="is-now"><span class="nv-st"></span>Switching to Policies</li><li><span class="nv-st"></span>Loading the draft ROT policy</li><li><span class="nv-st"></span>Opening the review</li></ul>';
   }
   function loadStart(ov){
-    loadStop(); RL.ready = false; RL.q = []; RL.tm = []; RL.fin = 0;
-    ov.querySelector('.nv-load').innerHTML = arrBody();
-    ov.classList.add('is-loading'); B.classList.add('aim-fill', 'aim-seamless');
+    var hand = RL.handAt; loadStop(); RL.ready = false; RL.q = []; RL.tm = []; RL.fin = 0;
+    if (hand) RL.handAt = hand;   /* the reset above clears a hand-off; this opening is one */
+    /* RETIRED 2026-12-18 (user): the "Opening the policy review" explainer and its three paced steps. It was staged delay
+       (the page is ready almost at once) and a full takeover that hid both where you were and where you were going.
+       Now: Protected Data stays in view while the page loads hidden, and the page fades in (.is-in) the moment it reports
+       ready. The panel's own line says why you moved; the page header says where you are and how to get back.
+       arrBody() / ARR_STEP and the .nv-load / .nv-steps CSS are kept, unused. */
+    ov.classList.add('is-loading');
     RL.onMsg = function(e){ var f = ov.querySelector('#vdcRotFrame'); if (e.data && e.data.type === 'vdc-rot-ready' && f && e.source === f.contentWindow) arrReady(); };
     window.addEventListener('message', RL.onMsg);
-    RL.tm.push(setTimeout(arrReady, 8000));
-    var set = function(i){ var li = ov.querySelectorAll('.nv-steps li'); [].forEach.call(li, function(e, k){ e.classList.toggle('is-done', k < i); e.classList.toggle('is-now', k === i); }); };
-    arrAfter(ARR_STEP, function(){ set(1); }); arrAfter(ARR_STEP * 2, function(){ set(2); }); arrAfter(ARR_STEP * 3, function(){ set(3); arrReveal(ov); });
+    RL.tm.push(setTimeout(arrReady, 4000));   /* safety: show the page even if it never reports ready */
+    arrAfter(0, function(){ arrReveal(ov); });
   }
   function arrAfter(ms, fn){ RL.tm.push(setTimeout(function(){ if (RL.ready) fn(); else RL.q.push(fn); }, ms)); }
   function arrReady(){ if (RL.ready) return; RL.ready = true; var q = RL.q || []; RL.q = []; q.forEach(function(f){ f(); }); }
   function arrReveal(ov){
-    if (RL.fin || !ov.isConnected) return; RL.fin = 1;
+    if (RL.fin || !ov.isConnected) return;
+    var wait = (RL.handAt || 0) - Date.now(); if (wait > 0){ RL.tm.push(setTimeout(function(){ arrReveal(ov); }, wait)); return; }   /* a full-screen hand-off: the page lands with the panel, not mid-move */
+    RL.fin = 1; RL.handAt = 0;
     ov.classList.remove('is-loading'); ov.classList.add('is-in');
     B.classList.remove('aim-fill', 'aim-seamless');
     setTimeout(function(){ ov.classList.remove('is-in'); }, 600);
@@ -83178,9 +83397,18 @@ window.cpRemeasure = function (list) {
   function loadStop(keep){
     if (RL.onMsg){ window.removeEventListener('message', RL.onMsg); RL.onMsg = null; }
     (RL.tm || []).forEach(clearTimeout); RL.tm = [];
-    if (!keep){ B.classList.remove('aim-fill', 'aim-seamless'); RL.q = []; }
+    if (!keep){ B.classList.remove('aim-fill', 'aim-seamless'); RL.q = []; RL.handAt = 0; }
   }
   function rlClose(note){
+    var el = rlEl();
+    if (el && el.classList.contains('is-out')) return;   /* already going: one close */
+    var still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (el && !still){ el.classList.remove('is-in'); el.classList.add('is-out');
+      var done = false, fin = function(){ if (done) return; done = true; rlCloseNow(note); };
+      el.addEventListener('animationend', function(e){ if (e.target === el) fin(); }); setTimeout(fin, 250); return; }   /* the layer drops away first (see LAYER MOTION) */
+    rlCloseNow(note);
+  }
+  function rlCloseNow(note){
     clearTimeout(RL.timer); RL.timer = 0; loadStop();
     document.removeEventListener('keydown', rlEsc);
     if (!rlEl()) return;
@@ -83197,12 +83425,29 @@ window.cpRemeasure = function (list) {
     window.vdcOpenRotReview = function(){
       if (!B.classList.contains('aim') || !B.classList.contains('ai-open') || B.classList.contains('aim-out') || typeof window.rotShowView === 'function') return rlOpenFn.apply(this, arguments);
       if (typeof window.vdcRotTab === 'function' && window.vdcRotTab()) return;              /* inside an open session detail the review stays a tab there */
-      if (rlEl()) return;
-      if (B.classList.contains('ai-full') && typeof window.aiToggleFull === 'function'){     /* the card is hidden in full screen: step out, and open once the panel has finished moving */
-        window.aiToggleFull(); setTimeout(rlShow, 270); return;
+      if (rlEl()){ A.rlUnhide(); return; }              /* already open, hidden by full screen: bring it back */
+      if (A.rlHand() && typeof window.aiToggleFull === 'function'){     /* the card is hidden in full screen: step out, and open once the panel has finished moving */
+        /* The panel moves to the side (the same move as the expand button) and the page starts loading at the click; the policy rises
+           in (the layer's own open motion) once the panel has landed, never mid-move (RL.handAt). */
+        RL.handAt = Date.now() + 260;
+        window.aiToggleFull(); rlShow();
+        return;
       }
       rlShow();
     };
+    /* true when a Review click in full screen will become the layer: the dock wrapper (which would leave full screen and wait 270ms) steps aside */
+    A.rlHand = function(){ return B.classList.contains('aim') && B.classList.contains('ai-open') && B.classList.contains('ai-full') && !B.classList.contains('aim-out')
+      && typeof window.rotShowView !== 'function' && typeof window.vdcRotTab !== 'function'; };
+    /* THE POLICY IS ALREADY OPEN, hidden by full screen (user 2026-12-18: expanding again and clicking Review did not collapse the panel).
+       The same move as the expand button: the panel slides to the side and its moving edge uncovers the page. */
+    A.rlUnhide = function(){
+      var ov = rlEl();
+      if (!ov || !B.classList.contains('ai-full') || typeof window.aiToggleFull !== 'function') return false;
+      ov.classList.remove('is-in', 'is-out');
+      window.aiToggleFull();   /* the full-screen move: the page is uncovered by the moving edge (aiToggleFull in the dock wrapper) */
+      try { ov.focus({ preventScroll: true }); } catch(e){}
+      return true;
+    };   /* vdcRotTab opens a tab when it answers, so where it exists the old dock path runs */
     window.vdcCloseRotReview = function(){
       if (!rlEl()) return rlCloseFn.apply(this, arguments);
       if (RL.timer) return rlClose(RL.said);   /* the trip is already ending: a page call (another overlay, the editor closing) ends it now, and the note still lands */
@@ -83301,12 +83546,19 @@ window.cpRemeasure = function (list) {
 .sm-slot.on { display: block; }
 .sm-slot .ai-pill { position: relative; left: auto; bottom: auto; width: 100%; box-sizing: border-box; transform: none !important; opacity: 1 !important;
   /* the same card as the other responses in the panel: 8px corners, the card fill and outline, 12/16 padding (was the pill: 32px corners, 2px outline, 8px padding) */
-  border: 1px solid var(--aim-card-bd, var(--border-light)); border-radius: 8px; background: var(--aim-card-bg, var(--white)); box-shadow: var(--aim-card-hl, none); padding: 12px 16px; color: var(--aim-ink, var(--black-100)); }
+  border: 1px solid var(--aim-card-bd, var(--border-light)); border-radius: 8px; background: var(--aim-card-bg, var(--white)); box-shadow: var(--aim-card-hl, none); padding: 12px 16px; color: var(--aim-ink, var(--black-100));
+  -webkit-backdrop-filter: var(--aim-card-blur, none); backdrop-filter: var(--aim-card-blur, none); }   /* the same frosted glass as the other cards (user 2026-12-18: the walkthrough card's fill read differently) */
 .sm-slot #aiListPop { left: 0; width: 100%; max-width: none; box-sizing: border-box; }
 .sm-slot #aiSpdPop { left: 4px; }
 .sm-slot #aiPillX { display: none; }                     /* no close: Pause and Resume are the controls, and the card stays in the conversation */
 /* playing: the card wears the Walkthrough button's spectrum rim, turning. It stops on pause and on complete, like the glyph. The 2px rim replaces the 1px outline and takes 1px from the padding, so the card does not change size. No glow: it sits in a scrolling conversation. The card fill is translucent, so an opaque shell layer sits under it or the rim would show through the whole card. */
-.sm-slot .ai-pill.sm-run { border: 2px solid transparent; padding: 11px 15px; background: linear-gradient(var(--aim-card-bg, var(--white)), var(--aim-card-bg, var(--white))) padding-box, linear-gradient(var(--aim-shell, var(--white)), var(--aim-shell, var(--white))) padding-box, conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops)) border-box; animation: aiShowRot 4s linear infinite; }
+.sm-slot .ai-pill.sm-run { border: 2px solid transparent; padding: 11px 15px; animation: aiShowRot 4s linear infinite; }   /* the fill stays the card's own glass */
+/* the rim is drawn as an OUTLINE ONLY (a masked ring), not as a layer under a see-through fill: the old version needed an opaque
+   shell layer to hide it, which made the playing card a flat dark panel unlike every other card (user 2026-12-18) */
+.sm-slot .ai-pill.sm-run::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; padding: 2px; pointer-events: none;
+  background: conic-gradient(from calc(90deg + var(--ai-show-a)), var(--ai-stops));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+@media (prefers-reduced-motion: reduce) { .sm-slot .ai-pill.sm-run { animation: none; } }
 /* playback finished or paused: the agent glyph comes to rest */
 #aiWorkingGlow.done .ai-gl, .ai-pill.sm-done .ai-gl, .ai-pill.sm-paused .ai-gl { animation: none; --ai-r: 0deg; scale: 1; }
 .ai-pill.sm-done #aiPillGo { display: none; }
@@ -83466,6 +83718,363 @@ window.cpRemeasure = function (list) {
   var _asS = window.aiShowStart; if (typeof _asS === 'function') window.aiShowStart = function(){ SPOT_I = -1; return _asS.apply(this, arguments); };
 
   place();
+})();
+</script>
+<script id="vdc-press-guard">
+/* A CLICK IN THE PANEL MUST LAND (user 2026-12-18: "clicking activate in the right panel does nothing"). The panel re-renders on
+   window focus. Coming back from a page shown in an iframe (the policy review), focus returns on the MOUSEDOWN of the first click
+   in the panel, so that render replaced the button between mousedown and mouseup and the click never fired. While a press inside
+   the panel is in flight, any render waits until the click has gone through. */
+(function(){
+  if (typeof window.aiRender !== 'function') return;
+  var down = false, held = false, render = window.aiRender;
+  function release(){
+    if (!down) return; down = false;
+    if (held){ held = false; setTimeout(function(){ window.aiRender(); }, 0); }   /* a task after mouseup: the click has fired by then */
+  }
+  document.addEventListener('pointerdown', function(e){ down = !!(e.target.closest && e.target.closest('#aiPanel')); }, true);
+  document.addEventListener('pointerup', release, true);
+  document.addEventListener('pointercancel', release, true);
+  window.addEventListener('blur', release);
+  window.aiRender = function(){ if (down){ held = true; return; } return render.apply(this, arguments); };
+})();
+</script>
+<script id="ai-ref-js">
+/* WHAT YOU LAST TOUCHED (ported 2026-12-18 from protected-data-ai-mode-prompts-proto.html). Nothing is shown for it: per the
+   user ruling, the agent never displays or asks you to confirm its referent. It feeds the quick prompts (ai-qp-js) and the
+   answers to free-text questions about what is on screen ("is this covered by it"). */
+(function(){
+  var DX = /\b(?:this|these|those|it|here|them)\b|\bthat(?=\s+one\b|\s*[?.!,]|\s*$)/gi;   // "that" only when it points ("that one", "why is that?"), not "the policy that covers"
+  var R = { ref: null, hist: [] };
+  function txt(el){ return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function shown(el){ return !!(el && el.isConnected && el.getClientRects().length); }
+  // The ROT recommendation appears as several cards over the conversation (home 'waiting' card, then the approval card in the transcript);
+  // the approval card never says "ROT", so it is recognized by its policy name as well.
+  function isRot(c){ return /\bROT\b|Stale SharePoint content/.test(c.textContent); }
+  function view(){ var wl = txt(document.querySelector('.tnwl-cur-label')) || 'this workload'; return { key: 'view:' + wl, label: wl, find: function(){ return []; } }; }
+  // What you touched stays the referent even when the page redraws it away (a drill, a re-sort): its name is still what you meant.
+  // Only the outline depends on finding it again. The view is the referent only before you have touched anything.
+  function cur(){ return R.ref || view(); }
+
+  /* ---- referents: each knows how to find itself again, because the tree and table re-render on click ---- */
+  function rotRef(){ return { key: 'rot', label: 'Retail Division ROT policy', find: function(){
+    var ov = document.getElementById('vdcRotOv');
+    if (ov && !ov.classList.contains('is-out') && shown(ov)) return [ov.querySelector('iframe') || ov];
+    return [].filter.call(document.querySelectorAll('#aiPanel .aim-wait-card, #aiPanel .ai-home-card, #aiPanel .vdc-appr'), function(c){ return shown(c) && isRot(c); }).slice(-1);
+  } }; }
+  function cardRef(card){
+    var t = txt(card.querySelector('.vdc-appr-name, .ai-home-card-t, strong, b')) || txt(card).slice(0, 48);
+    return { key: 'card:' + t, label: t, find: function(){ return [].filter.call(document.querySelectorAll('#aiPanel .aim-wait-card, #aiPanel .ai-home-card, #aiPanel .vdc-appr'), function(c){ return shown(c) && (txt(c.querySelector('.vdc-appr-name, .ai-home-card-t, strong, b')) || txt(c).slice(0, 48)) === t; }).slice(0, 1); } };
+  }
+  function treeRef(row){
+    var lb = txt(row.querySelector('.tree-node-label')) || txt(row);
+    return { key: 'tree:' + lb, label: lb, find: function(){ return [].filter.call(document.querySelectorAll('.tree-node-row'), function(r){ return shown(r) && (txt(r.querySelector('.tree-node-label')) || txt(r)) === lb; }).slice(0, 1); } };
+  }
+  function rowName(tr){ var n = tr.querySelector('.cell-name'); if (n) return txt(n); var td = tr.querySelectorAll('td')[1]; return td ? (td.innerText || '').trim().split('\n')[0].trim() : ''; }
+  function rowsRef(names){
+    return { key: 'rows:' + names.join('|'), label: names.length === 1 ? names[0] : names.length + ' selected items', find: function(){
+      var rows = [].filter.call(document.querySelectorAll('tbody tr'), function(tr){ return shown(tr) && names.indexOf(rowName(tr)) >= 0; });
+      if (rows.length || names.length > 1) return rows;
+      // clicking a name drills into it: the item is now the one open in the tree
+      return [].filter.call(document.querySelectorAll('.tree-node-row'), function(r){ return shown(r) && (txt(r.querySelector('.tree-node-label')) || txt(r)) === names[0]; }).slice(0, 1);
+    } };
+  }
+  function set(ref){
+    if (!ref || !ref.label) return;
+    R.ref = ref;
+    R.hist = [ref].concat(R.hist.filter(function(h){ return h.key !== ref.key; })).slice(0, 4);
+    if (typeof window.vdcOnRefChange === 'function') window.vdcOnRefChange();
+  }
+  // The last thing you touched. Composer and panel chrome do not count: they are how you ask, not what you ask about.
+  document.addEventListener('pointerdown', function(e){
+    var t = e.target; if (!t.closest) return;
+    if (t.closest('#aiComposer, .ai-head, #aiChips')) return;
+    if (t.closest('#aiPanel')){
+      var card = t.closest('.aim-wait-card, .ai-home-card, .vdc-appr');
+      if (card) set(isRot(card) ? rotRef() : cardRef(card));
+      return;
+    }
+    var row = t.closest('.tree-node-row'); if (row){ set(treeRef(row)); return; }
+    var tr = t.closest('tbody tr');
+    if (tr && rowName(tr)){
+      var nm = rowName(tr);
+      setTimeout(function(){   // after the checkbox settles: several checked rows are one referent
+        var checked = [].filter.call(document.querySelectorAll('input.row-cb:checked'), shown).map(function(c){ return rowName(c.closest('tr')); }).filter(Boolean);
+        set(rowsRef(checked.length > 1 ? checked : [nm]));
+      }, 60);
+    }
+  }, true);
+  // The policy page is a frame: a click inside it moves focus to the frame, which the host sees as its own blur.
+  window.addEventListener('blur', function(){ setTimeout(function(){ var a = document.activeElement; if (a && a.id === 'vdcRotFrame') set(rotRef()); }, 0); });
+
+  /* ---- the answer itself uses the context, ----
+     "this" is the last thing you touched; "it" in the same question is the one before that, so "is this covered by it" pairs them.
+     Scripted for the ROT demo: coverage questions get a real answer; anything else says what the agent would answer about. */
+  function isRotRef(r){ return r && r.key === 'rot'; }
+  var ROT_SCOPE = 'SharePoint files in Retail Taxes, Retail Archive and Retail Ops that have not changed in 36 months';
+  window.vdcGroundAnswer = function(text){
+    var a = R.sentRef; if (!a) return '';
+    var b = R.hist.filter(function(h){ return h.key !== a.key; })[0] || null;
+    var two = (text.match(DX) || []).length > 1 && b;
+    // a question that names things is about the things it names, whatever was touched last
+    var named = R.hist.filter(function(h){ return h.key !== 'rot' && text.toLowerCase().indexOf(h.label.toLowerCase()) >= 0; })[0];
+    if (named){ var rr = /\bROT\b/i.test(text) ? rotRef() : null; if (rr){ a = named; b = rr; two = true; } else { a = named; } }
+    var A = '<strong>' + esc(a.label) + '</strong>', B = b ? '<strong>' + esc(b.label) + '</strong>' : '';
+    var lead = '';
+    if (/cover|protect|includ|apply|affect|in scope/i.test(text)){
+      if (two && (isRotRef(a) || isRotRef(b))){
+        var item = isRotRef(a) ? B : A;
+        return '<p>' + lead + 'No. ' + item + ' is not covered by the Retail Division ROT policy. That policy only applies to ' + ROT_SCOPE + ', so nothing in ' + item + ' would be flagged or excluded from backup.</p>';
+      }
+      if (isRotRef(a)) return '<p>' + lead + 'The Retail Division ROT policy covers ' + ROT_SCOPE + ': 4.2 TB, 63% of the backed-up content in those sites. Nothing outside them is affected.</p>';
+      return '<p>' + lead + 'No ROT policy covers ' + A + '. The only ROT policy waiting on you applies to ' + ROT_SCOPE + ', and ' + A + ' is in Okta WIC.</p>';
+    }
+    return '<p>' + lead + 'You are asking about ' + A + (two ? ' and ' + B : '') + '. This is a prototype, so the only question I can answer about it is whether it is covered by the ROT policy. Try asking that.</p>';
+  };
+
+  /* ---- send: the reply is about what was touched last when the question was asked ---- */
+  var _send = window.aiSend;
+  window.aiSend = aiSend = function(text, sc, opts){
+    var userTurn = !(opts && opts.noUserTurn) && !(window.aiAgent && aiAgent.busy);
+    R.sentRef = userTurn ? cur() : null;
+    return _send.apply(this, arguments);
+  };
+  window.vdcRef = { R: R, cur: cur, view: view, rotRef: rotRef, isRot: isRot, esc: esc, txt: txt, shown: shown, DX: DX };
+})();
+</script>
+<script id="ai-qp-js">
+/* ADAPTIVE QUICK PROMPTS (ported 2026-12-18 from protected-data-ai-mode-prompts-proto.html). The agent shows it follows you through what it offers, never through a marker.
+   1. Two sources, one row: the prompts already in the row (the conversation's, or the page scope's) and the page's (from the last things you touched).
+      Whichever changed last leads; three at most.
+   2. Bridges: when a decision is open in the conversation and you open something on the page, one prompt joins them
+      ("Does the ROT policy affect acme.okta.com?").
+   3. Typing is handled by ai-qp-type-js, which also matches these page questions (window.vdcPagePromptCands).
+   Page prompts are registered with the host (vdcRegisterPromptAnswers), so they are answered on the same path as every other prompt. */
+(function(){
+  var Q = { hold: false, pageAt: 0, convoAt: 0, asked: {}, host: null, last: null };
+  function V(){ return window.vdcRef; }
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function icon(n){ return (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg(n, 14)) || ''; }
+  var ROT_SCOPE = 'SharePoint files in Retail Taxes, Retail Archive and Retail Ops that have not changed in 36 months';
+
+  // 2026-12-18 (user): a decided recommendation (dismissed or accepted) has nothing left to ask, even though its card stays in the transcript
+  function rotDecided(){ try { return !!JSON.parse(localStorage.getItem('vdc-rot-state') || '{}').rec; } catch(e){ return false; } }
+  function rotOpen(){ var v = V(); return !!v && !rotDecided() && v.rotRef().find().length > 0; }
+  // the context module owns the row while the filter menu is open or rows are checked (same test as its scopeNow)
+  function contextScoped(){
+    var fp = document.querySelector('#filterPicker, .filter-picker'); if (fp && fp.getClientRects().length) return true;
+    var l = document.querySelectorAll('.main tbody .row-cb:checked'); for (var i = 0; i < l.length; i++) if (l[i].offsetParent) return true;
+    return false;
+  }
+  // What an item holds, read from the tree when it is expanded there: the rows below it that sit deeper.
+  function children(label){
+    var v = V(), rows = [].filter.call(document.querySelectorAll('.tree-node-row'), v.shown), out = [], k = -1;
+    var ind = function(r){ return parseFloat(r.style.paddingLeft) || 0; }, name = function(r){ return v.txt(r); };
+    rows.forEach(function(r, n){ if (k < 0 && name(r) === label) k = n; });
+    if (k < 0) return [];
+    var x0 = ind(rows[k]), step = 0;
+    for (var n = k + 1; n < rows.length; n++){
+      var x = ind(rows[n]); if (x <= x0) break;
+      if (!step) step = x - x0;
+      if (x - x0 <= step && out.length < 8) out.push(name(rows[n]));
+    }
+    return out;
+  }
+  // A folder with no folders below it (Applications): what the table shows for it, when the table is showing it.
+  function contents(label){
+    var v = V(), t = [].filter.call(document.querySelectorAll('.main .inv-title'), v.shown)[0];
+    if (!t || v.txt(t) !== label) return null;
+    var rows = [].filter.call(document.querySelectorAll('.main tbody tr'), v.shown), names = [], gone = [];
+    rows.forEach(function(r){ var n = r.querySelector('.cell-name'); if (!n) return; var nm = v.txt(n).replace(/\s*Deleted$/, '');
+      if (names.length < 6) names.push(nm); if (r.querySelector('[class*=deleted], [class*=Deleted]')) gone.push(nm); });
+    if (!names.length) return null;
+    var tot = [].filter.call(document.querySelectorAll('.main *'), function(x){ return !x.children.length && /^Showing \d.* of [\d,]+ items$/.test((x.textContent || '').trim()) && v.shown(x); })[0];
+    var n = tot ? tot.textContent.trim().replace(/^.* of /, '') : '';
+    return { n: n, names: names, gone: gone };
+  }
+  function list(a){ return a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]; }
+  // The page prompts for one thing you touched, with their answers. Only questions this prototype can answer are offered.
+  function pageFor(ref){
+    var v = V(), out = []; if (!ref || ref.key === 'rot' || /^view:/.test(ref.key) || /^rows:.*\|/.test(ref.key)) return out;
+    var L = ref.label;
+    if (rotOpen()) out.push({ q: 'Does the ROT policy affect ' + L + '?', a: 'No. ' + L + ' is not covered by the Retail Division ROT policy. That policy only applies to ' + ROT_SCOPE + ', so nothing in ' + L + ' would be flagged or excluded from backup.', obj: L, bridge: true });
+    var ch = children(L);
+    if (ch.length) out.push({ q: 'What’s in ' + L + '?', a: L + ' has ' + ch.length + ' folders in its backup: ' + list(ch) + '.', obj: L });
+    else { var c = contents(L);      // fix 2026-12-18 (user: "I clicked into the Applications folder and the prompts didn't update"): a folder of items gets its own question too
+      if (c) out.push({ q: 'What’s in ' + L + '?', a: L + (c.n ? ' holds ' + c.n + ' in its backup' : ' has items in its backup') + '. On this page: ' + list(c.names) + '.' + (c.gone.length ? ' ' + list(c.gone) + (c.gone.length > 1 ? ' are' : ' is') + ' deleted, and still restorable from the backup.' : ''), obj: L }); }
+    return out;
+  }
+  function register(items){ var m = {}; items.forEach(function(p){ m[p.q] = p.a; }); if (typeof window.vdcRegisterPromptAnswers === 'function') window.vdcRegisterPromptAnswers(m); }
+
+  /* THE ROW ON SCREEN IS THE SOURCE (fix 2026-12-18: opening a filter emptied the prompts). The aim module's CONTEXT scopes already
+     own the row while a filter picker is open or rows are selected ("Quick Prompts for Filters", "for 3 selected items"), and it clears
+     aiAgent._qp when it takes over, so reading that list found nothing and an empty row was painted over its prompts. Now:
+     - a row whose header names a scope belongs to that module and is left exactly as it is;
+     - otherwise (the conversation's follow-ups, or the page scope) the page's questions are added to the buttons already in the row,
+       keeping their header and their own click paths. */
+  function scoped(card){ var s = card && card.querySelector('.ai-qp-hd > span'); return !!s && /^Quick Prompts for /.test(s.textContent.trim()); }
+  function readHost(el){
+    var card = el.querySelector('.ai-qp');
+    if (!card){ Q.host = null; return; }
+    var hd = card.querySelector('.ai-qp-hd');
+    Q.host = { scoped: scoped(card), hd: hd ? hd.outerHTML : '', btns: [].map.call(card.querySelectorAll('.ai-qp-list .ai-chip:not([data-page])'), function(x){ return { q: x.getAttribute('data-q'), html: x.outerHTML }; }) };
+  }
+  function pageBtn(q){ return '<button type="button" class="ai-chip ai-chip-qp" data-page="1" data-q="' + esc(q) + '" onclick="vdcPromptPick(this)">' + icon('prompt-ai-filled') + '<span>' + esc(q) + '</span></button>'; }
+  function header(){
+    var h = (Q.host && Q.host.hd) || window.vdcQpHeader();
+    return h.replace('onclick="vdcClearQuickPrompts()"', 'onclick="vdcPromptsDismiss()"');   // dismissing hides the page's questions too
+  }
+  function merged(){
+    var v = V(); if (!v) return null;
+    if (contextScoped() || (Q.host && Q.host.scoped)) return null;   // the context module's row
+    if (Q.hold) return [];   // dismissed: nothing comes back until you open something else
+    var page = pageFor(v.R.hist[0]).filter(function(p){ return !Q.asked[p.q]; }); register(page);
+    var host = (Q.hold || !Q.host) ? [] : Q.host.btns;
+    if (rotDecided()){ var rf = (typeof window.vdcRotFollowups === 'function' && window.vdcRotFollowups()) || []; host = host.filter(function(x){ return rf.indexOf(x.q) < 0; }); }
+    var pg = page.map(function(p){ return { q: p.q, html: pageBtn(p.q) }; });
+    var take = Q.pageAt >= Q.convoAt ? pg.slice(0, 2).concat(host) : host.slice(0, 2).concat(pg).concat(host.slice(2));   // the newer source leads, the other keeps a place
+    var seen = {}; return take.filter(function(x){ if (seen[x.q]) return false; seen[x.q] = 1; return true; }).slice(0, 3);
+  }
+  function paint(items){
+    var el = document.getElementById('aiChips'); if (!el || !items) return;
+    if (typeof window.vdcQuickPromptsOn === 'function' && !window.vdcQuickPromptsOn()) return;
+    var pruned = !!Q.host && items.length < Math.min(3, Q.host.btns.length);   // a decided recommendation's follow-ups were taken out
+    var stale = !!el.querySelector('.ai-chip[data-page]');   // fix 2026-12-18: the last item's questions stay only while they are still about what you are on
+    if (!pruned && !stale && !items.some(function(x){ return /data-page="1"/.test(x.html); }) && Q.host && !Q.hold) return;   // nothing of ours to add: leave the row as painted
+    var h = items.length ? '<div class="ai-qp" data-merged="1">' + header() + '<div class="ai-qp-list">' + items.map(function(x){ return x.html; }).join('') + '</div></div>' : '';
+    if (el.innerHTML !== h){ el.innerHTML = h; if (typeof window.vdcFollowToEnd === 'function') window.vdcFollowToEnd(); }
+    Q.last = el.innerHTML;
+  }
+  function typed(){ var i = document.getElementById('aiInput'); return i ? i.value : ''; }
+  function refresh(){
+    if (!document.body.classList.contains('ai-open') || (window.aiAgent && (aiAgent.busy || aiAgent.thinking))) return;
+    if (typed().trim()) return;   // the typing filter owns the row while there is a draft
+    var el = document.getElementById('aiChips');   // read the row as it is NOW: the observer is debounced, so Q.host can be a step behind (it painted over the selection prompts)
+    if (el && el.innerHTML !== Q.last && !el.querySelector('[data-typed]')) readHost(el);
+    paint(merged());
+  }
+  window.vdcPromptPick = function(btn){
+    var q = btn.getAttribute('data-q'); Q.asked[q] = 1;
+    var i = document.getElementById('aiInput'); if (i){ i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); }
+    if (typeof window.vdcQuickPromptGo === 'function') window.vdcQuickPromptGo(btn);
+  };
+  window.vdcPromptsDismiss = function(){ Q.hold = true; Q.dismissKey = (V() && V().R.hist[0] || {}).key; if (typeof window.vdcClearQuickPrompts === 'function') window.vdcClearQuickPrompts(); };
+
+  /* ---- typing is ai-qp-type-js's: it asks here for the page's questions, so they can match what you type too ---- */
+  window.vdcPagePromptCands = function(){
+    var v = V(), out = []; if (!v) return out;
+    v.R.hist.forEach(function(h){ pageFor(h).forEach(function(p){ out.push(p); }); });
+    register(out); return out;
+  };
+
+  /* ---- keeping the row honest ---- */
+  window.vdcOnRefChange = function(){
+    var v = V(); Q.pageAt = Date.now();
+    if (Q.hold && v && v.R.hist[0] && v.R.hist[0].key !== Q.dismissKey) Q.hold = false;   // dismissing is for what was on screen then
+    setTimeout(refresh, 150);   // after the tree has redrawn, so an expanded item's folders can be read
+    setTimeout(refresh, 700);   // and once more after the table has drawn the item's contents
+  };
+  function watch(){
+    var el = document.getElementById('aiChips'); if (!el || el._qpWatch) return; el._qpWatch = 1;
+    var t = 0;
+    // subtree: the context module swaps chips inside an existing card (patch), which a childList-only watch would miss
+    new MutationObserver(function(){
+      clearTimeout(t);
+      t = setTimeout(function(){   // after the module's chip swap (170ms) has settled
+        if (el.innerHTML === Q.last || el.querySelector('[data-typed]')) return;   // ours, or the typing filter's
+        readHost(el);
+        if (Q.host){ Q.convoAt = Date.now(); Q.hold = false; }
+        refresh();
+      }, 220);
+    }).observe(el, { childList: true, subtree: true });
+  }
+  // A reply this proto answers itself (vdcGroundAnswer) does not repaint the prompts; bring the row back once it has arrived.
+  var _send = window.aiSend;
+  window.aiSend = aiSend = function(){
+    var r = _send.apply(this, arguments);
+    setTimeout(function(){ (window.vdcAfterArrival || function(f){ f(); })(refresh); }, 1200);
+    return r;
+  };
+  function start(){ watch(); setInterval(function(){ watch(); }, 1000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<script id="ai-qp-type-js">
+/* QUICK PROMPTS FOLLOW WHAT YOU TYPE (ported 2026-12-18 from protected-data-ai-mode-prompts-proto.html, user: "port the dynamic
+   quick prompts that adapt to what is typed in"). While the message box has text, the prompt row narrows to the whole questions
+   that fit it, drawn from the prompts this conversation already offers (the row on screen plus the unasked rest of its pool)
+   and from the page's questions about what you opened (ai-qp-js).
+   "this", "it", "that" and "these" stand in for the policy. Nothing fits: the row steps aside and Enter sends what you typed.
+   Empty box: the row the conversation had comes back as it was. Picking a suggestion sends it on the prompt's own path. */
+(function(){
+  var T = { snap: null, snapN: -1, mine: false, typing: false };
+  function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function chips(){ return document.getElementById('aiChips'); }
+  function input(){ return document.getElementById('aiInput'); }
+  function msgN(){ return (window.aiAgent && aiAgent.msgs) ? aiAgent.msgs.length : 0; }
+  function norm(s){ return String(s).toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9.\- ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  var OBJ = ['the rot policy', 'this policy', 'the policy', 'rot policy'], DEICT = ['this', 'it', 'that', 'these'];
+  function variants(q){
+    var b = norm(q), out = [b];
+    OBJ.forEach(function(o){ if (b.indexOf(o) >= 0) DEICT.forEach(function(d){ out.push(b.replace(o, d)); }); });
+    DEICT.forEach(function(d){ var re = new RegExp('\\b' + d + '\\b'); if (re.test(b)) DEICT.forEach(function(e){ if (e !== d) out.push(b.replace(re, e)); }); });   // "does it change" fits "Does this change…"
+    return out;
+  }
+  function fits(q, t, c){
+    var vs = variants(q);
+    if (c && c.obj){   // a page question: its object answers to "this" / "it" as well, and a bridge to "is this covered by it"
+      var b = norm(q), o = norm(c.obj);
+      if (b.indexOf(o) >= 0) DEICT.forEach(function(d){ vs.push(b.replace(o, d)); OBJ.forEach(function(p){ if (b.indexOf(p) >= 0) DEICT.forEach(function(e){ vs.push(b.replace(o, d).replace(p, e)); }); }); });
+      if (c.bridge) vs.push('is this covered by it', 'is it covered by this', 'does it affect this', 'does this affect it', 'is this covered by the rot policy', 'is this affected by it');
+    }
+    return vs.some(function(x){ return x.indexOf(t) === 0 || (t.length > 3 && x.indexOf(' ' + t) >= 0); });
+  }
+  // Mutation records arrive after this returns, so a flag cannot mark our own writes: the observer compares against what was written.
+  function setRow(html){ var el = chips(); if (!el) return; if (el.innerHTML === html){ T.last = el.innerHTML; return; } el.innerHTML = html; T.last = el.innerHTML; }
+  // candidates: the buttons the conversation is showing (kept whole, so each keeps its own click path), then its unasked pool
+  function candidates(){
+    var out = [], seen = {}, box = document.createElement('div'); box.innerHTML = T.snap || '';
+    [].forEach.call(box.querySelectorAll('.ai-chip[data-q]'), function(b){ var q = b.getAttribute('data-q'); if (!seen[q]){ seen[q] = 1; out.push({ q: q, html: b.outerHTML }); } });
+    var pool = (window.aiAgent && aiAgent._qpPool) || [], asked = (window.aiAgent && aiAgent._qpAsked) || {};
+    var sparkle = (typeof _dsStoreIconSvg === 'function' && _dsStoreIconSvg('prompt-ai-filled', 14)) || '';
+    pool.forEach(function(q){ if (!seen[q] && !asked[q]){ seen[q] = 1; out.push({ q: q, html: '<button type="button" class="ai-chip ai-chip-qp" data-q="' + esc(q) + '" onclick="vdcQuickPromptGo(this)">' + sparkle + '<span>' + esc(q) + '</span></button>' }); } });
+    // the page's questions about what you opened (ai-qp-js), answerable through the same prompt path
+    ((typeof window.vdcPagePromptCands === 'function' && window.vdcPagePromptCands()) || []).forEach(function(c){ var had = out.filter(function(o){ return o.q === c.q; })[0]; if (had){ had.obj = c.obj; had.bridge = c.bridge; }   // already on screen: it still answers to "this" / "it"
+      if (!seen[c.q]){ seen[c.q] = 1; out.push({ q: c.q, obj: c.obj, bridge: c.bridge, html: '<button type="button" class="ai-chip ai-chip-qp" data-q="' + esc(c.q) + '" onclick="vdcPromptPick(this)">' + sparkle + '<span>' + esc(c.q) + '</span></button>' }); } });
+    return out;
+  }
+  function header(){
+    var box = document.createElement('div'); box.innerHTML = T.snap || ''; var h = box.querySelector('.ai-qp-hd');
+    return h ? h.outerHTML : window.vdcQpHeader();
+  }
+  function onType(){
+    var t = norm(input() ? input().value : ''), el = chips(); if (!el) return;
+    if (!t){ restore(); return; }
+    if (!T.typing){ T.typing = true; T.snap = el.innerHTML; T.snapN = msgN(); }
+    if (typeof window.vdcQuickPromptsOn === 'function' && !window.vdcQuickPromptsOn()) return;
+    if (t.length < 2){ restore(true); return; }
+    var hits = candidates().filter(function(c){ return fits(c.q, t, c); }).slice(0, 3);
+    setRow(hits.length ? '<div class="ai-qp" data-typed="1">' + header() + '<div class="ai-qp-list">' + hits.map(function(c){ return c.html; }).join('') + '</div></div>' : '');
+  }
+  function restore(keepTyping){
+    if (T.typing && T.snap !== null && T.snapN === msgN() && !(window.aiAgent && (aiAgent.busy || aiAgent.thinking))) setRow(T.snap);
+    if (!keepTyping){ T.typing = false; T.snap = null; }
+  }
+  function mount(){
+    var i = input(), el = chips(); if (!i || !el || i._qpType) return; i._qpType = 1;
+    i.addEventListener('input', onType);
+    // the conversation repaints its row while you type: that becomes the row to filter (and to come back to)
+    new MutationObserver(function(){
+      if (!T.typing || el.innerHTML === T.last || el.querySelector('[data-typed]')) return;   // our own write
+      if (msgN() !== T.snapN){ T.typing = false; T.snap = null; return; }   // a message went out: the old row is history
+      T.snap = el.innerHTML; onType();
+    }).observe(el, { childList: true });
+    // picking a suggestion sends it, so the typed draft goes
+    el.addEventListener('click', function(e){ if (e.target.closest && e.target.closest('[data-typed] .ai-chip')){ i.value = ''; T.typing = false; T.snap = null; } }, true);
+  }
+  function start(){ mount(); setInterval(mount, 1000); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 </body>

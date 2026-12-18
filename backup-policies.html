@@ -2569,7 +2569,10 @@ body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-i
     + '.wf-link { color: var(--black-100); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; border-radius: 2px; }\n'
     + '.wf-link:hover { color: var(--green); }\n'
     + '.wf-title { min-width: 0; font-size: 18px; line-height: 22px; font-weight: 500; color: var(--black-100); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n'
-    + '.wf-acts { flex: none; display: flex; align-items: center; gap: 8px; }\n';
+    + '.wf-acts { flex: none; display: flex; align-items: center; gap: 8px; }\n'
+    + '.wf-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }\n'   /* ROT HEADER PROTO: the object's status sits beside its name */
+    + '.wf-title-row .wf-title { flex: 0 1 auto; }\n'
+    + '.wf-title-row > :not(.wf-title) { flex: none; }\n';
   var BACK = '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>';
   var CHEV = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z"/></svg>';
   function esc(s){ return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
@@ -2587,7 +2590,7 @@ body .vai-tile svg, body .vi-mark svg, body .prio-ai-tile svg, body .rot-alert-i
       return '<li>' + (i ? '<span class="wf-sep" aria-hidden="true">' + CHEV + '</span>' : '') + inner + '</li>';
     }).join('');
     return '<div class="wf" role="banner">' + back
-      + '<div class="wf-main"><nav class="wf-trail" aria-label="Breadcrumb"><ol>' + trail + '</ol></nav><div class="wf-title" title="' + esc(o.title) + '">' + esc(o.title) + '</div></div>'
+      + '<div class="wf-main"><nav class="wf-trail" aria-label="Breadcrumb"><ol>' + trail + '</ol></nav>' + (o.badge ? '<div class="wf-title-row">' : '') + '<div class="wf-title" title="' + esc(o.title) + '">' + esc(o.title) + '</div>' + (o.badge ? o.badge + '</div>' : '') + '</div>'
       + (o.actions ? '<div class="wf-acts">' + o.actions + '</div>' : '') + '</div>';
   }
   window.VdcWf = { html: html, css: CSS };
@@ -6795,7 +6798,7 @@ document.addEventListener('keydown', function (e) {
     + '.vdc-np-dot { display:inline-block; width:8px; height:8px; margin:0 8px 1px 0; border-radius:50%; background:var(--red, #ed2c3d); vertical-align:middle; }\n'
     + '.vdc-np-ai { flex-shrink:0; width:28px; height:28px; border-radius:4px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-np-ai svg { width:40px; height:40px; margin:-6px; display:block; flex-shrink:0; }   /* the sparkle glyph fills only the middle of its viewBox: oversized so the mark reads at tile scale, as on the assistant\'s badges */\n'
-    + '.vdc-decide { display:inline-flex; align-items:center; gap:8px; min-height:28px; padding:2px 8px 2px 4px; border-radius:2px; font-size:16px; font-weight:500; line-height:22px; white-space:nowrap; background:var(--black-5, #f8f8f9); color:var(--black-100, #1f2229); }   /* Vision Chip Default: Black/S5 on Black/S100, r2 */\n'
+    + '.vdc-decide { display:inline-flex; align-items:center; gap:4px; min-height:28px; padding:3px 8px 3px 4px; border-radius:2px; font-size:16px; font-weight:500; line-height:22px; white-space:nowrap; background:var(--black-5, #f8f8f9); color:var(--black-100, #1f2229); }   /* Vision Chip Default: Black/S5 on Black/S100, r2 */\n'
     + '.ai-home-card-st { margin-bottom:8px; }\n'
     + '.ai-home-card-st .vdc-decide { min-height:24px; font-size:14px; line-height:20px; }   /* the panel text is 14px: at the page chip size (16px) the chip outranked the card title below it */\n'
     + '.vdc-ai-glyph { flex-shrink:0; width:var(--g,16px); height:var(--g,16px); border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
@@ -6836,7 +6839,7 @@ document.addEventListener('keydown', function (e) {
     + '@keyframes vdcSparkBreathe { 0%, 100% { scale:.85; } 50% { scale:1.2; } }\n'
     + '@media (prefers-reduced-motion: reduce) { .vdc-ai-ask.is-ico, .vdc-ask-spark { animation:none !important; } }\n'
     + 'body.ai-nofx .vdc-ai-ask.is-ico, body.ai-nofx .vdc-ask-spark { animation:none !important; }\n'
-    + '.vdc-decide-ai { flex-shrink:0; width:16px; height:16px; border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
+    + '.vdc-decide-ai { flex-shrink:0; width:16px; height:16px; margin:2px; border-radius:2px; overflow:hidden; display:inline-flex; align-items:center; justify-content:center; background:var(--ai-grad, conic-gradient(from 90deg, #5bbc7b 0deg, #119ee7 57.6deg, #d83dcf 153deg, #ee6b36 234deg, #8fd131 320.4deg, #5bbc7b 360deg)); color:var(--white, #fff); }\n'
     + '.vdc-decide-ai svg { width:24px; height:24px; margin:-4px; display:block; flex-shrink:0; }   /* glyph fills only the middle of its viewBox: oversized to read at 16px */\n'
     + '.vdc-np-empty { padding:48px 0; text-align:center; font-size:16px; color:var(--black-60, #62656b); }\n'
     + '@media (max-width: 900px) { .vdc-np-side { display:none; } .vdc-np-search { width:160px; } }\n';
@@ -16462,6 +16465,7 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
     return { name:pol.name, desc:pol.desc, severity:pol.severity, owner:pol.owner, active:pol.active, sites:pol.sites, months:pol.months, size:pol.size, actions:pol.actions.slice(), _blank:false, _proposal:false, _created:true, _mode:'view' };
   }
   function stripHtml(p){
+    if (ROT_EMBED) return '';   // ROT HEADER (ported 2026-12-18, user): the banner retired in AI mode; see editorShell
     var sp = '<span class="rot-alert-ic">' + ic('ai-sparkle', 18) + '</span>';
     // The summary is not closable: it is the recommendation, and its two actions are the only ways to act on it from here.
     if (p._created) return '<div class="rot-alert rot-prop">' + sp + '<div class="rot-alert-txt"><strong>' + (p.active ? 'Policy created and active' : 'Policy created') + '</strong><span>' + (p.active ? 'Created from a Veeam Intelligence recommendation. It runs for the first time tonight.' : 'Created from a Veeam Intelligence recommendation. It is not active yet.') + '</span></div></div>';
@@ -16520,7 +16524,15 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
     if (ROT_EMBED && window.VdcWf) {   // AI mode: the shared wayfinding header, the same one the restore wizard wears (back, trail, object name, actions)
       var from = ''; try { from = new URLSearchParams(location.search).get('from') || ''; } catch (e) {}
       var edit = draft && draft._mode === 'edit';
-      return VdcWf.html({ back: { label: edit ? 'the policy' : (from || 'Protected Data'), onclick: 'rotBack()' }, trail: [{ t: 'Policies' }, { t: 'File ROT', cur: 1 }], title: view ? draft.name : 'File ROT Policy Editor', actions: acts })
+      // ROT HEADER PROTO 2026-12-18 (user): a proposal says so beside its name, with the same chip as the conversation's card, and is
+      // decided from the header. Activate is the one primary; Edit Policy steps down to secondary while the policy does not exist yet.
+      var prop = draft && draft._proposal && !made;
+      var badge = prop && typeof window.vdcDecisionChip === 'function' ? window.vdcDecisionChip() : '';
+      // order (user 2026-12-18): Edit Policy, then the decision pair together, Activate at the far right (as the old banner's pair sat)
+      if (prop && view) acts = '<button type="button" class="plv-btn plv-btn-secondary" onclick="rotEdit()">' + ic('edit-outlined', 20) + 'Edit Policy</button>'
+        + '<button type="button" class="plv-btn plv-btn-secondary" data-tooltip="Decline this recommendation. No policy is created." onclick="rotDismissAsk()">Dismiss</button>'
+        + '<button type="button" class="plv-btn plv-btn-primary" data-tooltip="Activates the policy exactly as drafted" onclick="rotAgentSave()">Activate</button>' + help;
+      return VdcWf.html({ back: { label: edit ? 'the policy' : (from || 'Protected Data'), onclick: 'rotBack()' }, trail: [{ t: 'Policies' }, { t: 'File ROT', cur: 1 }], title: view ? draft.name : 'File ROT Policy Editor', badge: badge, actions: acts })
         + '<div class="rot-ed-card" id="rotEdBody"></div>';
     }
     return '<div class="rot-ed-hd"><div>' + bc + '<div class="rot-ed-title">' + title + '</div></div><div class="rot-ed-act">' + acts + '</div></div><div class="rot-ed-card" id="rotEdBody"></div>';
@@ -16585,6 +16597,14 @@ body.ai-open .rot-editor { right: var(--ai-w); }   /* the assistant pushes the p
     var s = st(); if (!before && s.rec === 'approved' && typeof aiPushAgent === 'function')
       aiPushAgent('<p>Done \u2014 \u201c' + esc(s.policy.name) + '\u201d is active and runs for the first time tonight. You\u2019re still on the policy.</p>');
   };
+  // THE PANEL'S ACTIVATE, WHILE THIS PAGE IS OPEN IN ITS LAYER (user 2026-12-18). The host cannot call into this frame when the
+  // files are opened from disk (each file:// page is its own origin), so it asks by message, the same channel 'vdc-rot-ready' uses.
+  // Same result as this page's own Activate: the policy as the page shows it, edits included.
+  if (ROT_EMBED) window.addEventListener('message', function(e){
+    if (e.source !== window.parent || !e.data || e.data.type !== 'vdc-rot-activate-now') return;
+    window.rotAgentSave();
+    if (!st().rec && typeof window.rotActivate === 'function') window.rotActivate();   // no draft open: the proposal row's Activate
+  });
   window.rotSave = function(keepOpen){
     if (!draft) return; readDraft(); if (!draft.name || !draft.actions.length) return;
     var s = st(); if (s.rec) return;
