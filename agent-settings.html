@@ -2249,6 +2249,36 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ss-dlg-b { font-size: 16px; line-height: 24px; color: var(--black-100); }
 .ss-dlg-b ul { margin: 8px 0 0 20px; padding: 0; }
 .ss-dlg-f { display: flex; justify-content: flex-end; gap: 8px; margin-top: 24px; }
+
+.ds-datefield { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--blue-40); border-radius: 2px; background: var(--blue-light); color: var(--blue); font-size: 16px; font-weight: 450; font-family: inherit; cursor: pointer; }
+.ds-datefield.is-neutral { height: 36px; background: var(--white); border: 1px solid var(--black-20, #d2d3d4); border-radius: 4px; color: var(--black-100); }
+.ds-datefield.is-neutral:hover { background: var(--black-3); border-color: var(--border); }
+.ds-datefield.is-neutral svg { color: var(--black-60); }
+/* Dropdown card for the catalog Sort/Layout menus (ported from
+   inventory-V1's .topbar-menu 2026-07-15 — the markup + JS came over in
+   the catalog-parity pass but this CSS didn't, so the menus rendered as
+   unstyled inline buttons): white card, 8px radius, soft shadow. */
+.topbar-menu { position: absolute; top: calc(100% + 4px); right: 0; z-index: 1000; background: var(--white); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(31,34,41,0.12); padding: 4px; min-width: 180px; }
+.topbar-menu button { display: flex; align-items: center; width: 100%; gap: 8px; padding: 8px 10px; border: none; background: transparent; font-family: inherit; font-size: 14px; color: var(--black-100); cursor: pointer; border-radius: 4px; text-align: left; }
+.topbar-menu button:hover { background: var(--black-3); }
+/* ---- Skills as cards: the workload catalog's card (index.html .cat-grid / .cat-card), grid-view rules, verbatim from lines 341-368, plus the few additions the skill needs (marked) ---- */
+.cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.cat-card { position: relative; background: var(--white); border: 1px solid var(--border-light); border-radius: 4px; padding: 20px; height: 160px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; overflow: hidden; }
+.cat-card:hover { border-color: var(--green); box-shadow: 0 2px 8px rgba(1,128,74,0.15); } /* was blue */
+.cat-card-top { display: flex; align-items: center; gap: 12px; }
+.cat-iconbox { display: contents; }
+.cat-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px; font-weight: 700; color: var(--white); }
+.cat-card-name { font-size: 16px; font-weight: 500; color: var(--black-100); flex: 1; }
+.cat-card-desc { font-size: 16px; color: var(--black-60); line-height: 22px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; } /* was 20 — Vision B2 16/22 */
+/* additions: the catalog card has fixed height and no controls or fields */
+.ss-cards { padding: 16px; }
+.ss-cards .cat-card { height: auto; min-height: 160px; }
+.ss-cards .cat-icon { background: var(--green-s5); color: var(--em-green); }
+.ss-cards .cat-icon svg { width: 24px; height: 24px; }
+.ss-ctl { display: inline-flex; align-items: center; gap: 4px; }
+.ss-cc-meta { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-light); font-size: 14px; line-height: 20px; color: var(--black-60); }
+.ss-cc-meta b { font-weight: 450; color: var(--black-100); }
+.ss-cc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 28px; }
 </style>
 <style id="ss2-style">
 /* List pages in settings (pattern: System Settings > Access Management > Users) */
@@ -2258,7 +2288,9 @@ body.ai-full #aiWorkingGlow { display: none; }
 .ss-srch { position: relative; padding: 16px 16px 16px; border-bottom: 1px solid var(--border-light); }
 .ss-srch input { width: 100%; height: 44px; padding: 0 44px 0 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--form-bg, var(--black-5)); font: inherit; font-size: 16px; box-sizing: border-box; }
 .ss-srch input:focus { outline: none; background: var(--em-green-tint); border-color: var(--em-green); }
-.ss-srch-ic { position: absolute; right: 28px; top: 28px; width: 20px; height: 20px; display: inline-flex; color: var(--black-100); pointer-events: none; }
+.ss-srch { display: flex; align-items: center; gap: 16px; }
+.ss-srch-f { position: relative; flex: 1; min-width: 0; }
+.ss-srch-ic { position: absolute; right: 12px; top: 12px; width: 20px; height: 20px; display: inline-flex; color: var(--black-100); pointer-events: none; }
 .ss-stats { display: flex; border-bottom: 1px solid var(--border-light); }
 .ss-stat { flex: 1; padding: 12px 16px; border-left: 1px solid var(--border-light); min-width: 0; }
 .ss-stat:first-child { border-left: 0; }
@@ -3002,9 +3034,19 @@ td.as-td-actions { position: relative; }
             <div id="ssSkillsOff" hidden></div>
             <div class="ss-list" id="ssViewCaps">
               <div class="ss-fb"><button class="ss-add" type="button" title="Add filter">+</button><span>Filters appear here. Start by adding one.</span></div>
-              <div class="ss-srch"><input type="text" id="ssCapSearch" placeholder="Search by skill name" oninput="ssRenderCaps()"><span class="ss-srch-ic" id="ssCapSrchIc"></span></div>
+              <div class="ss-srch"><div class="ss-srch-f"><input type="text" id="ssCapSearch" placeholder="Search by skill name" oninput="ssRenderCaps()"><span class="ss-srch-ic" id="ssCapSrchIc"></span></div><div style="position:relative">
+<button type="button" class="ds-datefield is-neutral" id="ssLayoutBtn" aria-haspopup="true" onclick="ssLayoutToggle(event)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 19C9.71667 19 9.47917 18.9042 9.2875 18.7125C9.09583 18.5208 9 18.2833 9 18C9 17.7167 9.09583 17.4792 9.2875 17.2875C9.47917 17.0958 9.71667 17 10 17H20C20.2833 17 20.5208 17.0958 20.7125 17.2875C20.9042 17.4792 21 17.7167 21 18C21 18.2833 20.9042 18.5208 20.7125 18.7125C20.5208 18.9042 20.2833 19 20 19H10ZM10 13C9.71667 13 9.47917 12.9042 9.2875 12.7125C9.09583 12.5208 9 12.2833 9 12C9 11.7167 9.09583 11.4792 9.2875 11.2875C9.47917 11.0958 9.71667 11 10 11H20C20.2833 11 20.5208 11.0958 20.7125 11.2875C20.9042 11.4792 21 11.7167 21 12C21 12.2833 20.9042 12.5208 20.7125 12.7125C20.5208 12.9042 20.2833 13 20 13H10ZM10 7C9.71667 7 9.47917 6.90417 9.2875 6.7125C9.09583 6.52083 9 6.28333 9 6C9 5.71667 9.09583 5.47917 9.2875 5.2875C9.47917 5.09583 9.71667 5 10 5H20C20.2833 5 20.5208 5.09583 20.7125 5.2875C20.9042 5.47917 21 5.71667 21 6C21 6.28333 20.9042 6.52083 20.7125 6.7125C20.5208 6.90417 20.2833 7 20 7H10ZM5 20C4.45 20 3.97917 19.8042 3.5875 19.4125C3.19583 19.0208 3 18.55 3 18C3 17.45 3.19583 16.9792 3.5875 16.5875C3.97917 16.1958 4.45 16 5 16C5.55 16 6.02083 16.1958 6.4125 16.5875C6.80417 16.9792 7 17.45 7 18C7 18.55 6.80417 19.0208 6.4125 19.4125C6.02083 19.8042 5.55 20 5 20ZM5 14C4.45 14 3.97917 13.8042 3.5875 13.4125C3.19583 13.0208 3 12.55 3 12C3 11.45 3.19583 10.9792 3.5875 10.5875C3.97917 10.1958 4.45 10 5 10C5.55 10 6.02083 10.1958 6.4125 10.5875C6.80417 10.9792 7 11.45 7 12C7 12.55 6.80417 13.0208 6.4125 13.4125C6.02083 13.8042 5.55 14 5 14ZM5 8C4.45 8 3.97917 7.80417 3.5875 7.4125C3.19583 7.02083 3 6.55 3 6C3 5.45 3.19583 4.97917 3.5875 4.5875C3.97917 4.19583 4.45 4 5 4C5.55 4 6.02083 4.19583 6.4125 4.5875C6.80417 4.97917 7 5.45 7 6C7 6.55 6.80417 7.02083 6.4125 7.4125C6.02083 7.80417 5.55 8 5 8Z"/></svg>
+                  <span id="ssLayoutLabel">Layout: Table</span>
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>
+<div class="topbar-menu" id="ssLayoutMenu" style="display:none">
+<button type="button" data-view="table" onclick="ssSetView('table')">Table</button>
+<button type="button" data-view="cards" onclick="ssSetView('cards')">Cards</button>
+</div>
+</div></div>
               <div class="ss-stats" id="ssCapStats"></div>
-              <div class="ss-scroll" id="ssCapScroll"><table class="ss-tbl"><thead><tr><th class="ss-sw">Status<span class="ss-tipwrap" id="ssBulkTip"><button type="button" class="ss-hd-menu" id="ssBulkBtn" aria-label="Change all skills" aria-haspopup="menu" onclick="ssBulkMenu(event)"></button></span></th><th>Skill</th><th>Access</th><th>Workloads</th><th>Autonomy</th><th>Runs (30d)</th><th class="ss-pin"></th></tr></thead><tbody id="ssCapBody"></tbody></table></div>
+              <div class="ss-cards" id="ssCapCards" hidden></div><div class="ss-scroll" id="ssCapScroll"><table class="ss-tbl"><thead><tr><th class="ss-sw">Status<span class="ss-tipwrap" id="ssBulkTip"><button type="button" class="ss-hd-menu" id="ssBulkBtn" aria-label="Change all skills" aria-haspopup="menu" onclick="ssBulkMenu(event)"></button></span></th><th>Skill</th><th>Access</th><th>Workloads</th><th>Autonomy</th><th>Runs (30d)</th><th class="ss-pin"></th></tr></thead><tbody id="ssCapBody"></tbody></table></div>
             </div>
           </div>
         </div>
@@ -7015,8 +7057,61 @@ function hydrateDefaultPolicyForm(wl) {
         + '<td class="ss-pin"><button type="button" class="ss-ib" aria-label="Configure ' + esc(c.name) + '" data-plv-tip="Configure" onclick="ssOpen(\'' + c.id + '\')">' + ic('edit-outlined', 18) + '</button>'
         + '<button type="button" class="ss-ib" aria-label="More actions" onclick="ssMenu(event, [[\'Configure\', function(){ ssOpen(\'' + c.id + '\'); }], [\'View in Agent activity\', function(){ location.href = \'agent-library.html#agents\'; }]])">' + KEBAB + '</button></td></tr>';
     }).join('') || '<tr><td colspan="7" style="padding:32px;color:var(--black-60)">No skills match your search.</td></tr>';
+    ssCapsView(q, live);
     bindScroll('ssCapScroll');
   };
+  // ---- Table | Cards ----
+  var ssView = 'table';   // always boots Table; the view is not remembered (same as the workload catalog's Layout menu in index.html, which parked persistence on purpose)
+  // Layout menu: the workload catalog's control (index.html wlCatToggleMenu / wlCatCloseMenus / _wlCatMenuChecks / wlCatSetView), one menu instead of two.
+  window.ssLayoutToggle = function(ev){
+    if (ev) ev.stopPropagation();
+    var m = document.getElementById('ssLayoutMenu'); if (!m) return;
+    var willOpen = m.style.display === 'none';
+    m.style.display = willOpen ? 'block' : 'none';
+    if (willOpen) setTimeout(function(){ document.addEventListener('click', ssLayoutClose); }, 0);
+    else document.removeEventListener('click', ssLayoutClose);
+  };
+  function ssLayoutClose(){ var m = document.getElementById('ssLayoutMenu'); if (m) m.style.display = 'none'; document.removeEventListener('click', ssLayoutClose); }
+  window.ssSetView = function(v){
+    ssView = v === 'cards' ? 'cards' : 'table';
+    var lbl = document.getElementById('ssLayoutLabel'); if (lbl) lbl.textContent = 'Layout: ' + (ssView === 'cards' ? 'Cards' : 'Table');
+    ssLayoutClose(); ssRenderCaps();
+  };
+  function ssLayoutMarks(){   // the selected option reads green and medium, as in the catalog's menu
+    var m = document.getElementById('ssLayoutMenu');
+    if (m) Array.from(m.querySelectorAll('button')).forEach(function(b){ var on = b.getAttribute('data-view') === ssView; b.style.color = on ? 'var(--green)' : ''; b.style.fontWeight = on ? '500' : ''; });
+  }
+  // One glyph per skill: the rail's own icons where a skill matches a rail section (VN_ICONS), Protected Data's download glyph for Export
+  var SKILL_ICON = { monitor: 'reporting', restore: 'restore', policies: 'policies', jobs: 'jobs', findings: 'findings', integrations: 'integrations' };
+  function ssSkillIcon(id){
+    var k = SKILL_ICON[id];
+    if (k && window.VN_ICONS && VN_ICONS[k]) return VN_ICONS[k];
+    if (id === 'exportd') return '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';   // the download glyph Protected Data uses for Export (renderExportIconBtn), verbatim
+    return ic('ai-sparkle', 24);
+  }
+  function ssCapCard(c, live){
+    var s = state[c.id], why = live ? unavailable(c) : [], cl = curLvl(c);
+    var menu = "ssMenu(event, [['Configure', function(){ ssOpen('" + c.id + "'); }], ['View in Agent activity', function(){ location.href = 'agent-library.html#agents'; }]])";
+    return '<div class="cat-card" onclick="ssOpen(\'' + c.id + '\')">'
+      + '<div class="cat-card-top"><span class="cat-icon">' + ssSkillIcon(c.id) + '</span><span class="cat-card-name">' + esc(c.name) + '</span>'
+      +   '<span class="ss-ctl" onclick="event.stopPropagation()">' + (live ? sw(s.on, c.name + ' enabled', "ssCapToggle('" + c.id + "')") : sw(false, c.name + ' is off', '', true, 'Locked while Veeam Intelligence is off'))
+      +   '<button type="button" class="ss-ib" aria-label="More actions for ' + esc(c.name) + '" onclick="' + menu.replace(/"/g, '&quot;') + '">' + KEBAB + '</button></span></div>'
+      + '<div class="cat-card-desc">' + esc(c.sub) + '</div>' + (live && s.on && why.length ? '<span class="ss-warn">Unavailable \u2014 ' + esc(why.join(', ')) + ' is off</span>' : '')
+      + '<div class="ss-cc-meta">'
+      +   '<div class="ss-cc-row"><span>Access</span><span class="ss-chip">' + esc(c.access) + '</span></div>'
+      +   '<div class="ss-cc-row"><span>Autonomy</span>' + ((s.on || !live) ? '<span class="ss-chip">' + RANK[cl ? cl.kind : 'read'] + '</span>' : '<b>\u2014</b>') + '</div>'
+      +   '<div class="ss-cc-row"><span>Workloads</span><b>' + esc(wlSummary(s.wl, c.id)) + '</b></div>'
+      +   '<div class="ss-cc-row"><span>Runs (30d)</span><b>' + (c.runs > 0 ? c.runs : '\u2014') + '</b></div>'
+      + '</div></div>';
+  }
+  function ssCapsView(q, live){
+    var cards = document.getElementById('ssCapCards'), tbl = document.getElementById('ssCapScroll'), cards_on = ssView === 'cards';
+    ssLayoutMarks();
+    tbl.style.display = cards_on ? 'none' : ''; cards.style.display = cards_on ? 'block' : 'none';
+    if (!cards_on){ cards.innerHTML = ''; return; }
+    var list = skills().filter(function(c){ return !q || c.name.toLowerCase().indexOf(q) >= 0; });
+    cards.innerHTML = list.length ? '<div class="cat-grid">' + list.map(function(c){ return ssCapCard(c, live); }).join('') + '</div>' : '<p style="padding:16px;color:var(--black-60)">No skills match your search.</p>';
+  }
   function wlSummary(w, id){ if (w === 'all') return 'All workloads'; if (w.length === wlApplies(id).length && wlApplies(id).length === WLS.length) return 'All workloads'; return w.length <= 2 ? w.map(wlName).join(', ') : w.length + ' workloads'; }
   window.ssCapToggle = function(id){
     var s = state[id], c = capById(id);
