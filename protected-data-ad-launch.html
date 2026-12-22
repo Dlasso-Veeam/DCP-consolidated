@@ -40218,7 +40218,7 @@ function renderUnavailableSegBtn(availability, r) {
     // override below (e.g. a future workload's identity-boundary object).
     // Forest recovery (user 2026-10-20): the Forest row launches the forest recovery wizard (an express job, never the cart).
     if (r && r.wl === 'Active Directory' && r.type === 'Forest') {
-      return '<button class="btn-icon btn-icon-sm row-restore-icon-primary" data-tooltip="Restore" aria-label="Restore" onclick="adlOpen(\'forest\', [\'' + r.id + '\'])">' + _V1_RESTORE_GLYPH + '</button>';
+      return '<button class="btn-icon btn-icon-sm row-restore-icon-primary" data-tooltip="Recover forest" aria-label="Recover forest" onclick="recoverForest(\'' + r.id + '\')">' + _V1_RESTORE_GLYPH + '</button>';
     }
     var ctxTip = 'This item isn’t restored on its own — drill in to reach the restorable objects.';
     if (r && r.type === 'Tenant') ctxTip = 'This level is navigation — drill in to reach the restorable objects.';
@@ -82561,7 +82561,7 @@ window.cpRemeasure = function (list) {
     var e = cur(); if (!e) { host.innerHTML = ''; return; }
     var s = e.s, rec = s.id === adl.rec;
     var kv = function(k, v){ return '<div class="adl-kvl-row"><span class="adl-kvl-k">' + k + '</span><span class="adl-kvl-v">' + v + '</span></div>'; };
-    var status = e.off ? '<span class="adl-bad" style="display:inline-flex">' + I('status-error-outlined', 20) + '</span>Not reachable' : 'Online';
+    var status = e.off ? '<span class="adl-bad" style="display:inline-flex">' + I('status-error-outlined', 20) + '</span>Not reachable' : '<span class="adl-ok" style="display:inline-flex">' + I('status-complete-outlined', 20) + '</span>Online';
 
     // One message for the state that matters most
     var alert;
@@ -82625,11 +82625,11 @@ window.cpRemeasure = function (list) {
 
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && adl) { e.stopPropagation(); adlClose(); } }, true);
 
-  // ── Entry points: Restore on a forest or on domain controllers opens this dialog instead of the forest wizard ──
+  // ── Entry points: Restore on domain controllers opens this dialog. A forest keeps the original forest recovery wizard
+  //    (recoverForest); the dialog's 'forest' kind is unused from the page. ──
   var _origRestoreNow = window.restoreNow;
   window.restoreNow = function(id) {
     var k = (typeof _planKey === 'function') ? _planKey(id) : id;
-    if (_isAdForest(k)) return adlOpen('forest', [k]);
     if (_isAdDc(k)) return adlOpen('dc', [k]);
     return _origRestoreNow.apply(this, arguments);
   };
@@ -82637,7 +82637,6 @@ window.cpRemeasure = function (list) {
   window.openWorkspace = function() {
     if (typeof planSize === 'function' && planSize() > 0 && state.restorePlan) {
       var keys = []; state.restorePlan.forEach(function(_, k){ keys.push(k); });
-      if (keys.length === 1 && _isAdForest(keys[0])) return adlOpen('forest', keys);
       if (keys.length && keys.every(function(k){ return _isAdDc(k); })) return adlOpen('dc', keys);
     }
     return _origOpenWorkspace.apply(this, arguments);
