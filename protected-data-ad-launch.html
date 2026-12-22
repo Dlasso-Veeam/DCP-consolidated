@@ -82383,7 +82383,8 @@ window.cpRemeasure = function (list) {
   function typesLine(e) {
     if (e.off) return '';
     var miss = e.cApp.filter(function(k){ return !e.types[k].ok; });
-    if (!miss.length) return '<span class="adl-li-3 is-ok">' + I('status-complete-outlined', 20) + 'All restore types available</span>';
+    // Icons mark problems and controls only: the normal state is plain text (no check)
+    if (!miss.length) return '<span class="adl-li-3">All restore types available</span>';
     return '<span class="adl-li-3">No ' + nameList(miss.map(function(k){ return TYPE_LABEL[k].charAt(0).toLowerCase() + TYPE_LABEL[k].slice(1); })) + '</span>';
   }
   // Why the recommended server is recommended: the first ranking criterion (reachable, domain controllers held, domains held,
@@ -82560,7 +82561,7 @@ window.cpRemeasure = function (list) {
     var e = cur(); if (!e) { host.innerHTML = ''; return; }
     var s = e.s, rec = s.id === adl.rec;
     var kv = function(k, v){ return '<div class="adl-kvl-row"><span class="adl-kvl-k">' + k + '</span><span class="adl-kvl-v">' + v + '</span></div>'; };
-    var status = e.off ? '<span class="adl-bad" style="display:inline-flex">' + I('status-error-outlined', 20) + '</span>Not reachable' : '<span class="adl-ok" style="display:inline-flex">' + I('status-complete-outlined', 20) + '</span>Online';
+    var status = e.off ? '<span class="adl-bad" style="display:inline-flex">' + I('status-error-outlined', 20) + '</span>Not reachable' : 'Online';
 
     // One message for the state that matters most
     var alert;
@@ -82569,13 +82570,13 @@ window.cpRemeasure = function (list) {
     var alertHtml = alert ? '<div class="vis-alert vis-alert-' + alert[0] + '">' + I(alert[0] === 'error' ? 'status-error-outlined' : 'alert-warning-outlined', 24) + '<div class="vis-alert-txt">' + alert[1] + '</div></div>' : '';
     var winNote = (!e.off && s.ver < NEW_WIN_VER) ? '<div class="adl-sub">Recovery to a new Windows server needs version ' + NEW_WIN_VER + '.</div>' : '';
 
-    // Available restore types: green chip with a check when the server can run it, grey with an x when it can't. A reason that comes
+    // Available restore types: green chip (no icon) when the server can run it, grey with an x when it can't. A reason that comes
     // from the selection (na: the same on every server) is a tooltip on the chip, marked by an info Post Icon; reasons that differ by
     // server are listed under the chips.
     var why = e.cApp.filter(function(k){ return !e.types[k].ok && !e.types[k].na; });
     var chips = e.off ? '' : '<div><div class="adl-sec-t">Available restore types</div><div class="adl-chips">' + e.cApp.map(function(k){
         var t = e.types[k];
-        return t.ok ? chip(TYPE_LABEL[k], 'green', 'ui-status-complete-outlined') : chip(TYPE_LABEL[k], 'default', 'ui-close-outlined', t.na ? 'ui-info-outlined' : null, t.na ? t.why : null);
+        return t.ok ? chip(TYPE_LABEL[k], 'green') : chip(TYPE_LABEL[k], 'default', 'ui-close-outlined', t.na ? 'ui-info-outlined' : null, t.na ? t.why : null);
       }).join('') + '</div>'
       + (why.length ? '<ul class="adl-why">' + why.map(function(k){ return '<li><b>' + TYPE_LABEL[k] + ':</b> ' + e.types[k].why + '</li>'; }).join('') + '</ul>' : '') + '</div>';
     var rp = '<div class="adl-rp"><span class="adl-rp-k">' + (e.off ? 'Last contact' : 'Latest restore point') + '</span><span class="adl-rp-v">' + fmt(e.off ? s.contact : s.rp) + '</span></div>';
