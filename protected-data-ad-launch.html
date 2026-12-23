@@ -82394,7 +82394,7 @@ window.cpRemeasure = function (list) {
     var on = adl.ev.filter(function(x){ return !x.off && x !== e; }), total = adl.dcs.length;
     if (!on.length) return 'The only reachable server with restore points for this selection.';
     var all = e.cov.length === total, where = adl.kind === 'forest' ? (res(adl.ids[0]) || {}).name : 'this selection';
-    var cov = all ? (total === 2 ? 'Holds both domain controllers in ' : 'Holds all ' + total + ' domain controllers in ') + where
+    var cov = all ? (total === 1 ? 'Holds the domain controller in ' : total === 2 ? 'Holds both domain controllers in ' : 'Holds all ' + total + ' domain controllers in ') + where
                   : 'Holds the most of ' + where + ', ' + e.cov.length + ' of ' + plural(total, 'domain controller');
     var tie = on.filter(function(x){ return x.cov.length === e.cov.length; });
     if (!tie.length) return cov + (all ? '; no other server does.' : '.');
@@ -82449,7 +82449,7 @@ window.cpRemeasure = function (list) {
     adl.skip1 = ev.filter(function(e){ return !e.off; }).length === 1 && ev.length === 1;   // one server holds restore points: nothing to choose
     if (adl.skip1) { adl.step = 2; pickDefaultType(); }
     var bd = document.getElementById('adlBackdrop'), dlg = document.getElementById('adlDlg');
-    bd.style.display = ''; dlg.style.display = '';
+    dlg.innerHTML = ''; dlg.style.display = '';   // the wizard shell brings its own scrim (.ws-overlay); emptied so the shell is rebuilt for this open
     render();
     setTimeout(function(){ var el = dlg.querySelector('.adl-li.is-sel') || dlg.querySelector('.adl-types .sc:not(.is-nopermit)') || dlg.querySelector('.btn-blue'); if (el) el.focus(); }, 0);
   };
@@ -82493,41 +82493,54 @@ window.cpRemeasure = function (list) {
   };
 
   function title() {
-    if (adl.kind === 'forest') return 'Restore ' + esc((res(adl.ids[0]) || {}).name);
+    if (adl.kind === 'forest') return esc((res(adl.ids[0]) || {}).name);
     var n = adl.dcs.map(function(id){ return (res(id) || {}).name; });
-    return 'Restore ' + (n.length <= 2 ? esc(nameList(n)) : n.length + ' domain controllers');
+    return n.length <= 2 ? esc(nameList(n)) : n.length + ' domain controllers';
   }
   function scopeNoun() {
     if (adl.kind === 'forest') return esc((res(adl.ids[0]) || {}).name);
     return adl.dcs.length === 1 ? esc((res(adl.dcs[0]) || {}).name) : 'the ' + adl.dcs.length + ' selected domain controllers';
   }
 
+  // The two steps render in the restore wizard's own shell (ported 2026-12-23 from ad-launch-wizard-proto.html) (the .ws-modal markup of #wsOverlay, wsRenderTopbar's header,
+  // wsRenderSidebar's step rows, .ws-step-pad + .ws-step-header, .ws-footer with .ws-cta buttons). Only the steps' content is the dialog's.
+  var WS_CHECK = ((typeof wsRenderSidebar === 'function' && wsRenderSidebar.toString().match(/<span class="ws-step-check">[\s\S]*?<\/span>/)) || [''])[0].replace(/\\"/g, '"');   // the wizard rail's own done check
   function render() {
     var dlg = document.getElementById('adlDlg'); if (!adl) return;
     var s1 = adl.step === 1;
-    var stepBtn = function(n, label){
-      var active = adl.step === n, done = adl.step > n || (n === 1 && adl.skip1);
-      var clickable = done && n === 1 && !adl.skip1;
-      return '<button type="button" class="adl-step' + (active ? ' is-active' : '') + (done ? ' is-done' : '') + '"' + (clickable ? ' onclick="adlGo(1)"' : ' tabindex="-1"') + '><span class="adl-step-n">' + n + '</span><span class="adl-step-l">' + label + '</span></button>';
+    var forest = res(adl.forests.length === 1 ? adl.forests[0] : null);
+    var stepRow = function(n, label, icon){
+      var active = adl.step === n, done = adl.step > n || (n === 1 && adl.skip1), clickable = done && n === 1 && !adl.skip1;
+      return '<div class="ws-step-item' + (active ? ' active' : '') + (clickable ? ' clickable' : '') + '" role="listitem" aria-current="' + (active ? 'step' : 'false') + '"' + (clickable ? ' onclick="adlGo(1)"' : '') + '>'
+        + '<span class="ws-step-tile">' + I(icon, 20) + '</span><span>' + label + '</span>' + (done ? WS_CHECK : '') + '</div>';
     };
-    var head = '<div class="adl-head"><div><div class="adl-eyebrow">Active Directory</div><div class="adl-title" id="adlTitle">' + title() + '</div></div>'
-      + '<button class="cs-modal-x" onclick="adlClose()" aria-label="Close">' + I('close-outlined', 20) + '</button></div>'
-      + '<div class="adl-steps">' + stepBtn(1, 'Backup server') + '<span class="adl-step-sep"></span>' + stepBtn(2, 'Restore type') + '</div>';
-    dlg.classList.toggle('is-short', !s1);   // step 2 holds three cards: the dialog hugs them instead of keeping step 1's list height
-    dlg.innerHTML = head + '<div class="adl-body" id="adlBody">' + (s1 ? step1() : step2()) + '</div>' + foot();
+    var head = '<div class="topbar"><div class="ws-hd"><span class="ws-hd-tile">' + I('restore-point', 24) + '</span>'
+      + '<div class="ws-hd-main"><div class="ws-hd-kick">Restore job<nav class="breadcrumbs drill-crumb-static ws-hd-bc" aria-label="Restore target"><span class="bc-wl">' + (typeof _wsWlLogo === 'function' ? _wsWlLogo('Active Directory', 16) : '') + 'Active Directory</span>'
+      + (forest ? '<span class="bc-sep" aria-hidden="true">›</span><span class="bc-current">' + esc(forest.name) + '</span>' : '') + '</nav></div>'
+      + '<div class="ws-hd-title" id="adlTitle">' + title() + '</div></div>'
+      + '<button class="ws-hd-act" type="button" data-tooltip="Close" aria-label="Close" onclick="adlClose()">' + I('close-outlined', 20) + '</button></div></div>';
+    var side = '<aside class="left-sidebar"><div class="ws-steps-label">Restore steps</div>' + stepRow(1, 'Backup server', 'dc-computers') + stepRow(2, 'Restore type', 'settings-backup-restore-outlined') + '</aside>';
+    // The shell is built once per open (the modal's entry animation must not replay); a re-render swaps the rail, the body and the footer only
+    var main = dlg.querySelector('.ws-main');
+    if (!main) dlg.innerHTML = '<div class="ws-modal">' + head + '<div class="ws-body-split">' + side + '<main class="ws-main"></main></div></div>';
+    else dlg.querySelector('.left-sidebar').outerHTML = side;
+    main = dlg.querySelector('.ws-main');
+    var prev = document.getElementById('adlBody'), keep = prev && prev.dataset.step === String(adl.step) ? prev.scrollTop : 0;
+    main.innerHTML = '<div class="ws-body' + (s1 ? ' adw-fill' : '') + '" id="adlBody" data-step="' + adl.step + '">' + (s1 ? step1() : step2()) + '</div>' + foot();
+    document.getElementById('adlBody').scrollTop = keep;
     if (s1) { renderList(); renderDetail(); }
     if (!s1 && typeof wsSyncClipTips === 'function') wsSyncClipTips(dlg);
   }
 
   // ── Step 1: backup server ─────────────────────────────────────
   function step1() {
-    return '<div class="adl-intro"><div class="adl-h">Choose the backup server</div>'
-      + '<div class="adl-sub">These Veeam Backup &amp; Replication servers hold restore points for ' + scopeNoun() + '. The job runs on the server you choose.</div></div>'
+    return '<div class="ws-step-pad ws-step-pad-wide"><div class="ws-step-header"><div class="ws-step-title">Choose the backup server</div>'
+      + '<div class="ws-step-description">These Veeam Backup &amp; Replication servers hold restore points for ' + scopeNoun() + '. The job runs on the server you choose.</div></div>'
       + '<div class="adl-split"><div class="adl-list">'
       + '<div class="adl-list-top"><label class="adl-search">' + I('search-outlined', 20) + '<input type="text" placeholder="Search backup servers" aria-label="Search backup servers" value="' + esc(adl.q) + '" oninput="adlSearch(this.value)"></label></div>'
       + '<div class="adl-rows" id="adlRows" role="listbox" aria-label="Backup servers" onkeydown="adlListKey(event)"></div>'
       + '<div class="adl-list-foot" id="adlCount" aria-live="polite"></div></div>'
-      + '<div class="adl-det" id="adlDet"></div></div>';
+      + '<div class="adl-det" id="adlDet"></div></div></div>';
   }
   function renderList() {
     var q = adl.q.trim().toLowerCase(), total = adl.ev.length;
@@ -82605,8 +82618,8 @@ window.cpRemeasure = function (list) {
         + '<div class="sc-header"><span class="ws-cfg-choice-title">' + I(t[1], 20) + '<span>' + t[2] + '</span></span><span class="sc-radio">' + _SC_RADIO_ON + _SC_RADIO_OFF + '</span></div>'
         + '<div class="sc-desc"><span class="ws-cfg-choice-body">' + t[3] + '</span>' + (st.ok ? '<span class="ws-target-card-meta">' + st.meta + '</span>' : '<span class="ws-target-card-consequence">' + st.why + '</span>') + '</div></button>';
     }).join('');
-    return through + '<div class="adl-intro"><div class="adl-h">Choose what to restore</div><div class="adl-sub">Restore types depend on the backup server and the domain controllers it holds.</div></div>'
-      + warn + '<div class="adl-types" role="radiogroup" aria-label="Restore type">' + cards + '</div>';
+    return '<div class="ws-step-pad"><div class="ws-step-header"><div class="ws-step-title">Choose what to restore</div><div class="ws-step-description">Restore types depend on the backup server and the domain controllers it holds.</div></div>'
+      + through + warn + '<div class="adl-types" role="radiogroup" aria-label="Restore type">' + cards + '</div></div>';
   }
 
   // The prototype ends at "Set up resilience job": in the product it opens the full job wizard, which isn't prototyped. The button keeps
@@ -82614,14 +82627,13 @@ window.cpRemeasure = function (list) {
   function foot() {
     if (adl.step === 1) {
       var e = cur(), blocked = !e || e.off;
-      return '<div class="adl-foot"><div class="adl-foot-note"></div><div class="adl-foot-btns">'
-        + '<button class="btn btn-outline" onclick="adlClose()">Cancel</button>'
-        + '<button class="btn btn-blue" onclick="adlGo(2)"' + (blocked ? ' disabled' : '') + '>Continue</button></div></div>';
+      return '<div class="ws-footer"><div class="ws-footer-inner"><button class="ws-cta ws-cta-primary" type="button" onclick="adlGo(2)"' + (blocked ? ' disabled aria-disabled="true"' : '') + '>Continue</button></div></div>';
     }
-    return '<div class="adl-foot"><div class="adl-foot-note">' + (adl.type ? 'Next, set up the job: destination, domain controllers and options.' : ['forest', 'partial', 'machine'].some(function(k){ return cur().types[k].ok; }) ? 'Choose a restore type to continue.' : 'No restore type is available from this server.') + '</div><div class="adl-foot-btns">'
-      + (adl.skip1 ? '<button class="btn btn-outline" onclick="adlClose()">Cancel</button>' : '<button class="btn btn-outline" onclick="adlGo(1)">Back</button>')
-      + '<button class="btn btn-blue"' + (adl.type ? ' data-tooltip="Not part of this prototype"' : ' disabled') + '>' + I('settings-backup-restore-outlined', 20) + 'Set up resilience job</button></div></div>';
+    return '<div class="ws-footer"><div class="ws-footer-inner">'
+      + (adl.skip1 ? '' : '<button class="ws-cta ws-cta-secondary" type="button" onclick="adlGo(1)">Back</button>')
+      + '<button class="ws-cta ws-cta-primary" type="button"' + (adl.type ? ' data-tooltip="Not part of this prototype"' : ' disabled aria-disabled="true"') + '>Set up resilience job</button></div></div>';
   }
+
 
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape' && adl) { e.stopPropagation(); adlClose(); } }, true);
 
@@ -82644,6 +82656,20 @@ window.cpRemeasure = function (list) {
 })();
 </script>
 <div class="cs-modal-backdrop" id="adlBackdrop" style="display:none" onclick="adlClose()"></div>
-<div class="adl-dlg" id="adlDlg" style="display:none" role="dialog" aria-modal="true" aria-labelledby="adlTitle"></div>
+<div class="ws-overlay open" id="adlDlg" style="display:none" role="dialog" aria-modal="true" aria-labelledby="adlTitle"></div>
+<style id="adw-css">
+/* The launch dialog's step content inside the restore wizard's body (ported 2026-12-23 from ad-launch-wizard-proto.html). Step 1 fills the body so the server list scrolls on its own. */
+.ws-body.adw-fill { display: flex; flex-direction: column; }
+.ws-body.adw-fill > .ws-step-pad { flex: 1; min-height: 0; width: 100%; box-sizing: border-box; display: flex; flex-direction: column; padding-bottom: 24px; }
+.ws-body.adw-fill .adl-split { flex: 1; min-height: 320px; margin: 0; }
+#adlDlg .adl-det { container-type: inline-size; min-width: 0; }
+#adlDlg .adl-list { width: 280px; }   /* the wizard's step rail takes 320px, so the list gives up 40 */
+#adlDlg .adl-det-hd { flex-wrap: wrap; row-gap: 8px; }
+#adlDlg .adl-det-n { flex: 0 1 auto; overflow-wrap: normal; }
+@container (max-width: 560px) { #adlDlg .adl-groups { grid-template-columns: minmax(0, 1fr); } }
+#adlDlg .ws-step-pad .adl-through { margin: 0 0 16px; }
+#adlDlg .ws-step-pad .adl-alert-wrap { padding: 0 0 16px; }
+#adlDlg .ws-step-pad .adl-types { padding: 0; }
+</style>
 </body>
 </html>

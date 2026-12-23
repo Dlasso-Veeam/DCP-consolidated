@@ -1632,7 +1632,8 @@ body.ai-open #aiWorkingGlow { right: var(--ai-w); }
 @media (prefers-reduced-motion: reduce) {
   #aiWorkingGlow::before { animation: none; }
 }
-body.ai-open .app { transition: padding-right 0.24s ease; padding-right: var(--ai-w); }
+.app { width: calc(100% - var(--ai-w)); transition: width 0.24s ease; }   /* ported from protected-data-ai-mode-proto 2026-12-23: the workspace's width follows the panel's, always. `auto` until the panel opened cannot be interpolated to calc(), and the AI mode skin transitions width (not padding), so the page jumped to its final width at once while the panel slid in */
+body.ai-open .app { padding-right: var(--ai-w); }
 
 /* --- One scrollbar beside the panel ------------------------------------
    The panel is position:fixed;right:0, so for a fixed element "right:0" is the
@@ -1687,6 +1688,7 @@ body.ai-open .app { min-height: 0; height: 100vh;
 /* Header order (user 2026-12-01): New chat and Chat history on the left edge, title centered in the space between the two groups, Expand and Close on the right. Visual order only; the DOM (and so tab order) is unchanged. */
 .ai-head > #aiNewChatBtn { order: 1; } .ai-head > #aiHxBtn { order: 2; } .ai-head > .ai-head-text { order: 3; text-align: center; } .ai-head > .ai-head-text .vdc-topic-skel { margin: 4px auto; }   /* the title skeleton is a block, so text-align does not move it: centre it with the title */ .ai-head > #aiExpandBtn { order: 4; } .ai-head > button[aria-label="Close assistant"] { order: 5; }
 body.ai-open.ai-full { --ai-w: 100vw !important; overflow: hidden; }   /* !important: a dragged panel width is stored inline on <body> and would otherwise beat this rule (same as protected-data) */
+body.ai-open.ai-full .app { width: 100%; }
 body.ai-full .ai-head, body.ai-full .ai-body, body.ai-full .ai-foot { padding-left: max(16px, calc((100vw - 720px) / 2)); padding-right: max(16px, calc((100vw - 720px) / 2)); }
 body.ai-full #aiWorkingGlow { display: none; }
 .ai-body { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; background: var(--white); scrollbar-width: thin; }
@@ -19045,7 +19047,7 @@ Object.assign(window.__SECURITI_ICONS, {
   // the card's arrival motion, because the card is still growing when the prompts first paint.
   function followToEnd(){
     var b = document.getElementById('aiBody'); if (!b) return;
-    var go = function(){ b.scrollTop = b.scrollHeight; };
+    var go = function(){ if (typeof window.vdcHomeArriving === 'function' && window.vdcHomeArriving()) return; b.scrollTop = b.scrollHeight; };   /* ONBOARDING HOOK: the welcome is read from the top while it types in */
     go(); requestAnimationFrame(go); setTimeout(go, 350);
   }
   window.vdcFollowToEnd = followToEnd;
@@ -23617,6 +23619,9 @@ body.aim #aiPanel .ai-gate-btn:not(.primary):hover { background: var(--aim-surfa
 .ob-fold-body .ob-steps { padding-bottom: 0; }
 .ob-fold-body .ob-step { padding-left: 48px; }                                   /* nested under the group row */
 .ob-areas { padding-bottom: 8px; }
+/* the welcome types in from the top: while it does, the browser must not re-anchor the scroll as the panel settles around it
+   (scroll anchoring moved it ~140px down mid-sentence); the panel comes to rest on the end once it has all arrived */
+#aiBody:has(> .aim-wel.is-fresh) { overflow-anchor: none; }
 
 </style>
 <script id="ob-js">
@@ -23736,16 +23741,40 @@ body.aim #aiPanel .ai-gate-btn:not(.primary):hover { background: var(--aim-surfa
   window.obToSetup = function(){ var all = document.querySelectorAll('#aiBody [data-ob-mod]'), el = all[all.length - 1]; if (!el) return; el.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
 
   /* ---------- the panel's home: the agent's first words to a new tenant ---------- */
-  function homeHtml(){
+  function homeHtml(fresh, el){ el = el || 0;
     var n = S.connected.length;
     var lead = n ? 'Welcome back. ' + andList(S.connected.map(function(k){ return wlName(k); })) + (n === 1 ? ' is' : ' are') + ' connected.'
                  : 'Welcome. I\u2019m Veeam Intelligence, and I can see what you have open, so I can help you set things up as you go.';
     var sub = n ? 'Here is what is left to be fully protected.'
                 : 'Nothing is connected yet. Most teams take a quick look around, then connect their first app and give it a backup policy.';
-    return '<div class="aim-wel v-note"><div class="aim-wel-g"><span class="aim-wel-glyph">' + ic('ai-sparkle', 40) + '</span></div>'
-      + '<p class="aim-note">' + esc(lead) + '</p><p class="aim-note-s">' + esc(sub) + '</p>' + slot() + '</div>';
+    /* THE WELCOME TYPES ITSELF IN (user 2026-12-23: "it should type in like it does in the other AI mode exploration on protected data").
+       The protected-data welcome's own recipe (welcomeHtml there): the glyph rises, each word fades up 28ms after the last, from 360ms;
+       the block after the words ("Your setup") rises once the last word is in. Only on the first render: a re-render, and the copy
+       committed into the thread, are settled text. */
+    var d = 0;
+    /* el: how far into the arrival a re-render lands (the panel renders its home twice on open); every delay is shifted back by it, so the
+       words already in stay in and the rest carry on, as the protected-data home cards do with --elapsed */
+    function words(t){ if (!fresh) return esc(t); return String(t).split(/(\s+)/).map(function(w){ return !w.trim() ? esc(w) : '<span class="vdc-w" style="animation-delay:' + (360 + (d++) * 28 - el) + 'ms">' + esc(w) + '</span>'; }).join(''); }
+    var noteH = words(lead), subH = words(sub), modAt = 360 + d * 28 + 80;
+    HOME_SETTLE = fresh ? modAt + 620 : 0;
+    return '<div class="aim-wel v-note' + (fresh ? ' is-fresh' : '') + '"><div class="aim-wel-g' + (fresh ? ' aim-wa' : '') + '"' + (fresh ? ' style="animation-delay:' + (300 - el) + 'ms"' : '') + '><span class="aim-wel-glyph">' + ic('ai-sparkle', 40) + '</span></div>'
+      + '<p class="aim-note' + (fresh ? ' vdc-typing' : '') + '">' + noteH + '</p><p class="aim-note-s' + (fresh ? ' vdc-typing' : '') + '">' + subH + '</p>'
+      + (fresh ? '<div class="aim-wa" style="animation-delay:' + (modAt - el) + 'ms">' + slot() + '</div>' : slot()) + '</div>';
   }
-  window.aiRenderHome = function(){ var b = document.getElementById('aiBody'); if (b) b.innerHTML = homeHtml(); prompts(); };
+  var HOME_SETTLE = 0, WEL_T0 = 0, END_T = 0;
+  /* once it has all arrived, the panel rests on the END of what it says: the welcome is taller than the panel, so the top alone hid "Your setup" */
+  function toEnd(smooth){ var b = document.getElementById('aiBody'); if (b) b.scrollTo({ top: b.scrollHeight, behavior: smooth ? 'smooth' : 'auto' }); }
+  /* while the welcome arrives it is read from the top: the panel's followToEnd (run when Quick Prompts paint) asks this first and skips.
+     Once it has arrived, toEnd brings the panel to rest on its end. */
+  window.vdcHomeArriving = function(){ return !!WEL_T0 && Date.now() - WEL_T0 < HOME_SETTLE && !aiAgent.msgs.length; };
+  window.aiRenderHome = function(){
+    var b = document.getElementById('aiBody'); if (!b) return;
+    var first = !WEL_T0; if (first) WEL_T0 = Date.now();
+    var el = Date.now() - WEL_T0, fresh = first || el < HOME_SETTLE;      /* still arriving: resume it, never restart it or settle it early */
+    b.innerHTML = homeHtml(fresh, el); prompts();
+    if (fresh){ clearTimeout(END_T); END_T = setTimeout(function(){ if (!aiAgent.msgs.length) toEnd(true); }, Math.max(0, HOME_SETTLE - el) + 120); }   /* timed from the latest render: the page renders its home more than once while it loads */
+    else toEnd(false);
+  };
   function commitHome(){ if (!aiAgent.msgs.length) aiAgent.msgs.push({ role:'agent', html: homeHtml() }); }
 
   function say(html, gate){ commitHome(); aiPushAgent(html, gate); }
@@ -23935,7 +23964,9 @@ body.aim #aiPanel .ai-gate-btn:not(.primary):hover { background: var(--aim-surfa
     setTimeout(function(){ paint(); prompts(); }, 0);
     return r;
   };
-  window.addEventListener('load', function(){ setTimeout(function(){ ensureOpen(); prompts(); }, 500); });
+  /* open once the page can be seen: behind the password screen the welcome would type itself in unseen */
+  function gateUp(){ var g = document.getElementById('passwordGate'); return !!g && getComputedStyle(g).display !== 'none'; }
+  window.addEventListener('load', function(){ (function wait(){ if (gateUp()) return setTimeout(wait, 200); setTimeout(function(){ ensureOpen(); prompts(); }, 500); })(); });
   setTimeout(prompts, 0);
 })();
 </script>
